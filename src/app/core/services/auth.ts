@@ -2,9 +2,10 @@ import { Injectable, signal, PLATFORM_ID, inject, computed } from '@angular/core
 import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { Observable, Subject, tap } from 'rxjs';
 import { UserRole, LoginRequest, AuthResponse, User } from '../models/auth.model';
 import { environment } from '../../../environments/environment';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 export type { UserRole } from '../models/auth.model';
 
 @Injectable({
@@ -15,6 +16,9 @@ export class AuthService {
   
   currentRole = signal<UserRole | null>(null);
   currentUser = signal<User | null>(null);
+  readonly sessionToken = signal<string | null>(null);
+  private readonly sessionChange = new Subject<void>();
+  readonly sessionChanges = this.sessionChange.asObservable();
   isAuthenticated = computed(() => !!this.currentUser());
   
   private platformId = inject(PLATFORM_ID);
@@ -27,9 +31,9 @@ export class AuthService {
 
   initAuth() {
     if (isPlatformBrowser(this.platformId)) {
-      const token = this.getToken();
+      const token = localStorage.getItem(this.TOKEN_KEY);
       if (token) {
-        this.processToken(token);
+        this.acceptSession(token);
       }
     }
   }
@@ -39,24 +43,31 @@ export class AuthService {
       tap(response => {
         if (response && response.token) {
           this.setToken(response.token);
-          this.processToken(response.token);
+          this.acceptSession(response.token);
         }
       })
     );
   }
 
   logout() {
-    this.currentRole.set(null);
-    this.currentUser.set(null);
-    if (isPlatformBrowser(this.platformId)) {
+    if (isPlatformBrowser(this.platformId) && localStorage.getItem(this.TOKEN_KEY) === this.sessionToken()) {
       localStorage.removeItem(this.TOKEN_KEY);
     }
+    this.endLocalSession();
+  }
+
+  endLocalSession() {
+    const signedIn = this.sessionToken() !== null;
+    this.currentRole.set(null);
+    this.currentUser.set(null);
+    this.sessionToken.set(null);
+    if (signedIn) this.sessionChange.next();
     this.router.navigate(['/login']);
   }
 
   getToken(): string | null {
     if (isPlatformBrowser(this.platformId)) {
-      return localStorage.getItem(this.TOKEN_KEY);
+      return this.sessionToken();
     }
     return null;
   }
@@ -70,6 +81,13 @@ export class AuthService {
     if (isPlatformBrowser(this.platformId)) {
       localStorage.setItem(this.TOKEN_KEY, token);
     }
+  }
+
+  private acceptSession(token: string) {
+    const previous = this.sessionToken();
+    this.processToken(token);
+    this.sessionToken.set(token);
+    if (previous !== token) this.sessionChange.next();
   }
 
   private processToken(token: string) {
@@ -94,7 +112,7 @@ export class AuthService {
       this.currentRole.set(primary ?? roles[0] ?? null);
       
       this.currentUser.set({
-        id: payload.nameid || payload.sub || '',
+        id: payload.nameid || payload.sub || payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] || '',
         email: payload.email || '',
         userName: payload.userName || payload.unique_name || payload.name || '',
         roles: roles,
@@ -123,4 +141,8 @@ export class AuthService {
       return null;
     }
   }
+}
+
+export function onClinicSessionChange(reset: () => void) {
+  inject(AuthService, { optional: true })?.sessionChanges?.pipe(takeUntilDestroyed()).subscribe(reset);
 }

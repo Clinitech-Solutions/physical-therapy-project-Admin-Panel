@@ -1,3 +1,4 @@
+import { watchClinic } from '../../core/services/live-refresh';
 import { ActionButtonDirective } from '../../shared/action-ui/action-button';
 import { Component, inject, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -18,6 +19,7 @@ import { CeoWorkspaceService } from '../../core/services/ceo-workspace.service';
 })
 export class Topbar {
   readonly clinic = inject(CeoWorkspaceService);
+  private readonly identityRefresh = watchClinic(['settings'], () => this.clinic.loadIdentity());
   constructor(){ this.clinic.loadIdentity(); }
   @Input() menuOpen = false;
   @Output() menuToggle = new EventEmitter<void>();

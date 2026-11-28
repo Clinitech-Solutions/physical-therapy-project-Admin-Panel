@@ -82,6 +82,7 @@ describe('CEO user working-hours forms', () => {
     expect(request.request.body.workingHours).toEqual([{ dayOfWeek: 2, startTime: '10:00:00', endTime: '18:00:00' }]);
     expect(user.workingHours).toEqual([friday]);
     request.flush({ ...user, workingHours: changed });
+    http.expectOne(`${environment.apiUrl}/ceo/staff`).flush({items:[{...user, workingHours:changed}],total:1,page:1,pageSize:20});
     expect(component.selected).toBeNull();
     component.edit({...user,id:'senior-id',workingHours:changed,isActive:true,futureAppointments:0,version:'v2'} as StaffRow);
     expect(component.selected?.workingHours).toEqual(changed);

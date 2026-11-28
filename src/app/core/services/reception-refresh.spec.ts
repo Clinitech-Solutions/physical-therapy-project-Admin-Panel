@@ -2,8 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController,provideHttpClientTesting } from '@angular/common/http/testing';
 import { firstValueFrom, throwError, TimeoutError } from 'rxjs';
-import { ReceptionRefreshService } from './reception-refresh.service';
-import { ReceptionEvents, MutationState } from './reception-api';
+import { LiveRefresh, watchClinic } from './live-refresh';
+import { signal } from '@angular/core';
+import { MutationState } from './reception-api';
 import { ReceptionistService } from './receptionist.service';
 import { AppointmentWorkflowService } from './appointment-workflow.service';
 import { ClinicalRecordsService } from './clinical-records.service';
@@ -25,26 +26,54 @@ describe('Reception refresh and concurrent reads',()=>{
     expect(state.uncertain()).toBe(true);expect(state.busy()).toBe(false);
     await expect(firstValueFrom(state.run(()=>throwError(()=>new Error('must not execute'))))).rejects.toThrow('previous operation');
   });
-  it('refreshes affected server records and statistics after a confirmed mutation',async()=>{
-    TestBed.inject(ReceptionRefreshService);
+  it('starts no background reads for inactive Reception routes after a confirmed mutation',async()=>{
     const save=firstValueFrom(TestBed.inject(AppointmentWorkflowService).cancel(12,'Patient requested cancellation'));
     http.expectOne(`${url}/Receptionist/appointments/12/cancel`).flush(null);await save;
-    http.expectOne(r=>r.url.endsWith('/Appointments/GetAll')).flush(emptyPage);
-    http.expectOne(`${url}/Rooms`).flush([]);
-    http.expectOne(`${url}/Billing/invoices`).flush([]);
+    http.expectNone(r=>r.method==='GET');
+  });
+  it('coalesces duplicate and out-of-order events into one active-scope read',async()=>{
+    vi.spyOn(document,'hidden','get').mockReturnValue(false);
+    const schedule=TestBed.runInInjectionContext(()=>new ScheduleComponent());
+    schedule.selectedDoctorFilter='doctor-guid';
+    const live=TestBed.inject(LiveRefresh);
+    const latest={eventId:'new',committedAt:'2030-02-04T10:05:00Z',changes:[{resource:'appointments' as const}]};
+    live.receive(latest); live.receive(latest);
+    live.receive({...latest,eventId:'earlier',committedAt:'2030-02-04T10:01:00Z'});
+    await new Promise(resolve=>setTimeout(resolve,180));
+    TestBed.tick();await Promise.resolve();
     http.expectOne(`${url}/Receptionist/dashboard-stats`).flush(stats);
     http.expectOne(r=>r.url.endsWith('/Receptionist/today-sessions')).flush(emptyPage);
+    expect(schedule.selectedDoctorFilter).toBe('doctor-guid');
+    http.expectNone(r=>r.url.endsWith('/Rooms') || r.url.includes('/Billing/'));
   });
-  it('does not turn a successful write into a failure when its refresh fails',async()=>{
-    TestBed.inject(ReceptionRefreshService);
-    const save=firstValueFrom(TestBed.inject(AppointmentWorkflowService).cancel(12,'Patient requested cancellation'));
-    http.expectOne(`${url}/Receptionist/appointments/12/cancel`).flush(null);await expect(save).resolves.toBeNull();
-    http.expectOne(r=>r.url.endsWith('/Appointments/GetAll')).flush({}, {status:500,statusText:'Error'});
-    http.expectOne(`${url}/Rooms`).flush([]);
-    http.expectOne(`${url}/Billing/invoices`).flush([]);
-    http.expectOne(`${url}/Receptionist/dashboard-stats`).flush({}, {status:500,statusText:'Error'});
-    http.expectOne(r=>r.url.endsWith('/Receptionist/today-sessions')).flush(emptyPage);
-    expect(TestBed.inject(ReceptionistService).statsError()).toBeTruthy();
+  it('suppresses a confirmed echo covered by a new read and keeps an unrelated change during that read', async () => {
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+    const refresh = TestBed.inject(LiveRefresh);
+    const busy = signal(true);
+    const run = vi.fn();
+    TestBed.runInInjectionContext(() => watchClinic(['patients'], run, { busy, reads: [/^Patients\/GetAll$/] }));
+    const event = { eventId: 'one', operationId: 'own', committedAt: '2030-02-04T10:00:00Z',
+      changes: [{ resource: 'patients' as const, patientIds: [1] }] };
+    refresh.beginWrite('own');
+    refresh.receive(event);
+    refresh.endWrite('own', true);
+    refresh.completeRead('Patients/GetAll', refresh.beginRead());
+    await new Promise(resolve => setTimeout(resolve, 180));
+    TestBed.tick();
+    expect(run).not.toHaveBeenCalled();
+    busy.set(false);
+    TestBed.tick();
+    await Promise.resolve();
+    expect(run).not.toHaveBeenCalled();
+    busy.set(true);
+    refresh.receive({ ...event, eventId: 'two', operationId: 'other' });
+    await new Promise(resolve => setTimeout(resolve, 180));
+    TestBed.tick();
+    expect(run).not.toHaveBeenCalled();
+    busy.set(false);
+    TestBed.tick();
+    await Promise.resolve();
+    expect(run).toHaveBeenCalledTimes(1);
   });
   it('ignores an older dashboard response that arrives after a newer refresh',()=>{
     const reception=TestBed.inject(ReceptionistService);

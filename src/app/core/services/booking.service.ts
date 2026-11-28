@@ -7,40 +7,91 @@ import { numericId, ReceptionEvents, unknownOutcome, ReceptionError } from './re
 import { pagedRecords } from './reception-pagination';
 import { Patient } from '../models/patient.model';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AuthService } from './auth';
+import { LiveRefresh } from './live-refresh';
 
-const storageKey = 'ptcenter.pending-booking-key';
-function pendingKey(): string | null {
-  try { return typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem(storageKey); } catch { return null; }
-}
+const bookingKey = 'ptcenter.pending-booking-key';
+const collectionKey = 'ptcenter.pending-collection-key';
 @Injectable({ providedIn: 'root' })
 export class BookingService {
   private readonly http = inject(HttpClient);
   private readonly events = inject(ReceptionEvents);
+  private readonly auth = inject(AuthService, { optional: true });
+  private readonly live = inject(LiveRefresh);
   private readonly url = `${environment.apiUrl}/Bookings`;
-  constructor() { this.events.changed.pipe(takeUntilDestroyed()).subscribe(() => this.contextCache.clear()); }
-  readonly uncertainKey = signal<string | null>(pendingKey());
+  private owner = this.auth?.currentUser?.()?.id ?? '';
+  private key(name: string) { return this.owner ? `${name}.${this.owner}` : name; }
+  private read(name: string) {
+    try { return typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem(this.key(name)); }
+    catch { return null; }
+  }
+  constructor() {
+    this.events.changed.pipe(takeUntilDestroyed()).subscribe(kind => {
+      if (kind !== 'rooms') this.clearLookups();
+    });
+    this.live.changes.pipe(takeUntilDestroyed()).subscribe(changes => {
+      if (!changes || changes.some(change => ['staff', 'companies', 'settings', 'absences'].includes(change.resource))) {
+        this.clearLookups();
+        return;
+      }
+      for (const change of changes) {
+        if (!['booking', 'patients', 'appointments', 'billing', 'sessions', 'clinical'].includes(change.resource)) continue;
+        if (!change.patientIds) this.clearLookups();
+        else for (const id of change.patientIds) this.invalidatePatient(id);
+      }
+    });
+    // Adopt keys from tabs opened before storage was scoped to the signed-in employee.
+    if (this.owner) {
+      try {
+        for (const name of [bookingKey, collectionKey]) {
+          const previous = sessionStorage.getItem(name);
+          if (previous && !this.read(name)) sessionStorage.setItem(this.key(name), previous);
+          sessionStorage.removeItem(name);
+        }
+        this.restoreIntent();
+      } catch { /* Storage can be disabled. */ }
+    }
+    this.auth?.sessionChanges?.pipe(takeUntilDestroyed()).subscribe(() => {
+      const owner = this.auth?.currentUser?.()?.id ?? '';
+      this.clearLookups();
+      if (this.owner === owner) return;
+      this.owner = owner;
+      if (owner) this.restoreIntent();
+      else { this.uncertainKey.set(null); this.pendingCollection.set(null); }
+    });
+  }
+  private clearLookups() { this.contextCache.clear(); this.clinicianCache.clear(); }
+  private restoreIntent() { this.uncertainKey.set(this.read(bookingKey)); this.pendingCollection.set(this.readCollection()); }
+  readonly uncertainKey = signal<string | null>(this.read(bookingKey));
   readonly pendingCollection = signal<{ accountKey: string; key: string; amount?: number; method?: BookingPaymentMethod; expectedAllocationHash?: string } | null>(this.readCollection());
   private readCollection(): { accountKey: string; key: string; amount?: number; method?: BookingPaymentMethod; expectedAllocationHash?: string } | null {
-    try { return typeof sessionStorage === 'undefined' ? null : JSON.parse(sessionStorage.getItem('ptcenter.pending-collection-key') ?? 'null'); } catch { return null; }
+    try { return JSON.parse(this.read(collectionKey) ?? 'null'); } catch { return null; }
   }
   private setCollection(value: { accountKey: string; key: string; amount?: number; method?: BookingPaymentMethod; expectedAllocationHash?: string } | null) {
     this.pendingCollection.set(value);
-    try { if (typeof sessionStorage !== 'undefined') value ? sessionStorage.setItem('ptcenter.pending-collection-key', JSON.stringify(value)) : sessionStorage.removeItem('ptcenter.pending-collection-key'); } catch { /* The in-memory operation key is retained. */ }
+    try { if (typeof sessionStorage !== 'undefined') value ? sessionStorage.setItem(this.key(collectionKey), JSON.stringify(value)) : sessionStorage.removeItem(this.key(collectionKey)); } catch { /* The in-memory operation key is retained. */ }
   }
   private setKey(key: string | null) {
     this.uncertainKey.set(key);
     // Only an opaque operation key survives reload; patient details and prices are never stored here.
-    try { if (typeof sessionStorage !== 'undefined') key ? sessionStorage.setItem(storageKey, key) : sessionStorage.removeItem(storageKey); } catch { /* Reconciliation remains available in this tab. */ }
+    try { if (typeof sessionStorage !== 'undefined') key ? sessionStorage.setItem(this.key(bookingKey), key) : sessionStorage.removeItem(this.key(bookingKey)); } catch { /* Reconciliation remains available in this tab. */ }
   }
   private readonly contextCache = new Map<number, {expires: number; value: Observable<BookingContext>}>();
   private readonly clinicianCache = new Map<string, {expires: number; value: Observable<BookingClinician[]>}>();
-  invalidatePatient(id: number) { this.contextCache.delete(id); this.clinicianCache.clear(); }
+  invalidatePatient(id: number) {
+    this.contextCache.delete(id);
+    for (const key of this.clinicianCache.keys()) if (key.startsWith(`${id}:`)) this.clinicianCache.delete(key);
+  }
   context(id: number) {
     const cached = this.contextCache.get(id);
     if (cached && cached.expires > Date.now()) return cached.value;
-    const value = this.http.get<BookingContext>(`${this.url}/patients/${numericId(id)}`).pipe(
-      tap(result => this.contextCache.set(id, {expires: Date.now() + 30000, value: of(result)})),
-      catchError(error => { this.contextCache.delete(id); return throwError(() => error); }), shareReplay({bufferSize: 1, refCount: true}));
+    const value: Observable<BookingContext> = this.http.get<BookingContext>(`${this.url}/patients/${numericId(id)}`).pipe(
+      tap({ next: result => {
+        const entry = this.contextCache.get(id);
+        if (entry?.value === value) this.contextCache.set(id, {expires: Date.now() + 30000, value: of(result)});
+      }, error: () => {
+        if (this.contextCache.get(id)?.value === value) this.contextCache.delete(id);
+      }}), shareReplay({bufferSize: 1, refCount: true}));
     this.contextCache.set(id, {expires: Date.now() + 30000, value}); return value;
   }
   directory() {
@@ -78,9 +129,14 @@ export class BookingService {
   clinicians(id: number, planId: number | null, treatment = false) {
     const key = `${id}:${planId}:${treatment}`; const cached = this.clinicianCache.get(key);
     if (cached && cached.expires > Date.now()) return cached.value;
-    const value = this.http.get<BookingClinician[]>(`${this.url}/patients/${numericId(id)}/clinicians`, {
+    const value: Observable<BookingClinician[]> = this.http.get<BookingClinician[]>(`${this.url}/patients/${numericId(id)}/clinicians`, {
       params: { ...(planId == null ? {} : { planId }), ...(treatment ? { treatment: true } : {}) }
-    }).pipe(tap(result => this.clinicianCache.set(key, {expires: Date.now() + 30000, value: of(result)})), catchError(error => { this.clinicianCache.delete(key); return throwError(() => error); }), shareReplay({bufferSize: 1, refCount: true}));
+    }).pipe(tap({ next: result => {
+      const entry = this.clinicianCache.get(key);
+      if (entry?.value === value) this.clinicianCache.set(key, {expires: Date.now() + 30000, value: of(result)});
+    }, error: () => {
+      if (this.clinicianCache.get(key)?.value === value) this.clinicianCache.delete(key);
+    }}), shareReplay({bufferSize: 1, refCount: true}));
     this.clinicianCache.set(key, {expires: Date.now() + 30000, value}); return value;
   }
   preview(request: BookingRequest) { return this.http.post<BookingPreview>(`${this.url}/preview`, request).pipe(map(quote => {

@@ -94,6 +94,7 @@
   [style]="{ width: '400px' }"
   [header]="collectionView ? ('RECEPTIONIST.PROCESS_PAYMENT' | translate) : billingText('Invoice detail')">
 
+  @if (financeChanged() && collectionView) { <p class="alert alert-info py-2" role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
   @if (!paymentMethods.length) { <p class="alert alert-warning">{{ 'RECEPTIONIST.UI.PAYMENT_METHOD_DEFINITION_PENDING' | translate }}</p> }
   @if (paymentError()) { <p class="alert alert-warning" role="alert">{{ locale.label(paymentError()) }}</p> }
   @if (bookingApi.pendingCollection()) { <p class="alert alert-warning" role="alert">{{ 'RECEPTIONIST.UI.COLLECTION_OUTCOME_UNKNOWN' | translate }} <button appButton="secondary" actionSize="compact" type="button" class="btn btn-outline-secondary btn-sm" (click)="reconcileCollection()" [disabled]="isSubmittingPayment()">{{ 'RECEPTIONIST.UI.RECONCILE_COLLECTION' | translate }}</button></p> }

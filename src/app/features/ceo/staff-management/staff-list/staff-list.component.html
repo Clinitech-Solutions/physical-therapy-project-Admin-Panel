@@ -147,6 +147,7 @@
           ×
         </button>
       </header>
+      @if (staffChanged()) { <p class="notice" role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
       @if (dialogError) {
         <p class="error" role="alert">{{ dialogError }}</p>
       }

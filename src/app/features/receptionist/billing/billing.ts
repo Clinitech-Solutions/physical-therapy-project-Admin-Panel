@@ -1,3 +1,4 @@
+import { watchClinic } from '../../../core/services/live-refresh';
 import { TableRegionDirective } from '../../../shared/table-ui/table-ui';
 import { TablePresentationDirective } from '../../../shared/table-ui/table-ui';
 import { TableEmptyComponent } from '../../../shared/table-ui/table-ui';
@@ -122,6 +123,7 @@ export class BillingComponent implements OnInit {
   get collectionLocked() { return this.isSubmittingPayment() || this.billingService.mutation.uncertain() || this.billingService.unresolvedInvoicePaymentIds.length>0 || !!this.bookingApi.pendingCollection() || this.finance.pendingPatients().length>0; }
   async openInvoice(id: number, collect: boolean) {
     if(this.invoiceDetailLoading() || this.isSubmittingPayment())return;
+    this.financeChanged.set(false);
     this.invoiceDetailLoading.set(true);this.paymentError.set('');
     try {
       const [invoice,context]=await Promise.all([firstValueFrom(this.billingService.getInvoiceById(id)),firstValueFrom(this.groupedApi.context(id))]);
@@ -139,7 +141,7 @@ export class BillingComponent implements OnInit {
     } catch(error) { this.paymentError.set(apiError(error)); }
     finally { this.invoiceDetailLoading.set(false); }
   }
-  refreshGrouped() { this.grouped?.refresh(); }
+  refreshGrouped() { this.grouped?.refresh(true); }
   activeTab: string | number | undefined = '0';
   readonly locale = new ReceptionistLocale();
   billingService = inject(BillingService, { optional: true }) ?? new BillingService();
@@ -161,6 +163,7 @@ export class BillingComponent implements OnInit {
   }
   openAccountPayment(account: BookingAccount | Pick<BookingAccount,'key'|'remainingAmount'>) {
     if (this.isSubmittingPayment()) return;
+    this.financeChanged.set(false);
     this.collectionView=true;this.detailInvoice.set(null);this.detailContext.set(null);this.allocation.set(null);
     this.selectedAccountKey = account.key; this.selectedInvoiceId = null;
     this.amountToCollect = account.remainingAmount; this.selectedPaymentMethod = ''; this.invoicePayments.set([]);
@@ -192,6 +195,31 @@ export class BillingComponent implements OnInit {
   get paymentMethods() { return this.billingService.paymentMethods.filter(method => method !== 'Insurance'); }
   invoicePayments = signal<Payment[]>([]);
   isSubmittingPayment = signal<boolean>(false);
+  private readonly liveAccounts = watchClinic(['billing', 'insuranceFinance', 'appointments', 'sessions', 'patients'],
+    () => this.refreshAccounts(), { busy: this.accountsLoading });
+  readonly financeChanged = watchClinic(['billing', 'insuranceFinance', 'sessions', 'appointments'],
+    () => this.refreshOpenInvoice(), {
+      busy: computed(() => this.invoiceDetailLoading() || this.isSubmittingPayment()),
+      patient: () => this.detailContext()?.patientId,
+      notice: () => this.showPaymentModal && this.collectionView,
+    });
+
+  private async refreshOpenInvoice() {
+    const id = Number(this.selectedInvoiceId);
+    if (!this.showPaymentModal || this.collectionView || !id) return;
+    try {
+      const [invoice, context, history] = await Promise.all([
+        firstValueFrom(this.billingService.getInvoiceById(id)), firstValueFrom(this.groupedApi.context(id)),
+        firstValueFrom(this.billingService.getPaymentsForInvoice(id)),
+      ]);
+      if (!this.showPaymentModal || this.collectionView || Number(this.selectedInvoiceId) !== id) return;
+      this.detailInvoice.set(invoice);
+      this.detailContext.set(context);
+      this.invoicePayments.set(history);
+    } catch (error) {
+      if (this.showPaymentModal && Number(this.selectedInvoiceId) === id) this.paymentHistoryError.set(apiError(error));
+    }
+  }
 
   ngOnInit(): void {
     // The account history is loaded when its tab is opened; the cashier reads grouped invoices.

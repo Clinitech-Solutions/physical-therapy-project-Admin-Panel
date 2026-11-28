@@ -566,6 +566,7 @@
                                     }}
                                   </p>
                                 }
+                                @if (profileChanged()) { <p class="profile-alert" role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
                                 @if (slotsError()) {
                                   <p class="profile-alert" role="alert">
                                     {{ slotsError() }}
@@ -1060,6 +1061,7 @@
               <app-table-empty [compact]="true" [hint]="t('NO_DOCUMENTS', 'No insurance documents saved.')" />
             }
           }
+          @if (documentsChanged() && files.length) { <p class="profile-alert" role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
           @if (uploadError()) {
             <p class="profile-alert" role="alert">{{ uploadError() }}</p>
           }

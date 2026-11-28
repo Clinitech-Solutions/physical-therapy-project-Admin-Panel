@@ -1,3 +1,4 @@
+import { onClinicSessionChange } from './auth';
 import { Injectable, inject, signal } from "@angular/core";
 import { HttpClient, HttpParams } from "@angular/common/http";
 import { finalize, map, tap } from "rxjs";
@@ -108,6 +109,16 @@ export class AppointmentService {
   readonly mutation = new MutationState();
   readonly bookedPlanSessions = signal<number[]>([]);
   private generation = 0;
+  constructor() {
+    onClinicSessionChange(() => {
+      this.generation++;
+      this.appointments.set([]);
+      this.bookedPlanSessions.set([]);
+      this.loading.set(false);
+      this.error.set(null);
+      this.mutation.uncertain.set(false);
+    });
+  }
   getAssessmentTasks() {
     const generation = ++this.generation;
     this.loading.set(true); this.error.set(null);

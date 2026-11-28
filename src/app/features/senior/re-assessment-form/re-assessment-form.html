@@ -39,6 +39,7 @@
       >{{ 'DOCTOR.REVIEW_STATES.'+r.state | translate }}</span
     >
   </header>
+  @if (reviewChanged()) { <p class="review-error" role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
   <p class="internal-note">
     <i class="bi bi-shield-check" aria-hidden="true"></i>{{
     'SENIOR_REVIEW.INTERNAL_REVIEW' | translate }}

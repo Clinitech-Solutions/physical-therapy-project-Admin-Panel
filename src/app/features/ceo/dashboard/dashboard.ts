@@ -1,3 +1,5 @@
+import { watchClinic } from '../../../core/services/live-refresh';
+import { merge, Subject } from 'rxjs';
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
 import { PrintService } from '../../../shared/printing/print.service';
@@ -44,18 +46,22 @@ export class Dashboard {
   readonly error = signal("");
   from = "";
   to = "";
+  private applied = { from: '', to: '' };
+  private readonly reload = new Subject<void>();
+  private readonly overviewRefresh = watchClinic(['appointments', 'sessions', 'billing', 'insuranceFinance', 'rooms', 'absences'],
+    () => this.retry(), { busy: this.loading });
   constructor() {
-    this.route.queryParamMap
-      .pipe(
-        tap((p) => {
-          this.to = p.get("to") ?? this.locale.today();
-          this.from = p.get("from") ?? this.to.slice(0, 7) + "-01";
+    merge(this.route.queryParamMap.pipe(tap(p => {
+      this.to = p.get("to") ?? this.locale.today();
+      this.from = p.get("from") ?? this.to.slice(0, 7) + "-01";
+      this.applied = { from: this.from, to: this.to };
+    })), this.reload).pipe(
+        tap(() => {
           this.loading.set(true);
           this.error.set("");
-          this.data.set(null);
         }),
         switchMap(() =>
-          this.api.overview({ from: this.from, to: this.to }).pipe(
+          this.api.overview(this.applied).pipe(
             catchError((e) => {
               this.error.set(
                 this.locale.failure(e, "Could not load data. Retry."),
@@ -84,10 +90,7 @@ export class Dashboard {
     });
   }
   retry() {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { from: this.from, to: this.to, retry: Date.now() },
-    });
+    this.reload.next();
   }
   report(kind: string, period = true) {
     return {

@@ -1,10 +1,12 @@
+import { watchClinic } from '../../../core/services/live-refresh';
+import { TranslateModule } from '@ngx-translate/core';
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
 import { TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective } from '../../../shared/table-ui/table-ui';
 import { PrintService } from '../../../shared/printing/print.service';
 import { PrintButtonComponent } from '../../../shared/printing/print-button.component';
 import { firstValueFrom as printValue } from 'rxjs';
-import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -18,7 +20,7 @@ import { ReceptionistLocale } from '../../../shared/receptionist-locale';
 import { billingArabic } from '../../receptionist/billing/billing-text';
 import { insuranceArabic } from './insurance-text';
 
-@Component({selector:'app-insurance-finance',standalone:true,imports:[TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective, CommonModule,FormsModule,RouterLink,PrintButtonComponent],templateUrl:'./insurance-finance.html',styleUrls:['./insurance-finance.css','./insurance-finance-tables.css','./insurance-finance-dialogs.css','./insurance-finance-responsive.css','./insurance-finance-mobile.css']})
+@Component({selector:'app-insurance-finance',standalone:true,imports:[TranslateModule,TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective, CommonModule,FormsModule,RouterLink,PrintButtonComponent],templateUrl:'./insurance-finance.html',styleUrls:['./insurance-finance.css','./insurance-finance-tables.css','./insurance-finance-dialogs.css','./insurance-finance-responsive.css','./insurance-finance-mobile.css']})
 export class InsuranceFinanceComponent implements OnInit,OnDestroy {
   readonly printer=inject(PrintService);
   readonly prepareInvoicePrint=async()=>{
@@ -59,6 +61,15 @@ export class InsuranceFinanceComponent implements OnInit,OnDestroy {
   duplicateReceiptId=0;readonly recoveryBusy=signal(false);readonly recoveryMessage=signal('');retryAllowed=new Set<string>();
   private readonly subscriptions=new Subscription();private summaryRequest?:Subscription;private historyRequest?:Subscription;private previewRequest?:Subscription;private selectionRequest?:Subscription;
   private requests=new Map<number,Subscription>();private focusBefore:HTMLElement|null=null;private selectionGeneration=0;private reviewedDraft:ChequeDraft|null=null;
+  readonly financeChanged = watchClinic(['insuranceFinance', 'billing', 'sessions', 'appointments', 'companies', 'patients'],
+    () => this.refresh(true), {
+      busy: computed(() => this.loading() || this.historyLoading()),
+      notice: () => this.dialog === 'cheque' || this.dialog === 'claims',
+      reads: () => this.companyId != null
+        ? [new RegExp(`^finance/insurance/companies/${this.companyId}/account$`, 'i'), /^finance\/insurance\/receipts$/i]
+        : [/^finance\/insurance\/companies$/i],
+    });
+  private readonly liveOptions = watchClinic(['companies', 'staff', 'booking'], () => this.loadOptions());
   get companyId(){return this.applied.companyId;}
   get totals(){return this.account()?.totals ?? this.companies()?.totals;}
   get canRecordCheque(){const a=this.account();return !!a && a.companyId>0 && a.totals.remaining>0 && a.totals.submitted>a.totals.receipts;}
@@ -74,7 +85,7 @@ export class InsuranceFinanceComponent implements OnInit,OnDestroy {
   date(value:string|null,withTime=false){return this.locale.date(value,withTime);}
   filterLabel(key:string){const labels:Record<string,string>={companySearch:'Company search',search:'Patient search',paymentState:'Payment state',claimReference:'Claim reference',claimStatus:'Claim status',from:'Receipt from',to:'Receipt to',type:'Invoice type',status:'Invoice status',pricingMode:'Pricing mode',planId:'Treatment plan',clinicianId:'Actual treating clinician',appointmentStatus:'Appointment status',sessionStatus:'Session status'};return labels[key] ?? key;}
   enumOptions(kind:'invoiceType'|'invoiceStatus'|'appointmentStatus'|'sessionStatus'){return Object.entries(this.contracts.enums[kind] ?? {});}
-  ngOnInit(){this.loadOptions();this.subscriptions.add(this.route.queryParamMap.subscribe(params=>{const q:InsuranceFilters={};for(const key of ['companyId','serviceMonth','companySearch','search','paymentState','claimReference','claimStatus','from','to','type','status','pricingMode','planId','clinicianId','appointmentStatus','sessionStatus']){const value=params.get(key);if(value!=null && value!=='')(q as Record<string,unknown>)[key]=key==='companyId'?Number(value):value;}this.applied=q;this.draft=structuredClone(q);this.page=Math.max(1,Number(params.get('page'))||1);this.historyPage=Math.max(1,Number(params.get('historyPage'))||1);this.refresh();}));}
+  ngOnInit(){this.loadOptions();this.subscriptions.add(this.route.queryParamMap.subscribe(params=>{const q:InsuranceFilters={};for(const key of ['companyId','serviceMonth','companySearch','search','paymentState','claimReference','claimStatus','from','to','type','status','pricingMode','planId','clinicianId','appointmentStatus','sessionStatus']){const value=params.get(key);if(value!=null && value!=='')(q as Record<string,unknown>)[key]=key==='companyId'?Number(value):value;}this.applied=q;this.draft=structuredClone(q);this.page=Math.max(1,Number(params.get('page'))||1);this.historyPage=Math.max(1,Number(params.get('historyPage'))||1);this.refresh(false);}));}
   ngOnDestroy(){this.subscriptions.unsubscribe();this.summaryRequest?.unsubscribe();this.historyRequest?.unsubscribe();this.previewRequest?.unsubscribe();this.selectionRequest?.unsubscribe();for(const request of this.requests.values())request.unsubscribe();}
   loadOptions(){this.optionsError.set('');this.subscriptions.add(this.grouped.options().subscribe({next:value=>this.options.set(value),error:e=>this.optionsError.set(this.message(e))}));}
   message(e:unknown){if(e instanceof HttpErrorResponse)return e.error?.detail || (e.status===403?this.t('Finance access required'):this.t('Request failed. Retry the saved scope.'));return e instanceof Error?e.message:this.t('Request failed. Retry the saved scope.');}
@@ -87,9 +98,42 @@ export class InsuranceFinanceComponent implements OnInit,OnDestroy {
   changeMonth(value:string){this.draft={...this.applied,serviceMonth:value};this.apply();}
   stepMonth(step:number){const current=this.account()?.serviceMonth;if(!current)return;const date=new Date(current+'-15T12:00:00Z');date.setUTCMonth(date.getUTCMonth()+step);this.changeMonth(date.toISOString().slice(0,7));}
   turn(page:number){this.page=page;this.navigate();}
-  refresh(){this.summaryRequest?.unsubscribe();this.historyRequest?.unsubscribe();this.history.set(null);for(const request of this.requests.values())request.unsubscribe();this.requests.clear();this.expanded.clear();this.expansions.set({});this.error.set('');this.loading.set(true);this.account.set(null);this.companies.set(null);
-    if(this.companyId!=null)this.summaryRequest=this.api.account(this.companyId,this.applied,this.page).subscribe({next:value=>{this.account.set(value);this.loading.set(false);this.loadHistory();},error:e=>{this.error.set(this.message(e));this.loading.set(false);}});
-    else{this.historyRequest?.unsubscribe();this.history.set(null);this.summaryRequest=this.api.companies(this.applied,this.page).subscribe({next:value=>{this.companies.set(value);this.loading.set(false);},error:e=>{this.error.set(this.message(e));this.loading.set(false);}});}}
+  refresh(background = this.account() !== null || this.companies() !== null) {
+    const pages = new Map([...this.expanded].map(id => [id, this.expansions()[id]?.data?.page ?? 1]));
+    const month = this.account()?.serviceMonth;
+    const filters = background && month ? { ...this.applied, serviceMonth: month } : this.applied;
+    this.summaryRequest?.unsubscribe();
+    this.historyRequest?.unsubscribe();
+    this.historyLoading.set(false);
+    for (const request of this.requests.values()) request.unsubscribe();
+    this.requests.clear();
+    if (!background) {
+      this.history.set(null);
+      this.expanded.clear();
+      this.expansions.set({});
+      this.account.set(null);
+      this.companies.set(null);
+    }
+    this.error.set('');
+    this.loading.set(true);
+    const error = (value: unknown) => { this.error.set(this.message(value)); this.loading.set(false); };
+    if (this.companyId == null) {
+      this.summaryRequest = this.api.companies(filters, this.page).subscribe({
+        next: value => { this.companies.set(value); this.loading.set(false); }, error
+      });
+      return;
+    }
+    this.summaryRequest = this.api.account(this.companyId, filters, this.page).subscribe({
+      next: value => {
+        this.account.set(value);
+        this.loadHistory();
+        if (background) for (const row of value.patients) {
+          if (this.expanded.has(row.patientId)) this.loadSessions(row.patientId, pages.get(row.patientId));
+        }
+        this.loading.set(false);
+      }, error
+    });
+  }
   loadHistory(page=this.historyPage){this.historyPage=page;this.historyRequest?.unsubscribe();this.historyLoading.set(true);this.historyError.set('');this.history.set(null);const account=this.account();if(!account)return;this.historyRequest=this.api.history({...this.applied,serviceMonth:account.serviceMonth},page).subscribe({next:value=>{this.history.set(value);this.historyLoading.set(false);},error:e=>{this.historyError.set(this.message(e));this.historyLoading.set(false);}});}
   toggle(patient:number){if(this.expanded.has(patient))this.expanded.delete(patient);else{this.expanded.clear();this.expanded.add(patient);if(!this.expansions()[patient])this.loadSessions(patient);}}
   loadSessions(patient:number,page=1){this.requests.get(patient)?.unsubscribe();this.expansions.update(value=>({...value,[patient]:{loading:true,error:''}}));this.requests.set(patient,this.api.sessions(this.companyId!,patient,{...this.applied,serviceMonth:this.account()!.serviceMonth},page).subscribe({next:data=>this.expansions.update(value=>({...value,[patient]:{loading:false,error:'',data}})),error:e=>this.expansions.update(value=>({...value,[patient]:{loading:false,error:this.message(e)}}))}));}
@@ -102,7 +146,7 @@ export class InsuranceFinanceComponent implements OnInit,OnDestroy {
     const first=controls[0],last=controls.at(-1);if(!first){event.preventDefault();return;}
     if(event.shiftKey && document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first.focus();}
   }
-  private show(kind:NonNullable<typeof this.dialog>){this.focusBefore=document.activeElement as HTMLElement;this.dialog=kind;this.dialogError='';this.duplicateReceiptId=0;setTimeout(()=>this.element.nativeElement.querySelector<HTMLDialogElement>('#finance-dialog')?.showModal());}
+  private show(kind:NonNullable<typeof this.dialog>){this.financeChanged.set(false);this.focusBefore=document.activeElement as HTMLElement;this.dialog=kind;this.dialogError='';this.duplicateReceiptId=0;setTimeout(()=>this.element.nativeElement.querySelector<HTMLDialogElement>('#finance-dialog')?.showModal());}
   closeDialog(){if(this.saving || this.recoveryBusy())return;this.selectionGeneration++;this.selectionRequest?.unsubscribe();this.previewRequest?.unsubscribe();this.element.nativeElement.querySelector<HTMLDialogElement>('#finance-dialog')?.close();this.dialog=null;this.focusBefore?.focus();}
   cancelDialog(event:Event){event.preventDefault();this.closeDialog();}
   openClaims(){if(this.locked)return;this.selectedInvoices.clear();this.claimReference='';this.operationKey=crypto.randomUUID();this.show('claims');this.dialogLoading=true;const generation=++this.selectionGeneration;this.selectionRequest?.unsubscribe();this.selectionRequest=this.api.selection(this.companyId!,{...this.applied,serviceMonth:this.account()!.serviceMonth}).subscribe({next:rows=>{if(generation!==this.selectionGeneration)return;this.candidates=rows;this.selectedInvoices=new Set(rows.filter(row=>row.canSubmitClaim).map(row=>row.invoice.id));this.dialogLoading=false;this.cdr.markForCheck();},error:e=>{if(generation!==this.selectionGeneration)return;this.dialogError=this.message(e);this.dialogLoading=false;this.cdr.markForCheck();}});}

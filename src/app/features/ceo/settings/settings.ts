@@ -1,7 +1,10 @@
+import { watchClinic } from '../../../core/services/live-refresh';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TranslateModule } from '@ngx-translate/core';
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
 import { CeoNotifications } from "../../../core/services/ceo-notifications";
-import { Component, inject, signal } from "@angular/core";
+import { Component, DestroyRef, computed, inject, signal } from "@angular/core";
 import { FormsModule, NgForm } from "@angular/forms";
 import {
   CeoWorkspaceService,
@@ -12,7 +15,7 @@ import { CeoLocale } from "../workspace/ceo-locale";
 @Component({
   selector: "app-ceo-settings",
   standalone: true,
-  imports: [TableLoadingComponent, ActionButtonDirective, FormsModule],
+  imports: [TableLoadingComponent, ActionButtonDirective, FormsModule, TranslateModule],
   templateUrl: "./settings.html",
   styleUrl: "../workspace/workspace.css",
 })
@@ -25,6 +28,10 @@ export class Settings {
   readonly error = signal("");
   readonly saved = signal(false);
   model: ClinicIdentity | null = null;
+  private initial = '';
+  private readonly destroy = inject(DestroyRef);
+  readonly settingsChanged = watchClinic(['settings'], () => this.load(),
+    { busy: computed(() => this.loading() || this.saving()), protect: () => !!this.model && JSON.stringify(this.model) !== this.initial });
   constructor() {
     this.load();
   }
@@ -34,9 +41,11 @@ export class Settings {
   load() {
     this.loading.set(true);
     this.error.set("");
-    this.api.settings().subscribe({
+    this.api.settings().pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: (x) => {
         this.model = x;
+        this.initial = JSON.stringify(x);
+        this.settingsChanged.set(false);
         this.loading.set(false);
       },
       error: (e) => {
@@ -58,6 +67,8 @@ export class Settings {
     this.api.saveSettings(this.model).subscribe({
       next: (x) => {
         this.model = x;
+        this.initial = JSON.stringify(x);
+        this.settingsChanged.set(false);
         this.api.identity.set(x);
         this.saving.set(false);
         this.saved.set(true);

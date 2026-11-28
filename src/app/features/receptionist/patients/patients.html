@@ -228,6 +228,7 @@
       <dd class="col-sm-8">{{ locale.date(patient.createdAt, true) }}</dd>
     </dl>
     <fieldset [disabled]="updating()" class="border-0 p-0 m-0 w-100">
+      @if (patientChanged()) { <p class="alert alert-info py-2" role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
       <app-patient-registration-fields #editFields mode="edit" formId="patients-edit"
         [draft]="editPatientForm" [validationErrors]="editValidationErrors()"
         [companies]="insuranceCompanies()" [insuranceLoading]="insuranceLoading()"

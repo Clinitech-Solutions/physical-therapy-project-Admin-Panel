@@ -1,5 +1,5 @@
 import { ActionButtonDirective } from '../action-ui/action-button';
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
@@ -10,10 +10,12 @@ import { AppointmentWorkflowService } from '../../core/services/appointment-work
 import { PaymentGate, BookingPaymentMethod } from '../../core/models/booking.model';
 import { apiError } from '../../core/services/reception-api';
 import { ReceptionistLocale } from '../receptionist-locale';
+import { watchClinic } from '../../core/services/live-refresh';
 
 @Component({selector: 'app-patient-payment-gate', standalone: true, imports: [ActionButtonDirective, CommonModule, FormsModule, TranslateModule, DialogModule],
   template: `
   <p-dialog [visible]="finance.blockedAppointment() !== null" (visibleChange)="close()" [modal]="true" [closable]="!busy()" [style]="{width:'480px', maxWidth:'95vw'}" [header]="'RECEPTIONIST.UI.FINANCE_START_COVERAGE' | translate">
+    @if (gateChanged()) { <p class="alert alert-info py-2" role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
     @if (error()) { <p class="alert alert-warning" role="alert">{{ locale.label(error()) }}</p> }
     @if (gate(); as current) {
       <dl><dt>{{ 'RECEPTIONIST.UI.ACTUAL_AMOUNT_PAID' | translate }}</dt><dd>{{ current.patientPaid | number:'1.2-2' }}</dd><dt>{{ 'RECEPTIONIST.UI.FINANCE_REQUIRED_CUMULATIVE' | translate }}</dt><dd>{{ current.requiredCumulative | number:'1.2-2' }}</dd><dt>{{ 'RECEPTIONIST.UI.FINANCE_SHORTFALL' | translate }}</dt><dd class="fw-bold text-danger">EGP {{ current.additionalPaymentRequired | number:'1.2-2' }}</dd></dl>
@@ -33,14 +35,28 @@ export class PatientPaymentGateComponent {
   readonly finance = inject(CourseFinanceService); private readonly workflow = inject(AppointmentWorkflowService);
   readonly locale = new ReceptionistLocale(); readonly gate = signal<PaymentGate | null>(null); readonly error = signal(''); readonly busy = signal(false);
   amount = 0; method: BookingPaymentMethod = 'Cash'; retryKey: string | null = null;
+  readonly gateChanged = watchClinic(['billing', 'paymentGate', 'appointments', 'sessions'], () => this.load(true), {
+    busy: this.busy, enabled: computed(() => this.finance.blockedAppointment() !== null),
+    notice: () => this.finance.blockedAppointment() !== null && (!!this.retryKey ||
+      this.amount !== this.gate()?.additionalPaymentRequired || this.method !== 'Cash')
+  });
   constructor() { effect(() => { if (this.finance.blockedAppointment() !== null) untracked(() => { void this.load(); }); }); }
-  async load() {
+  async load(preserveDraft = false) {
     const id = this.finance.blockedAppointment(); if (id === null || this.busy()) return;
     const original=this.finance.pending(`patient-${id}`);
-    this.retryKey=original?.key ?? null;
-    if(original){this.amount=original.body['amount'] as number;this.method=original.body['method'] as BookingPaymentMethod;}
-    this.busy.set(true); this.error.set(''); this.gate.set(null);
-    try { const gate = await firstValueFrom(this.finance.gate(id)); this.gate.set(gate); if (!this.retryKey) this.amount = gate.additionalPaymentRequired; }
+    if (!preserveDraft) {
+      this.gateChanged.set(false);
+      this.retryKey=original?.key ?? null;
+      if(original){this.amount=original.body['amount'] as number;this.method=original.body['method'] as BookingPaymentMethod;}
+      this.gate.set(null);
+    }
+    this.busy.set(true); this.error.set('');
+    try {
+      const gate = await firstValueFrom(this.finance.gate(id));
+      if (this.finance.blockedAppointment() !== id) return;
+      this.gate.set(gate);
+      if (!preserveDraft && !this.retryKey) this.amount = gate.additionalPaymentRequired;
+    }
     catch(error) { this.error.set(apiError(error)); } finally { this.busy.set(false); }
   }
   async collect() {

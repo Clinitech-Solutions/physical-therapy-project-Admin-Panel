@@ -1,3 +1,5 @@
+import { watchClinic } from '../../../core/services/live-refresh';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
 import { Component, inject, computed, OnInit, signal, HostListener, ElementRef } from '@angular/core';
@@ -37,13 +39,17 @@ export class AssessmentForm implements OnInit {
     frequency: ['', Validators.required], assignedDoctorId: ['', Validators.required], exercises: [''] });
   patient = computed(() => this.patients.patients().find(p => p.id === this.patientId()));
   smartDoctors = computed(() => this.eligibleDoctors().map(d => ({ ...d, isGenderMatch: true, isRecommended: d.preferred || d.currentLoad === 0 })));
+  private readonly routeParams = this.route.queryParams.pipe(takeUntilDestroyed());
+  readonly assessmentChanged = watchClinic(['clinical', 'appointments', 'patients', 'staff'],
+    () => this.load(), { busy: computed(() => this.loading() || this.saving()),
+      patient: () => Number(this.patientId()) || null, protect: () => this.form.dirty });
   patientAge = computed(() => {
     const birth = this.patient()?.birthDate; if (!birth) return '-';
     const date = new Date(birth), now = new Date(); if (!Number.isFinite(date.getTime())) return '-';
     return String(now.getFullYear() - date.getFullYear() - (now.getMonth() < date.getMonth() || now.getMonth() === date.getMonth() && now.getDate() < date.getDate() ? 1 : 0));
   });
   ngOnInit() {
-    this.route.queryParams.subscribe(params => {
+    this.routeParams.subscribe(params => {
       this.patientId.set(params['patientId'] || ''); this.sessionId.set(params['sessionId'] || '');
       void this.load();
     });
@@ -97,6 +103,7 @@ export class AssessmentForm implements OnInit {
       const saved = await firstValueFrom(this.booking.saveAssessmentDraft({appointmentId:numericId(this.sessionId()), diagnosis:value.diagnosis ?? '',
         numberOfSessions:Number(value.totalSessions ?? 0), frequencyPerWeek:frequency, doctorId:value.assignedDoctorId ?? '', treatmentType:this.context()!.treatmentType, exercises:value.exercises || null}));
       this.context.set(saved); this.form.markAsPristine();
+      this.assessmentChanged.set(false);
       this.messages.add({severity:'success',summary:this.locale.text('SUCCESS','Success'),detail:this.translate.instant('SENIOR.DRAFT_SAVED')});
     } catch (error) {
       this.error.set(this.locale.label(apiError(error)));

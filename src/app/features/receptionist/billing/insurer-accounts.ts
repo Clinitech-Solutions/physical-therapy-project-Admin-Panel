@@ -1,3 +1,4 @@
+import { watchClinic } from '../../../core/services/live-refresh';
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
 import { TablePresentationDirective, TableRegionDirective } from '../../../shared/table-ui/table-ui';
@@ -22,11 +23,13 @@ export class InsurerAccountsComponent implements OnInit {
   originalOperation: FinancialIntent | null = null;
   get isSettlement() { return this.originalOperation ? this.originalOperation.scope.startsWith('settle-') : !!this.selected?.claimId; }
   readonly columns = ['PLANNED', 'EARNED', 'SUBMITTED', 'COLLECTED', 'OUTSTANDING'];
+  readonly financeChanged = watchClinic(['insuranceFinance', 'billing', 'sessions'], () => this.load(false),
+    { busy: this.busy, notice: () => !!this.selected });
   ngOnInit() { void this.load(); }
-  async load() {
+  async load(restoreIntent = true) {
     if (this.busy()) return; this.busy.set(true); this.error.set('');
     try { this.accounts.set(await firstValueFrom(this.finance.accounts()));
-      const original=this.finance.pendingInsurance()[0];
+      const original=restoreIntent ? this.finance.pendingInsurance()[0] : undefined;
       if(original){const claim=original.scope.startsWith('claim-');const id=Number(original.scope.split('-')[1]);
         this.selected=this.accounts()!.receivables.find(row=>claim?row.invoiceId===id:row.claimId===id) ?? null;
         if(this.selected){this.originalOperation=original;this.retryKey=original.key;this.reference=String(original.body[claim?'submissionReference':'settlementReference']);this.amount=Number(original.body['amount'] ?? this.selected.outstandingAmount);this.method=(original.body['method'] ?? 'Online') as BookingPaymentMethod;}
@@ -34,7 +37,7 @@ export class InsurerAccountsComponent implements OnInit {
       }
     } catch(error) { this.error.set(apiError(error)); this.warnings.show(this.error()); } finally { this.busy.set(false); }
   }
-  select(row: InsuranceReceivable) { if (this.busy() || this.retryKey) return; this.selected = row; this.reference = ''; this.amount = row.outstandingAmount; this.error.set(''); }
+  select(row: InsuranceReceivable) { if (this.busy() || this.retryKey) return; this.financeChanged.set(false); this.selected = row; this.reference = ''; this.amount = row.outstandingAmount; this.error.set(''); }
   async save() {
     if (!this.selected || this.busy() || !this.reference.trim() || !this.retryKey && this.isSettlement && (this.amount <= 0 || this.amount > this.selected.outstandingAmount)) return;
     this.busy.set(true); this.error.set(''); this.retryKey ??= crypto.randomUUID();

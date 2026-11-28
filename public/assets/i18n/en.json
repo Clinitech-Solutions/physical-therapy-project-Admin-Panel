@@ -1,4 +1,9 @@
 {
+  "REALTIME": {
+    "UNAVAILABLE": "Live updates are unavailable. Use Refresh for the latest data.",
+    "REFRESH": "Refresh",
+    "SAVED_DATA_CHANGED": "Saved data changed while you were editing. Your input is still here."
+  },
   "FORCE_UPDATE": "1",
   "NAVBAR": {
     "WELCOME": "Welcome",

@@ -7,6 +7,7 @@ import { PagedPatientsResponse, PatientResponse } from '../models/patient-api.mo
 import { CreatePatientRequest } from '../models/patient-api.model';
 import { createPatientRequest, updatePatientRequest, PatientOutcomeUnknownError, patientOutcomeIsUnknown } from './patient-registration';
 import { ReceptionEvents, apiError, numericId } from './reception-api';
+import { onClinicSessionChange } from './auth';
 
 function registrationScope(): string | null {
   try {
@@ -35,6 +36,20 @@ export class PatientService {
   readonly creationOutcomeUnknown = signal(!!this.registrationKey);
   readonly registrationRetryAllowed=signal(false);
   private readGeneration = 0;
+  constructor() {
+    onClinicSessionChange(() => {
+      this.readGeneration++;
+      this.patients.set([]);
+      this.loading.set(false);
+      this.error.set(null);
+      this.originalRegistration = null;
+      this.registrationScope = null;
+      this.registrationKey = null;
+      this.creationOutcomeUnknown.set(false);
+      this.registrationRetryAllowed.set(false);
+      this.creating.set(false);
+    });
+  }
 
   public mapToFrontendPatient(data: PatientResponse): Patient {
     const id = Number(data?.id);

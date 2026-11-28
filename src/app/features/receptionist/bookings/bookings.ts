@@ -1,3 +1,4 @@
+import { watchClinic } from '../../../core/services/live-refresh';
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
 import { TablePresentationDirective, TableRegionDirective } from '../../../shared/table-ui/table-ui';
@@ -24,7 +25,6 @@ import {
 } from "../../../shared/receptionist-locale";
 import { Component, signal, computed, inject, OnInit, ViewChild, DestroyRef } from "@angular/core";
 import { ReceptionWarnings } from '../../../core/services/reception-warnings';
-import { ReceptionEvents } from '../../../core/services/reception-api';
 import { clinicInstant, clinicWeek } from '../../../core/services/clinic-booking-time';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RoomRecord } from '../../../core/models/room-api.model';
@@ -207,33 +207,49 @@ export class BookingsComponent implements OnInit {
   availableRooms = computed(() => this.availableRoomRecords().filter(room => room.isActive && room.capacity > 0 && room.status === 'Available')
     .map(room => ({ ...room, id: String(room.id), displayName: room.name })));
 
-  constructor() {
-    inject(ReceptionEvents).changed.pipe(takeUntilDestroyed()).subscribe(kind=>{
-      if(kind==='appointments')this.refreshPatients();
+  private settledSelection = '';
+  private readonly directoryRefresh = watchClinic(['patients'], () => this.refreshPatients(),
+    { busy: this.directoryLoading, reads: [/^bookings\/patients$/i] });
+  private readonly companiesRefresh = watchClinic(['companies'], () => {
+    if (this.isQuickAddModalOpen) this.insuranceService.getCompanies();
+  });
+  readonly bookingChanged = watchClinic(['booking', 'patients', 'billing', 'documents', 'staff', 'companies', 'settings'],
+    () => this.onPatientChange(), { busy: this.contextLoading, patient: () => Number(this.selectedPatientId) || null,
+      protect: () => !!this.selectedPatientId && (this.hasUnresolvedBooking || this.bookingBusy() ||
+        this.selectionSnapshot() !== this.settledSelection) });
+  readonly availabilityChanged = watchClinic(['capacity', 'rooms', 'absences', 'staff', 'settings'],
+    () => this.refreshRoomAvailability(true), {
+      busy: computed(() => this.roomAvailabilityLoading() || this.contextLoading() || this.bookingBusy()),
+      notice: () => !!this.selectedPatientId && this.selectionSnapshot() !== this.settledSelection,
     });
-    this.roomService.refreshed.pipe(takeUntilDestroyed()).subscribe(() => {
-      if (this.bookingContext()) this.refreshRoomAvailability();
-    });
+
+  private selectionSnapshot() {
+    return JSON.stringify([this.selectedPlanId, this.selectedDoctorId, this.selectedRoomId, this.bookingMode,
+      this.scheduledDate, this.planStartDate, this.planPreferredTime, this.planSessionCount, this.selectedDays,
+      this.assessmentCharge, this.pricingMode, this.unitPrice, this.packagePrice, this.discountType, this.discountValue, this.deposit,
+      this.paymentMethod, this.installments]);
   }
 
-  refreshRoomAvailability() {
+  refreshRoomAvailability(preserveSelection = false) {
+    if (preserveSelection && !this.bookingContext()) return;
     const generation = ++this.roomAvailabilityGeneration;
     this.roomAvailabilityRequest?.unsubscribe();
     this.preview.set(null); this.availableRoomRecords.set([]); this.roomAvailabilityError.set('');
     const dates = this.bookingDates;
     if (!this.bookingContext() || !dates.length || dates.some(date => !Number.isFinite(date.getTime()))) {
-      this.roomAvailabilityLoading.set(false); this.selectedRoomId = ''; return;
+      this.roomAvailabilityLoading.set(false); if (!preserveSelection) this.selectedRoomId = ''; return;
     }
     this.roomAvailabilityLoading.set(true);
     this.roomAvailabilityRequest = this.roomService.availability(dates.map(date => date.toISOString())).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: rooms => {
         if (generation !== this.roomAvailabilityGeneration) return;
         this.availableRoomRecords.set(rooms); this.roomAvailabilityLoading.set(false);
-        if (!rooms.some(room => String(room.id) === this.selectedRoomId)) this.selectedRoomId = '';
+        if (!preserveSelection && !rooms.some(room => String(room.id) === this.selectedRoomId)) this.selectedRoomId = '';
       },
       error: error => {
         if (generation !== this.roomAvailabilityGeneration) return;
-        this.roomAvailabilityLoading.set(false); this.roomAvailabilityError.set(apiError(error)); this.selectedRoomId = '';
+        this.roomAvailabilityLoading.set(false); this.roomAvailabilityError.set(apiError(error));
+        if (!preserveSelection) this.selectedRoomId = '';
       },
     });
   }
@@ -396,6 +412,8 @@ export class BookingsComponent implements OnInit {
   async onPatientChange(id?: string | null) {
     if (this.bookingBusy() || this.hasUnresolvedBooking) return;
     if (id !== undefined) this.selectedPatientId = id ?? '';
+    this.bookingChanged.set(false);
+    this.availabilityChanged.set(false);
     const generation = ++this.contextGeneration;
     this.clinicianGeneration++;
     this.patientChanged.next(); this.planChanged.next();
@@ -424,7 +442,12 @@ export class BookingsComponent implements OnInit {
         await this.loadEligibleClinicians();
       }
     } catch (error) { if (generation === this.contextGeneration) this.bookingError.set(apiError(error)); }
-    finally { if (generation === this.contextGeneration) this.contextLoading.set(false); }
+    finally {
+      if (generation === this.contextGeneration) {
+        this.settledSelection = this.selectionSnapshot();
+        this.contextLoading.set(false);
+      }
+    }
   }
   async loadEligibleClinicians() {
     const context = this.bookingContext(); if (!context) return;
@@ -546,6 +569,8 @@ export class BookingsComponent implements OnInit {
     this.contextGeneration++; this.clinicianGeneration++;
     this.patientChanged.next(); this.planChanged.next();
     this.selectedPatientId = ''; this.selectedDoctorId = ''; this.selectedRoomId = ''; this.selectedPlanId = null;
+    this.bookingChanged.set(false);
+    this.availabilityChanged.set(false);
     this.assessmentCharge = null; this.pricingMode = 'PerSession'; this.unitPrice = null; this.packagePrice = null;
     this.discount = 0; this.discountType = 'None'; this.discountValue = 0; this.deposit = 0; this.paymentMethod = null; this.installments = [];
     this.clinicianService.loading.set(false); this.clinicianService.error.set(null);
@@ -567,7 +592,7 @@ export class BookingsComponent implements OnInit {
 
   refreshPatients(afterSave = false) {
     this.directoryLoading.set(true); this.directoryError.set('');
-    this.bookingApi.directory().subscribe({
+    this.bookingApi.directory().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: patients => {
         const context = this.bookingContext();
         this.allPatients.set(patients.map(patient => context?.patientId === Number(patient.id)

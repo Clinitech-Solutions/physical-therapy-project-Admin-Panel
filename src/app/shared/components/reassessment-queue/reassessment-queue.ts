@@ -1,3 +1,4 @@
+import { watchClinic } from '../../../core/services/live-refresh';
 import { TableEmptyComponent } from '../../table-ui/table-ui';
 import { TableLoadingComponent } from '../../table-ui/table-ui';
 import { ActionButtonDirective } from '../../action-ui/action-button';
@@ -279,7 +280,8 @@ export class ReassessmentQueue implements OnInit {
   private focusId = 0;
   private focusRestored = false;
   private refreshQueued = false;
-  private lastRead = 0;
+  private readonly clinicRefresh = watchClinic(['reassessments'], () => this.load(true),
+    { busy: this.loading, reads: [/^reassessmentrequests$/i] });
   ngOnInit() {
     this.route?.queryParamMap
       .pipe(takeUntilDestroyed(this.destroy))
@@ -298,21 +300,6 @@ export class ReassessmentQueue implements OnInit {
         if (this.loading()) this.refreshQueued = true;
         else void this.load(true);
       });
-    // Signals render local state; other users' changes still need a fallback read.
-    const refreshMs = this.review() ? 30000 : 60000;
-    const refreshIfVisible = () => {
-      if (document.visibilityState === "visible")
-        void this.load(true);
-    };
-    const refreshOnReturn = () => {
-      if (Date.now() - this.lastRead >= refreshMs) refreshIfVisible();
-    };
-    const timer = setInterval(refreshIfVisible, refreshMs);
-    document.addEventListener("visibilitychange", refreshOnReturn);
-    this.destroy.onDestroy(() => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", refreshOnReturn);
-    });
   }
   selectFilter(value: "open" | "history") {
     this.filter.set(value);
@@ -349,7 +336,6 @@ export class ReassessmentQueue implements OnInit {
       if (this.destroy.destroyed) return;
       this.rows.set(rows);
       this.hasLoaded.set(true);
-      this.lastRead = Date.now();
       this.pendingCount.emit(this.pending());
     } catch (e) {
       if (this.destroy.destroyed) return;

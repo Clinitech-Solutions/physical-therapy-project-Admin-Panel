@@ -8,6 +8,12 @@
   <div class="main-content">
     <app-topbar [menuOpen]="sidebar.isMobileOpen()" (menuToggle)="sidebar.isMobileOpen.set(!sidebar.isMobileOpen())"></app-topbar>
     <div class="page-content">
+      @if (connection.stale()) {
+        <div class="live-refresh-status">
+          <small role="status">{{ 'REALTIME.UNAVAILABLE' | translate }}</small>
+          <button appButton="secondary" actionSize="compact" type="button" (click)="connection.refreshActive()">{{ 'REALTIME.REFRESH' | translate }}</button>
+        </div>
+      }
       <router-outlet></router-outlet>
     </div>
   </div>

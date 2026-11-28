@@ -1,3 +1,4 @@
+import { watchClinic } from '../../../core/services/live-refresh';
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
 import { TableEmptyComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
@@ -13,7 +14,6 @@ import { firstValueFrom } from 'rxjs';
 import { InsuranceService } from '../../../core/services/insurance.service';
 import { PatientService } from '../../../core/services/patient.service';
 import { InsuranceDocumentService } from '../../../core/services/insurance-document.service';
-import { BillingService } from '../../../core/services/billing.service';
 import { Patient, PatientEditDraft } from '../../../core/models/patient.model';
 import { emptyPatientRegistration, patientEditDraft, patientEditChanges, PatientInputError, PatientValidationError, patientOutcomeIsUnknown, patientServerError } from '../../../core/services/patient-registration';
 import { MessageService, SharedModule } from 'primeng/api';
@@ -35,7 +35,6 @@ export class PatientsComponent implements OnInit {
   private insuranceService = inject(InsuranceService);
   private patientService = inject(PatientService);
   private insuranceDocService = inject(InsuranceDocumentService);
-  private billingService = inject(BillingService, { optional: true });
   readonly saving = signal(false);
   readonly createdPatient = signal<Patient | null>(null);
   readonly creationOutcomeUnknown = this.patientService.creationOutcomeUnknown;
@@ -65,7 +64,6 @@ export class PatientsComponent implements OnInit {
   ngOnInit() {
     this.insuranceService.getCompanies();
     this.refreshPatients();
-    this.billingService?.getInvoices();
   }
 
   retryInsuranceLookup() { this.insuranceService.getCompanies(); }
@@ -103,6 +101,9 @@ export class PatientsComponent implements OnInit {
   showDrawer = signal(false); // Add Patient
   showViewDrawer = signal(false);
   showEditDrawer = signal(false);
+  readonly patientChanged = watchClinic(['patients', 'companies'], () => this.refreshPatients(),
+    { busy: this.isLoading, notice: this.showEditDrawer, reads: [/^patients\/getall$/i] });
+  private readonly companyRefresh = watchClinic(['companies'], () => this.retryInsuranceLookup(), { busy: this.insuranceLoading });
   showProfileModal = signal(false);
   selectedProfilePatient = signal<Patient | null>(null);
 
@@ -197,6 +198,7 @@ export class PatientsComponent implements OnInit {
     if (this.updating()) return;
     this.editGeneration++;
     this.showEditDrawer.set(false);
+    this.patientChanged.set(false);
     this.selectedPatient.set(null);
     this.loadedEditPatient.set(null);
     this.editLoading.set(false);
