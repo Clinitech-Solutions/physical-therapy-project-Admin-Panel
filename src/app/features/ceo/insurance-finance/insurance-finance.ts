@@ -85,7 +85,25 @@ export class InsuranceFinanceComponent implements OnInit,OnDestroy {
   date(value:string|null,withTime=false){return this.locale.date(value,withTime);}
   filterLabel(key:string){const labels:Record<string,string>={companySearch:'Company search',search:'Patient search',paymentState:'Payment state',claimReference:'Claim reference',claimStatus:'Claim status',from:'Receipt from',to:'Receipt to',type:'Invoice type',status:'Invoice status',pricingMode:'Pricing mode',planId:'Treatment plan',clinicianId:'Actual treating clinician',appointmentStatus:'Appointment status',sessionStatus:'Session status'};return labels[key] ?? key;}
   enumOptions(kind:'invoiceType'|'invoiceStatus'|'appointmentStatus'|'sessionStatus'){return Object.entries(this.contracts.enums[kind] ?? {});}
-  ngOnInit(){this.loadOptions();this.subscriptions.add(this.route.queryParamMap.subscribe(params=>{const q:InsuranceFilters={};for(const key of ['companyId','serviceMonth','companySearch','search','paymentState','claimReference','claimStatus','from','to','type','status','pricingMode','planId','clinicianId','appointmentStatus','sessionStatus']){const value=params.get(key);if(value!=null && value!=='')(q as Record<string,unknown>)[key]=key==='companyId'?Number(value):value;}this.applied=q;this.draft=structuredClone(q);this.page=Math.max(1,Number(params.get('page'))||1);this.historyPage=Math.max(1,Number(params.get('historyPage'))||1);this.refresh(false);}));}
+  ngOnInit(){
+    this.loadOptions();
+    let linkedReceipt = 0;
+    this.subscriptions.add(this.route.queryParamMap.subscribe(params=>{
+      const q:InsuranceFilters={};
+      for(const key of ['companyId','serviceMonth','companySearch','search','paymentState','claimReference','claimStatus','from','to','type','status','pricingMode','planId','clinicianId','appointmentStatus','sessionStatus']){
+        const value=params.get(key);
+        if(value!=null && value!=='')(q as Record<string,unknown>)[key]=key==='companyId'?Number(value):value;
+      }
+      this.applied=q;this.draft=structuredClone(q);
+      this.page=Math.max(1,Number(params.get('page'))||1);
+      this.historyPage=Math.max(1,Number(params.get('historyPage'))||1);
+      this.refresh(false);
+      const receipt = Number(params.get('receiptId'));
+      if (Number.isInteger(receipt) && receipt > 0 && receipt <= 2147483647 && receipt !== linkedReceipt)
+        this.openReceipt(receipt);
+      linkedReceipt = receipt;
+    }));
+  }
   ngOnDestroy(){this.subscriptions.unsubscribe();this.summaryRequest?.unsubscribe();this.historyRequest?.unsubscribe();this.previewRequest?.unsubscribe();this.selectionRequest?.unsubscribe();for(const request of this.requests.values())request.unsubscribe();}
   loadOptions(){this.optionsError.set('');this.subscriptions.add(this.grouped.options().subscribe({next:value=>this.options.set(value),error:e=>this.optionsError.set(this.message(e))}));}
   message(e:unknown){if(e instanceof HttpErrorResponse)return e.error?.detail || (e.status===403?this.t('Finance access required'):this.t('Request failed. Retry the saved scope.'));return e instanceof Error?e.message:this.t('Request failed. Retry the saved scope.');}

@@ -1,0 +1,63 @@
+<section class="inbox-workspace">
+  <header>
+    <a routerLink="/notifications" [queryParams]="back()">{{ 'INBOX.BACK' | translate }}</a>
+    <h1>{{ 'INBOX.DETAILS' | translate }}</h1>
+  </header>
+  <div class="inbox-surface destination">
+    @if (loading()) { <app-table-loading /> }
+    @if (unavailable()) { <p role="status">{{ 'INBOX.UNAVAILABLE' | translate }}</p> }
+    @if (failed()) {
+      <p role="alert">{{ 'INBOX.LOAD_FAILED' | translate }}</p>
+      <button appButton="secondary" type="button" (click)="reload()">{{ 'INBOX.RETRY' | translate }}</button>
+    }
+    @if (target(); as item) {
+      @if (item.type === 'booking') {
+        <h2>{{ 'INBOX.EVENTS.PlanReady.TITLE' | translate }}</h2>
+        @if (item.state === 'Bookable') {
+          <a appButton="primary" routerLink="/receptionist/bookings" [queryParams]="{ patientId: item.patientId, planId: item.planId }">{{ 'INBOX.EVENTS.PlanReady.ACTION' | translate }}</a>
+        } @else {
+          <p role="status">{{ 'INBOX.PLAN_UNAVAILABLE' | translate }}</p>
+        }
+      }
+      @if (item.type === 'review') {
+        <h2>{{ 'DOCTOR.REASSESSMENT' | translate }} #{{ item.reviewId }}</h2>
+        <p>{{ ('DOCTOR.REVIEW_STATES.' + item.state) | translate }}</p>
+        @if (item.decision) { <p>{{ ('DOCTOR.DECISIONS.' + item.decision) | translate }}</p> }
+        @if (auth.hasRole('Senior')) {
+          <a appButton="secondary" routerLink="/senior/re-assessment-form" [queryParams]="{ requestId: item.reviewId }">{{ 'INBOX.OPEN_REVIEW' | translate }}</a>
+        }
+      }
+      @if (item.type === 'absence') {
+        <h2>{{ 'INBOX.EVENTS.AbsenceAttention.TITLE' | translate }}</h2>
+        <p>{{ (item.state === 'Resolved' ? 'INBOX.RESOLVED' : 'INBOX.NEEDS_ATTENTION') | translate }}</p>
+        <a appButton="secondary" routerLink="/receptionist/schedule">{{ 'INBOX.OPEN_SCHEDULE' | translate }}</a>
+      }
+      @if (item.type === 'insurance') {
+        <h2>{{ 'INBOX.CATEGORIES.finance' | translate }}</h2>
+        <dl><dt>{{ 'INBOX.REFERENCE' | translate }}</dt><dd>{{ item.reference }}</dd>
+          @if (item.months?.length) { <dt>{{ 'INBOX.SERVICE_MONTH' | translate }}</dt><dd>{{ item.months?.join(', ') }}</dd> }
+          @if (item.amount != null) { <dt>{{ 'INBOX.AMOUNT' | translate }}</dt><dd>{{ amount(item.amount) }}</dd> }
+        </dl>
+        @if (auth.hasRole('Ceo') || auth.hasRole('Owner') || auth.hasRole('Admin')) {
+          <a appButton="primary" routerLink="/ceo/insurance" [queryParams]="{ companyId: item.companyId, serviceMonth: item.months?.[0], receiptId: item.receiptId, claimReference: item.receiptId ? null : item.reference }">
+            {{ (item.receiptId ? 'INBOX.OPEN_RECEIPT' : 'INBOX.OPEN_INSURER') | translate }}
+          </a>
+        }
+      }
+      @if (item.visits?.length) {
+        <ul class="destination-visits">
+          @for (visit of item.visits; track visit.appointmentId) {
+            <li>
+              <strong>{{ visit.patientName }}</strong>
+              <time [attr.datetime]="visit.startsAt">{{ exact(visit.startsAt) }}</time>
+              <span>{{ ('DOCTOR.STATES.' + visit.state) | translate }}</span>
+              @if (visitLink(visit); as link) {
+                <a [routerLink]="link.commands" [queryParams]="link.query">{{ (auth.hasRole('Receptionist') && !auth.hasRole('Doctor') && !auth.hasRole('Senior') ? 'INBOX.OPEN_PROFILE' : 'INBOX.OPEN_APPOINTMENT') | translate }}</a>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+  </div>
+</section>

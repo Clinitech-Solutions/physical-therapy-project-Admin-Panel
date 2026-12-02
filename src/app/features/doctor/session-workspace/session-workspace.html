@@ -523,7 +523,7 @@
     }
     <div class="review-history">
       @for (r of w.reassessments; track r.id) {
-      <article class="previous-note">
+      <article class="previous-note" [class.linked-review]="r.id === linkedReview()">
         <span class="clinical-badge"
           >{{ "DOCTOR.REVIEW_STATES." + r.state | translate }}</span
         >

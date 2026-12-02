@@ -6,11 +6,12 @@ import { environment } from '../../../environments/environment';
 import { AuthService } from './auth';
 import { ClinicInvalidation, LiveRefresh } from './live-refresh';
 import { ReceptionEvents } from './reception-api';
+import { Subject } from 'rxjs';
 
 const retryDelays = [0, 1500, 5000, 15000, 30000];
 
 function denied(error: unknown) {
-  return /(401|403)/.test(error instanceof Error ? error.message : '');
+  return /\b(401|403)\b/.test(error instanceof Error ? error.message : '');
 }
 
 @Injectable({ providedIn: 'root' })
@@ -29,6 +30,8 @@ export class ClinicConnection {
   private serial = Promise.resolve();
   private hiddenAt = 0;
   private wasOffline = false;
+  private readonly inboxWake = new Subject<void>();
+  readonly inboxChanges = this.inboxWake.asObservable();
   readonly stale = signal(false);
   refreshActive() { this.refresh.recover(); }
 
@@ -56,8 +59,10 @@ export class ClinicConnection {
     const visibility = () => {
       if (this.document.hidden) this.hiddenAt = Date.now();
       else {
-        if (this.hiddenAt && Date.now() - this.hiddenAt >= 60000 && this.connection?.state === HubConnectionState.Connected)
+        if (this.hiddenAt && Date.now() - this.hiddenAt >= 60000 && this.connection?.state === HubConnectionState.Connected) {
           this.refresh.recover();
+          this.inboxWake.next();
+        }
         this.hiddenAt = 0;
         wake();
       }
@@ -116,6 +121,9 @@ export class ClinicConnection {
       connection.on('ClinicChanged', (event: ClinicInvalidation) => {
         if (this.connection === connection) this.refresh.receive(event);
       });
+      connection.on('NotificationsChanged', () => {
+        if (this.connection === connection) this.inboxWake.next();
+      });
       connection.onreconnecting(() => { if (this.connection === connection) this.markStale(); });
       connection.onreconnected(() => { if (this.connection === connection) this.connected(); });
       connection.onclose(error => {
@@ -155,6 +163,7 @@ export class ClinicConnection {
     this.statusDelay = undefined;
     this.stale.set(false);
     this.refresh.recover();
+    this.inboxWake.next();
   }
 
   private markStale() {

@@ -11,6 +11,8 @@ export const routes: Routes = [
     component: AppLayoutComponent,
     canActivate: [authGuard],
     children: [
+      { path: 'notifications/:id', loadComponent: () => import('./features/notifications/inbox-center').then(m => m.InboxDestination), canActivate: [roleGuard], data: { roles: ['Receptionist', 'Senior', 'Doctor', 'Ceo', 'Admin', 'Owner'] } },
+      { path: 'notifications', loadComponent: () => import('./features/notifications/inbox-center').then(m => m.InboxCenter), canActivate: [roleGuard], data: { roles: ['Receptionist', 'Senior', 'Doctor', 'Ceo', 'Admin', 'Owner'] } },
       { path: 'receptionist/dashboard', loadComponent: () => import('./features/receptionist/dashboard/dashboard').then(m => m.Dashboard), canActivate: [roleGuard], data: { roles: ['Receptionist', 'Ceo'] } },
       { path: 'receptionist/patients', loadComponent: () => import('./features/receptionist/patients/patients').then(m => m.PatientsComponent), canActivate: [roleGuard], data: { roles: ['Receptionist', 'Ceo'] } },
       { path: 'receptionist/bookings', loadComponent: () => import('./features/receptionist/bookings/bookings').then(m => m.BookingsComponent), canActivate: [roleGuard], data: { roles: ['Receptionist', 'Ceo'] } },

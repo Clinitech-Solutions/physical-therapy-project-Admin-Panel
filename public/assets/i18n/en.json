@@ -1,4 +1,129 @@
 {
+  "INBOX": {
+    "TITLE": "Notifications",
+    "BELL": "Notifications, {{count}} unread",
+    "COUNT": "{{count}} unread",
+    "FILTER": "Filter notifications",
+    "ALL": "All",
+    "UNREAD": "Unread",
+    "CATEGORY": "Category",
+    "ALL_CATEGORIES": "All categories",
+    "MARK_ALL": "Mark all as read",
+    "MARK_READ": "Mark as read",
+    "CLOSE": "Close notifications",
+    "VIEW_ALL": "View all notifications",
+    "LOAD_FAILED": "Could not load notifications.",
+    "WRITE_FAILED": "Could not update the read status. Try again.",
+    "RETRY": "Retry",
+    "EMPTY": "There are no notifications yet.",
+    "EMPTY_UNREAD": "You’re all caught up.",
+    "RESULTS": "{{count}} notifications",
+    "PAGINATION": "Notification pages",
+    "NEWEST": "Newest",
+    "OLDER": "Older",
+    "BACK": "Back to notifications",
+    "DETAILS": "Notification details",
+    "UNAVAILABLE": "This item is no longer available to your account.",
+    "PLAN_UNAVAILABLE": "This plan is no longer available for booking.",
+    "RESOLVED": "No appointments currently need follow-up for this absence.",
+    "NEEDS_ATTENTION": "Appointments still need follow-up.",
+    "OPEN_REVIEW": "Open review",
+    "OPEN_SCHEDULE": "Open schedule",
+    "OPEN_APPOINTMENT": "Open appointment",
+    "OPEN_PROFILE": "Open patient profile",
+    "OPEN_RECEIPT": "Open receipt",
+    "OPEN_INSURER": "Open insurer account",
+    "REFERENCE": "Reference",
+    "SERVICE_MONTH": "Service month",
+    "AMOUNT": "Amount",
+    "CATEGORIES": {
+      "appointments": "Appointments",
+      "clinical": "Clinical care",
+      "finance": "Insurance finance"
+    },
+    "EVENTS": {
+      "AssessmentArrived": {
+        "TITLE": "Assessment patient arrived",
+        "BODY": "An assigned assessment patient has checked in.",
+        "ACTION": "Open assessment"
+      },
+      "TreatmentArrived": {
+        "TITLE": "Treatment patient arrived",
+        "BODY": "A patient has checked in for your assigned treatment.",
+        "ACTION": "Open session"
+      },
+      "PlanReady": {
+        "TITLE": "Treatment plan ready",
+        "BODY": "A signed assessment and saved plan are available for booking.",
+        "ACTION": "Open booking"
+      },
+      "ReviewRequested": {
+        "TITLE": "Reassessment requested",
+        "BODY": "A reassessment is available for review.",
+        "ACTION": "Review request"
+      },
+      "ReviewCompleted": {
+        "TITLE": "Reassessment completed",
+        "BODY": "The saved review result is available.",
+        "ACTION": "View result"
+      },
+      "ReviewCancelled": {
+        "TITLE": "Reassessment cancelled",
+        "BODY": "The review request was cancelled.",
+        "ACTION": "View request"
+      },
+      "AppointmentBooked": {
+        "TITLE": "Appointments booked",
+        "BODY": "New appointments assigned to you: {{count}}.",
+        "ACTION": "View appointments"
+      },
+      "AppointmentChanged": {
+        "TITLE": "Appointment changed",
+        "BODY": "The appointment’s schedule, room or assignment changed.",
+        "ACTION": "View appointment"
+      },
+      "AppointmentCancelled": {
+        "TITLE": "Appointment cancelled",
+        "BODY": "A scheduled appointment was cancelled.",
+        "ACTION": "View appointment"
+      },
+      "AppointmentNoShow": {
+        "TITLE": "No-show recorded",
+        "BODY": "An appointment was marked as a no-show.",
+        "ACTION": "View appointment"
+      },
+      "AbsenceAttention": {
+        "TITLE": "Appointments need follow-up",
+        "BODY": "Appointments affected by a recorded absence: {{count}}.",
+        "ACTION": "Review appointments"
+      },
+      "CoverageConfirmed": {
+        "TITLE": "Coverage confirmed",
+        "BODY": "A recovery change was confirmed for an affected appointment.",
+        "ACTION": "View appointment"
+      },
+      "ClaimsSubmitted": {
+        "TITLE": "Insurance claims submitted",
+        "BODY": "A batch of {{count}} claims was recorded for {{amount}}.",
+        "ACTION": "View submission"
+      },
+      "ClaimSubmitted": {
+        "TITLE": "Insurance claim submitted",
+        "BODY": "A claim was recorded for {{amount}}.",
+        "ACTION": "View claim"
+      },
+      "ChequeRecorded": {
+        "TITLE": "Insurer cheque recorded",
+        "BODY": "A cheque receipt was recorded for {{amount}}.",
+        "ACTION": "View receipt"
+      },
+      "InsurerSettlement": {
+        "TITLE": "Insurer settlement recorded",
+        "BODY": "A settlement was recorded for {{amount}}.",
+        "ACTION": "View settlement"
+      }
+    }
+  },
   "REALTIME": {
     "UNAVAILABLE": "Live updates are unavailable. Use Refresh for the latest data.",
     "REFRESH": "Refresh",

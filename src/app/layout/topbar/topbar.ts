@@ -1,6 +1,6 @@
 import { watchClinic } from '../../core/services/live-refresh';
 import { ActionButtonDirective } from '../../shared/action-ui/action-button';
-import { Component, inject, Input, Output, EventEmitter } from '@angular/core';
+import { Component, computed, inject, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ThemeService } from '../../core/services/theme';
 import { LanguageService } from '../../core/services/language';
@@ -9,11 +9,12 @@ import { ThemeToggle } from '../../shared/components/theme-toggle/theme-toggle';
 import { LanguageSelector } from '../../shared/components/language-selector/language-selector';
 import { TranslateModule } from '@ngx-translate/core';
 import { CeoWorkspaceService } from '../../core/services/ceo-workspace.service';
+import { InboxBell } from '../../features/notifications/inbox-bell';
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [ActionButtonDirective, CommonModule, ThemeToggle, LanguageSelector, TranslateModule],
+  imports: [ActionButtonDirective, CommonModule, ThemeToggle, LanguageSelector, TranslateModule, InboxBell],
   templateUrl: './topbar.html',
   styleUrl: './topbar.css',
 })
@@ -26,6 +27,8 @@ export class Topbar {
   themeService = inject(ThemeService);
   langService = inject(LanguageService);
   authService = inject(AuthService);
+  readonly showInbox = computed(() => ['Receptionist', 'Senior', 'Doctor', 'Ceo', 'Admin', 'Owner']
+    .some(role => this.authService.hasRole(role)));
 
   getRoleKey(role: string | null): string {
     if (!role) return '';

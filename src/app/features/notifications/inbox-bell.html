@@ -1,0 +1,30 @@
+<button #bell appButton="secondary" actionAppearance="utility" actionSize="compact" type="button" class="inbox-bell"
+  aria-haspopup="dialog" aria-controls="employee-inbox-preview" [attr.aria-expanded]="open()"
+  [attr.aria-label]="(inbox.badgeFailed() ? 'INBOX.TITLE' : 'INBOX.BELL') | translate:{count: inbox.badge().unread}"
+  (click)="toggle()">
+  <i class="bi bi-bell" aria-hidden="true"></i>
+  @if (inbox.badge().unread; as count) {
+    <span class="inbox-badge" aria-hidden="true">{{ count > 99 ? '99+' : count }}</span>
+  }
+</button>
+<dialog #panel id="employee-inbox-preview" class="inbox-overlay" [class.sheet]="modal()"
+  [attr.aria-modal]="modal() || null" aria-labelledby="employee-inbox-heading"
+  (cancel)="cancel($event)" (click)="backdrop($event)">
+  <header class="inbox-header">
+    <div>
+      <h2 #heading tabindex="-1" id="employee-inbox-heading">{{ 'INBOX.TITLE' | translate }}</h2>
+      @if (!inbox.badgeFailed()) { <p>{{ 'INBOX.COUNT' | translate:{count: inbox.badge().unread} }}</p> }
+    </div>
+    <button appButton="dismiss" actionSize="compact" type="button" class="inbox-close" [attr.aria-label]="'INBOX.CLOSE' | translate" (click)="close()">
+      <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+  </header>
+  @if (open()) {
+    <app-inbox-feed [preview]="true" (opened)="close(false)" />
+  }
+  <footer class="inbox-footer">
+    <a appButton="secondary" routerLink="/notifications" (click)="close(false)">
+      {{ 'INBOX.VIEW_ALL' | translate }} <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </a>
+  </footer>
+</dialog>

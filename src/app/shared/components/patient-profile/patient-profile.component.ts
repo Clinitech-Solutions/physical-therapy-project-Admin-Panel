@@ -91,6 +91,7 @@ export class PatientProfileComponent implements OnChanges, OnDestroy {
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Input() patientId: string | null = null;
+  @Input() focusAppointmentId: number | null = null;
   @Input() patient: Patient | null = null;
   readonly data = signal<ProfileData | null>(null);
   readonly loading = signal(false);
@@ -324,6 +325,9 @@ export class PatientProfileComponent implements OnChanges, OnDestroy {
     this.profileRequest = this.api.profile(id).subscribe({
       next: (data) => {
         if (generation !== this.generation) return;
+        const linked = !this.data() && this.focusAppointmentId
+          ? data.courses.find(course => course.sessions.some(row => row.appointmentId === this.focusAppointmentId))
+          : null;
         this.data.set(data);
         this.loading.set(false);
         this.courseReading.set(false);
@@ -332,6 +336,10 @@ export class PatientProfileComponent implements OnChanges, OnDestroy {
             data.courses.find((c) => c.status === "Active")?.id ??
             data.courses[0]?.id ??
             null;
+        if (linked) {
+          this.selectedCourseId = linked.id;
+          this.page = Math.floor(linked.sessions.findIndex(row => row.appointmentId === this.focusAppointmentId) / this.pageSize);
+        }
         this.page = Math.min(this.page, this.pageCount - 1);
       },
       error: (e) => {

@@ -29,7 +29,7 @@ import { clinicInstant, clinicWeek } from '../../../core/services/clinic-booking
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RoomRecord } from '../../../core/models/room-api.model';
 import { CommonModule } from "@angular/common";
-import { RouterModule } from "@angular/router";
+import { ActivatedRoute, RouterModule } from "@angular/router";
 import { TranslateModule } from "@ngx-translate/core";
 import { FormsModule } from "@angular/forms";
 import { firstValueFrom, Subscription, Subject, takeUntil } from "rxjs";
@@ -85,6 +85,7 @@ import { BillingService } from "../../../core/services/billing.service";
   styleUrls: ["./bookings.css", "./booking-layout.css", "./booking-controls.css", "./booking-table.css", "./booking-financial.css"],
 })
 export class BookingsComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private warnings=inject(ReceptionWarnings,{optional:true}) ?? new ReceptionWarnings();
   readonly locale = new ReceptionistLocale();
   clinical = inject(ClinicalRecordsService);
@@ -263,7 +264,14 @@ export class BookingsComponent implements OnInit {
     this.showProfileModal.set(true);
   }
 
-  ngOnInit() { this.refreshPatients(); }
+  ngOnInit() {
+    this.refreshPatients();
+    const params = this.route?.snapshot?.queryParamMap;
+    const patient = params?.get('patientId');
+    const plan = Number(params?.get('planId'));
+    if (patient && /^\d+$/.test(patient) && plan > 0 && Number.isSafeInteger(plan))
+      void this.onPatientChange(patient, plan);
+  }
 
   // Unified Booking State Variables
   selectedPatientId: string = "";
@@ -409,7 +417,7 @@ export class BookingsComponent implements OnInit {
     this.preview.set(null);
     this.refreshRoomAvailability();
   }
-  async onPatientChange(id?: string | null) {
+  async onPatientChange(id?: string | null, plannedId?: number) {
     if (this.bookingBusy() || this.hasUnresolvedBooking) return;
     if (id !== undefined) this.selectedPatientId = id ?? '';
     this.bookingChanged.set(false);
@@ -433,7 +441,8 @@ export class BookingsComponent implements OnInit {
       this.allPatients.update(patients => patients.map(p => p.id === String(context.patientId)
         ? { ...p, nameEn: context.patientName, nameAr: context.patientName, gender: context.gender, paymentType: context.paymentType, insuranceCompanyName: context.insuranceCompanyName } : p));
       this.sessionType = context.hasCompletedAssessment ? 'Session' : 'Assessment';
-      if (this.patientPlans.length === 1) this.selectedPlanId = this.patientPlans[0].id;
+      if (plannedId && this.patientPlans.some(plan => plan.id === plannedId)) this.selectedPlanId = plannedId;
+      else if (this.patientPlans.length === 1) this.selectedPlanId = this.patientPlans[0].id;
       this.selectedDays=[1,3,6,0,2,4,5].slice(0,this.chosenPlan?.frequencyPerWeek ?? 0);
       if (context.isInsurance && !context.hasCompletedAssessment) this.assessmentCharge = 'Free';
       this.syncAgreement();

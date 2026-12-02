@@ -9,6 +9,7 @@ import { Component, signal, computed, inject, OnInit, ViewChild } from "@angular
 import { CommonModule } from "@angular/common";
 import { TranslateModule } from '@ngx-translate/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { InsuranceService } from '../../../core/services/insurance.service';
@@ -30,6 +31,7 @@ import { PatientProfileComponent } from '../../../shared/components/patient-prof
   styleUrl: "./patients.css",
 })
 export class PatientsComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute, { optional: true });
   readonly locale = new ReceptionistLocale();
   messageService = inject(MessageService);
   private insuranceService = inject(InsuranceService);
@@ -62,6 +64,13 @@ export class PatientsComponent implements OnInit {
   }
 
   ngOnInit() {
+    const id = this.route?.snapshot?.queryParamMap?.get('patientId');
+    if (id && /^\d+$/.test(id) && Number(id) > 0 && Number(id) <= 2147483647) {
+      this.linkedProfile.set(id);
+      const appointment = Number(this.route?.snapshot.queryParamMap.get('appointmentId'));
+      if (Number.isSafeInteger(appointment) && appointment > 0) this.linkedAppointment.set(appointment);
+      this.showProfileModal.set(true);
+    }
     this.insuranceService.getCompanies();
     this.refreshPatients();
   }
@@ -106,6 +115,8 @@ export class PatientsComponent implements OnInit {
   private readonly companyRefresh = watchClinic(['companies'], () => this.retryInsuranceLookup(), { busy: this.insuranceLoading });
   showProfileModal = signal(false);
   selectedProfilePatient = signal<Patient | null>(null);
+  linkedProfile = signal<string | null>(null);
+  linkedAppointment = signal<number | null>(null);
 
   get isAddModalOpen(): boolean {
     return this.showDrawer();
@@ -161,6 +172,8 @@ export class PatientsComponent implements OnInit {
   }
 
   viewPatient(patient: Patient) {
+    this.linkedProfile.set(null);
+    this.linkedAppointment.set(null);
     this.selectedPatient.set(patient);
     this.selectedProfilePatient.set(patient);
     this.showProfileModal.set(true);

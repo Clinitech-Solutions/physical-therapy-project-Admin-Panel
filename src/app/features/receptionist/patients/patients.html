@@ -198,6 +198,8 @@
 <app-patient-profile
   [visible]="showProfileModal()"
   (visibleChange)="showProfileModal.set($event)"
+  [patientId]="linkedProfile()"
+  [focusAppointmentId]="linkedAppointment()"
   [patient]="selectedProfilePatient()">
 </app-patient-profile>
 

@@ -133,6 +133,7 @@ export class SessionWorkspace implements OnInit {
     "REASSESSMENT",
   ];
   tab = signal("CURRENT_SESSION");
+  readonly linkedReview = signal(0);
   id = 0;
   draft: NotesFields = {
     progressNotes: "",
@@ -185,13 +186,14 @@ export class SessionWorkspace implements OnInit {
       });
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe((params) =>
+      .subscribe((params) => {
+        this.linkedReview.set(Number(params.get("reviewId")) || 0);
         this.tab.set(
           params.get("section") === "REASSESSMENT"
             ? "REASSESSMENT"
             : "CURRENT_SESSION",
-        ),
-      );
+        );
+      });
   }
   private fields(data: DoctorPatientWorkspace): NotesFields {
     const n = data.notes;
