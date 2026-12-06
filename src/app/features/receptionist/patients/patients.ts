@@ -1,3 +1,4 @@
+import { FilterPanelComponent } from '../../../shared/table-ui/filter-panel';
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
 import { TableEmptyComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
@@ -25,7 +26,7 @@ import { PatientProfileComponent } from '../../../shared/components/patient-prof
 @Component({
   selector: "app-receptionist-patients",
   standalone: true,
-  imports: [TableLoadingComponent, TableEmptyComponent, ActionButtonDirective, TablePresentationDirective, TableRegionDirective, PatientRegistrationFieldsComponent, ReceptionistTextPipe, CommonModule, TranslateModule, FormsModule, DialogModule, ButtonModule, SharedModule, PatientProfileComponent],
+  imports: [FilterPanelComponent, TableLoadingComponent, TableEmptyComponent, ActionButtonDirective, TablePresentationDirective, TableRegionDirective, PatientRegistrationFieldsComponent, ReceptionistTextPipe, CommonModule, TranslateModule, FormsModule, DialogModule, ButtonModule, SharedModule, PatientProfileComponent],
   templateUrl: "./patients.html",
   styleUrl: "./patients.css",
 })
@@ -71,6 +72,7 @@ export class PatientsComponent implements OnInit {
   retryInsuranceLookup() { this.insuranceService.getCompanies(); }
 
   // Search & Filter
+  filtersOpen = false;
   searchQuery = signal('');
   filterPayment = signal<string>('All');
   filterCompany = signal<string>('All');

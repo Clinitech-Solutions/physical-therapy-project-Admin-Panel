@@ -26,7 +26,7 @@ describe('shared native actions and independent pager',()=>{
   const f=TestBed.createComponent(Host);f.detectChanges();expect(f.nativeElement.querySelector('app-table-pager nav')).toBeNull();
   f.componentInstance.total=1;f.changeDetectorRef.markForCheck();f.detectChanges();expect(f.nativeElement.querySelectorAll('app-table-pager button')).toHaveLength(0);
   f.componentInstance.total=23;f.changeDetectorRef.markForCheck();f.detectChanges();let b=f.nativeElement.querySelectorAll('app-table-pager button') as NodeListOf<HTMLButtonElement>;
-  expect(b[0].disabled).toBe(true);b[1].click();f.detectChanges();expect(f.componentInstance.page).toBe(2);expect(f.componentInstance.submits).toBe(0);
-  b[1].click();f.detectChanges();expect(f.componentInstance.page).toBe(3);expect(b[1].disabled).toBe(true);
+  expect(b[0].disabled).toBe(true);b[b.length-1].click();f.detectChanges();expect(f.componentInstance.page).toBe(2);expect(f.componentInstance.submits).toBe(0);
+  b[b.length-1].click();f.detectChanges();expect(f.componentInstance.page).toBe(3);expect(b[b.length-1].disabled).toBe(true);
  });
 });

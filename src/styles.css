@@ -1,5 +1,6 @@
 @import './app/shared/action-ui/action-ui.css';
 @import './app/shared/table-ui/table-ui.css';
+@import './app/shared/table-ui/filter-ui.css';
 @import './app/shared/components/patient-profile/patient-profile-dialog.css';
 /* ============================================================
    MediQova — Global CSS Design System

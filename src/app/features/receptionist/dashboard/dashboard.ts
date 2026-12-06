@@ -1,3 +1,4 @@
+import { FilterPanelComponent } from '../../../shared/table-ui/filter-panel';
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
 import { TableEmptyComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
@@ -28,7 +29,7 @@ import { PatientProfileComponent } from '../../../shared/components/patient-prof
 @Component({
   selector: "app-receptionist-dashboard",
   standalone: true,
-  imports: [TableLoadingComponent, TableEmptyComponent, ActionButtonDirective, TablePresentationDirective, TableRegionDirective, ReassessmentQueue,CommonModule, TranslateModule, FormsModule, ButtonModule, TooltipModule, DialogModule, InputNumberModule, PatientProfileComponent],
+  imports: [FilterPanelComponent, TableLoadingComponent, TableEmptyComponent, ActionButtonDirective, TablePresentationDirective, TableRegionDirective, ReassessmentQueue,CommonModule, TranslateModule, FormsModule, ButtonModule, TooltipModule, DialogModule, InputNumberModule, PatientProfileComponent],
   templateUrl: "./dashboard.html",
   styleUrl: "./dashboard.css",
 })
@@ -56,6 +57,7 @@ export class Dashboard implements OnInit {
   allRooms = computed(() => this.roomService.rooms().map(r => ({id:String(r.id),displayName:r.name})));
 
   // Filters
+  filtersOpen = false;
   filterDoctor = signal<string>('');
   filterRoom = signal<string>('');
   searchPatient = signal<string>('');

@@ -176,6 +176,9 @@
 :host ::ng-deep .booking-editor .p-select-label {
   padding: 9px 11px;
   line-height: 24px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 :host ::ng-deep .booking-editor .p-datepicker-input {
   width: 100%;

@@ -1,3 +1,4 @@
+import { FilterPanelComponent } from '../../../shared/table-ui/filter-panel';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
 import { ReceptionWarnings } from '../../../core/services/reception-warnings';
 import { AbsenceRecovery } from '../../../shared/components/absence-recovery/absence-recovery';
@@ -44,7 +45,7 @@ export interface ScheduleRoomOption {
 @Component({
   selector: 'app-receptionist-schedule',
   standalone: true,
-  imports: [ActionButtonDirective, ReceptionistTextPipe, AbsenceRecovery,
+  imports: [FilterPanelComponent, ActionButtonDirective, ReceptionistTextPipe, AbsenceRecovery,
     CommonModule,
     RouterModule,
     TranslateModule,
@@ -62,6 +63,7 @@ export interface ScheduleRoomOption {
 })
 export class ScheduleComponent implements OnInit {
   @ViewChild(AbsenceRecovery) absenceRecovery?: AbsenceRecovery;
+  filtersOpen = false;
   readonly scheduleDay = clinicDay(new Date());
   private warnings=inject(ReceptionWarnings,{optional:true}) ?? new ReceptionWarnings();
   readonly locale = new ReceptionistLocale();

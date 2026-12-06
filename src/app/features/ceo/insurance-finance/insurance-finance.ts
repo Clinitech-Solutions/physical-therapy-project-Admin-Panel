@@ -1,3 +1,5 @@
+import { filterScope, lastResultPage } from '../../../shared/table-ui/filter-scope';
+import { FilterPanelComponent } from '../../../shared/table-ui/filter-panel';
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
 import { TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective } from '../../../shared/table-ui/table-ui';
@@ -18,7 +20,7 @@ import { ReceptionistLocale } from '../../../shared/receptionist-locale';
 import { billingArabic } from '../../receptionist/billing/billing-text';
 import { insuranceArabic } from './insurance-text';
 
-@Component({selector:'app-insurance-finance',standalone:true,imports:[TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective, CommonModule,FormsModule,RouterLink,PrintButtonComponent],templateUrl:'./insurance-finance.html',styleUrls:['./insurance-finance.css','./insurance-finance-tables.css','./insurance-finance-dialogs.css','./insurance-finance-responsive.css','./insurance-finance-mobile.css']})
+@Component({selector:'app-insurance-finance',standalone:true,imports: [FilterPanelComponent, TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective, CommonModule,FormsModule,RouterLink,PrintButtonComponent],templateUrl:'./insurance-finance.html',styleUrls:['./insurance-finance.css','./insurance-finance-tables.css','./insurance-finance-dialogs.css','./insurance-finance-responsive.css','./insurance-finance-mobile.css']})
 export class InsuranceFinanceComponent implements OnInit,OnDestroy {
   readonly printer=inject(PrintService);
   readonly prepareInvoicePrint=async()=>{
@@ -52,6 +54,7 @@ export class InsuranceFinanceComponent implements OnInit,OnDestroy {
   readonly loading=signal(false);readonly error=signal('');readonly historyError=signal('');readonly historyLoading=signal(false);
   readonly options=signal<BillingOptions>({companies:[],plans:[],clinicians:[]});readonly optionsError=signal('');
   readonly expansions=signal<Record<number,{loading:boolean;error:string;data?:InsurerSessionPage}>>({});expanded=new Set<number>();
+  private routeScope='';private routePage=1;private routeHistory=1;private correctedPage='';
   draft:InsuranceFilters={};applied:InsuranceFilters={};page=1;historyPage=1;filtersOpen=false;
   dialog:'cheque'|'claims'|'receipt'|'statement'|'details'|null=null;dialogError='';dialogLoading=false;saving=false;previewLoading=false;preview:ChequePreview|null=null;
   cheque:ChequeDraft={companyId:0,serviceMonths:[],claimIds:[],chequeNumber:'',bankName:'',amount:0,receivedOn:this.today()};operationKey='';
@@ -65,20 +68,28 @@ export class InsuranceFinanceComponent implements OnInit,OnDestroy {
   get pending(){return this.api.operations.pendingCompanyFinance();}
   get legacyPending(){return this.api.operations.pendingInsurance();}
   get locked(){return this.saving || this.recoveryBusy() || this.pending.length>0 || this.legacyPending.length>0;}
-  get chips(){return Object.entries(this.applied).filter(([key,value])=>!['companyId','serviceMonth'].includes(key) && value!=='' && value!=null).map(([key,value])=>({key,label:this.t(this.filterLabel(key))+': '+this.t(String(value))}));}
+  get chips(){return Object.entries(this.applied).filter(([key,value])=>key!=='companyId' && (key!=='serviceMonth' || this.companyId==null) && value!=='' && value!=null).map(([key,value])=>({key,label:this.t(this.filterLabel(key))+': '+this.t(String(value))}));}
   t(value:string){return this.locale.language==='ar-EG'?insuranceArabic[value] ?? billingArabic[value] ?? this.locale.label(value):value;}
   money(value:number){return this.locale.money(value);}
   initials(name:string){return name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();}
   month(value:string){return new Date(value+'-15T12:00:00Z').toLocaleDateString(this.locale.language,{month:'long',year:'numeric',timeZone:'Africa/Cairo'});}
   today(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(type=>parts.find(p=>p.type===type)?.value).join('-');}
   date(value:string|null,withTime=false){return this.locale.date(value,withTime);}
-  filterLabel(key:string){const labels:Record<string,string>={companySearch:'Company search',search:'Patient search',paymentState:'Payment state',claimReference:'Claim reference',claimStatus:'Claim status',from:'Receipt from',to:'Receipt to',type:'Invoice type',status:'Invoice status',pricingMode:'Pricing mode',planId:'Treatment plan',clinicianId:'Actual treating clinician',appointmentStatus:'Appointment status',sessionStatus:'Session status'};return labels[key] ?? key;}
+  filterLabel(key:string){const labels:Record<string,string>={serviceMonth:'Service month',companySearch:'Company search',search:'Patient search',paymentState:'Payment state',claimReference:'Claim reference',claimStatus:'Claim status',from:'Receipt from',to:'Receipt to',type:'Invoice type',status:'Invoice status',pricingMode:'Pricing mode',planId:'Treatment plan',clinicianId:'Actual treating clinician',appointmentStatus:'Appointment status',sessionStatus:'Session status'};return labels[key] ?? key;}
   enumOptions(kind:'invoiceType'|'invoiceStatus'|'appointmentStatus'|'sessionStatus'){return Object.entries(this.contracts.enums[kind] ?? {});}
-  ngOnInit(){this.loadOptions();this.subscriptions.add(this.route.queryParamMap.subscribe(params=>{const q:InsuranceFilters={};for(const key of ['companyId','serviceMonth','companySearch','search','paymentState','claimReference','claimStatus','from','to','type','status','pricingMode','planId','clinicianId','appointmentStatus','sessionStatus']){const value=params.get(key);if(value!=null && value!=='')(q as Record<string,unknown>)[key]=key==='companyId'?Number(value):value;}this.applied=q;this.draft=structuredClone(q);this.page=Math.max(1,Number(params.get('page'))||1);this.historyPage=Math.max(1,Number(params.get('historyPage'))||1);this.refresh();}));}
+  ngOnInit(){this.loadOptions();this.subscriptions.add(this.route.queryParamMap.subscribe(params=>{
+    const q:InsuranceFilters={};for(const key of ['companyId','serviceMonth','companySearch','search','paymentState','claimReference','claimStatus','from','to','type','status','pricingMode','planId','clinicianId','appointmentStatus','sessionStatus']){const value=params.get(key);if(value!=null && value!=='')(q as Record<string,unknown>)[key]=key==='companyId'?Number(value):value;}
+    const scope=filterScope(q),nextPage=Math.max(1,Number(params.get('page'))||1),nextHistory=Math.max(1,Number(params.get('historyPage'))||1);
+    const scopeChanged=scope!==this.routeScope,pageChanged=nextPage!==this.routePage,historyChanged=nextHistory!==this.routeHistory;
+    if(scopeChanged)this.draft={companySearch:'',search:'',paymentState:'',claimReference:'',claimStatus:'',from:'',to:'',type:'',status:'',pricingMode:'',planId:'',clinicianId:'',appointmentStatus:'',sessionStatus:'',...structuredClone(q)};
+    this.routeScope=scope;this.routePage=nextPage;this.routeHistory=nextHistory;this.applied=q;this.page=nextPage;this.historyPage=nextHistory;
+    if(!scopeChanged && !pageChanged && historyChanged && this.account())this.loadHistory();
+    else this.refresh(scopeChanged || pageChanged,!scopeChanged);
+  }));}
   ngOnDestroy(){this.subscriptions.unsubscribe();this.summaryRequest?.unsubscribe();this.historyRequest?.unsubscribe();this.previewRequest?.unsubscribe();this.selectionRequest?.unsubscribe();for(const request of this.requests.values())request.unsubscribe();}
   loadOptions(){this.optionsError.set('');this.subscriptions.add(this.grouped.options().subscribe({next:value=>this.options.set(value),error:e=>this.optionsError.set(this.message(e))}));}
   message(e:unknown){if(e instanceof HttpErrorResponse)return e.error?.detail || (e.status===403?this.t('Finance access required'):this.t('Request failed. Retry the saved scope.'));return e instanceof Error?e.message:this.t('Request failed. Retry the saved scope.');}
-  apply(){if(this.draft.from && this.draft.to && this.draft.from>this.draft.to){this.error.set(this.t('Choose an ordered receipt date range.'));return;}this.applied=structuredClone(this.draft);this.page=1;this.historyPage=1;this.closeFilters();this.navigate();}
+  apply(){if(this.loading())return;if(this.draft.from && this.draft.to && this.draft.from>this.draft.to){this.error.set(this.t('Choose an ordered receipt date range.'));return;}this.applied=structuredClone(this.draft);this.page=1;this.historyPage=1;this.closeFilters();this.navigate();}
   clear(){this.draft={companyId:this.companyId,serviceMonth:this.account()?.serviceMonth ?? this.applied.serviceMonth};this.apply();}
   remove(key:string){this.draft=structuredClone(this.applied);delete (this.draft as Record<string,unknown>)[key];this.apply();}
   navigate(){void this.router.navigate([],{relativeTo:this.route,queryParams:{...this.applied,page:this.page,historyPage:this.historyPage},replaceUrl:true});}
@@ -86,15 +97,27 @@ export class InsuranceFinanceComponent implements OnInit,OnDestroy {
   overview(){this.applied={};this.page=1;this.historyPage=1;this.navigate();}
   changeMonth(value:string){this.draft={...this.applied,serviceMonth:value};this.apply();}
   stepMonth(step:number){const current=this.account()?.serviceMonth;if(!current)return;const date=new Date(current+'-15T12:00:00Z');date.setUTCMonth(date.getUTCMonth()+step);this.changeMonth(date.toISOString().slice(0,7));}
-  turn(page:number){this.page=page;this.navigate();}
-  refresh(){this.summaryRequest?.unsubscribe();this.historyRequest?.unsubscribe();this.history.set(null);for(const request of this.requests.values())request.unsubscribe();this.requests.clear();this.expanded.clear();this.expansions.set({});this.error.set('');this.loading.set(true);this.account.set(null);this.companies.set(null);
-    if(this.companyId!=null)this.summaryRequest=this.api.account(this.companyId,this.applied,this.page).subscribe({next:value=>{this.account.set(value);this.loading.set(false);this.loadHistory();},error:e=>{this.error.set(this.message(e));this.loading.set(false);}});
-    else{this.historyRequest?.unsubscribe();this.history.set(null);this.summaryRequest=this.api.companies(this.applied,this.page).subscribe({next:value=>{this.companies.set(value);this.loading.set(false);},error:e=>{this.error.set(this.message(e));this.loading.set(false);}});}}
-  loadHistory(page=this.historyPage){this.historyPage=page;this.historyRequest?.unsubscribe();this.historyLoading.set(true);this.historyError.set('');this.history.set(null);const account=this.account();if(!account)return;this.historyRequest=this.api.history({...this.applied,serviceMonth:account.serviceMonth},page).subscribe({next:value=>{this.history.set(value);this.historyLoading.set(false);},error:e=>{this.historyError.set(this.message(e));this.historyLoading.set(false);}});}
+  turn(page:number){if(this.loading())return;if(page===this.page){if(this.error())this.refresh();return;}void this.router.navigate([],{relativeTo:this.route,queryParams:{...this.applied,page,historyPage:this.historyPage},replaceUrl:true});}
+  refresh(reset=false,keepData=false){
+    const preserveHistory=reset && keepData;
+    this.summaryRequest?.unsubscribe();if(!preserveHistory)this.historyRequest?.unsubscribe();for(const request of this.requests.values())request.unsubscribe();this.requests.clear();
+    if(reset){if(!preserveHistory)this.history.set(null);this.expanded.clear();this.expansions.set({});if(!keepData){this.account.set(null);this.companies.set(null);}}
+    this.error.set('');this.loading.set(true);
+    const recover=(total:number,size:number)=>{const last=lastResultPage(total,size);if(this.page<=last)return false;const key=this.routeScope+':'+this.page+':'+total;if(this.correctedPage===key)return false;this.correctedPage=key;this.loading.set(false);this.page=last;this.navigate();return true;};
+    if(this.companyId!=null)this.summaryRequest=this.api.account(this.companyId,this.applied,this.page).subscribe({next:value=>{
+      if(recover(value.matchingPatients,value.pageSize))return;
+      this.account.set(value);this.loading.set(false);if(!preserveHistory)this.loadHistory();
+      if(!reset){for(const patient of [...this.expanded]){if(value.patients.some(row=>row.patientId===patient))this.loadSessions(patient,this.expansions()[patient]?.data?.page??1);else this.expanded.delete(patient);}}
+    },error:e=>{this.error.set(this.message(e));this.loading.set(false);}});
+    else this.summaryRequest=this.api.companies(this.applied,this.page).subscribe({next:value=>{if(recover(value.matchingCompanies,value.pageSize))return;this.companies.set(value);this.loading.set(false);},error:e=>{this.error.set(this.message(e));this.loading.set(false);}});
+  }
+  loadHistory(page=this.historyPage,recovered=false){this.historyPage=page;this.historyRequest?.unsubscribe();this.historyLoading.set(true);this.historyError.set('');const account=this.account();if(!account)return;this.historyRequest=this.api.history({...this.applied,serviceMonth:account.serviceMonth},page).subscribe({next:value=>{const last=lastResultPage(value.matchingReceipts,value.pageSize);if(!recovered && page>last){this.loadHistory(last,true);return;}this.history.set(value);this.historyLoading.set(false);},error:e=>{this.historyError.set(this.message(e));this.historyLoading.set(false);}});}
   toggle(patient:number){if(this.expanded.has(patient))this.expanded.delete(patient);else{this.expanded.clear();this.expanded.add(patient);if(!this.expansions()[patient])this.loadSessions(patient);}}
-  loadSessions(patient:number,page=1){this.requests.get(patient)?.unsubscribe();this.expansions.update(value=>({...value,[patient]:{loading:true,error:''}}));this.requests.set(patient,this.api.sessions(this.companyId!,patient,{...this.applied,serviceMonth:this.account()!.serviceMonth},page).subscribe({next:data=>this.expansions.update(value=>({...value,[patient]:{loading:false,error:'',data}})),error:e=>this.expansions.update(value=>({...value,[patient]:{loading:false,error:this.message(e)}}))}));}
-  toggleFilters(){if(this.filtersOpen){this.closeFilters();return;}this.filtersOpen=true;setTimeout(()=>{const panel=this.element.nativeElement.querySelector<HTMLDialogElement>('#insurance-filters');if(window.innerWidth<=600)panel?.showModal();else panel?.show();});}
-  closeFilters(){this.element.nativeElement.querySelector<HTMLDialogElement>('#insurance-filters')?.close();this.filtersOpen=false;this.element.nativeElement.querySelector<HTMLElement>('.filter-toggle')?.focus();}
+  loadSessions(patient:number,page=1,recovered=false){this.requests.get(patient)?.unsubscribe();this.expansions.update(value=>({...value,[patient]:{...value[patient],loading:true,error:''}}));this.requests.set(patient,this.api.sessions(this.companyId!,patient,{...this.applied,serviceMonth:this.account()!.serviceMonth},page).subscribe({next:data=>{const last=lastResultPage(data.matchingInvoices,data.pageSize);if(!recovered && page>last){this.loadSessions(patient,last,true);return;}this.expansions.update(value=>({...value,[patient]:{loading:false,error:'',data}}));},error:e=>this.expansions.update(value=>({...value,[patient]:{...value[patient],loading:false,error:this.message(e)}}))}));}
+  get advancedCount(){return this.chips.filter(chip=>!['companySearch',...(this.companyId!=null?['search']:[])].includes(chip.key)).length;}
+  toggleFilters(){this.filtersOpen=!this.filtersOpen;}
+  closeFilters(){this.filtersOpen=false;this.element.nativeElement.querySelector<HTMLElement>('.ui-filter-toggle')?.focus();}
+  turnHistory(page:number){if(this.historyLoading())return;if(page===this.historyPage){if(this.historyError())this.loadHistory();return;}void this.router.navigate([],{relativeTo:this.route,queryParams:{...this.applied,page:this.page,historyPage:page},replaceUrl:true});}
   dialogKeys(event:KeyboardEvent,id:string){
     if(event.key==='Escape'){event.preventDefault();if(id==='insurance-filters')this.closeFilters();else this.closeDialog();return;}
     const panel=this.element.nativeElement.querySelector<HTMLDialogElement>('#'+id);if(event.key!=='Tab' || !panel?.matches(':modal'))return;

@@ -59,9 +59,9 @@
           <div class="table-scroll-area mt-2">
             <div appTableRegion><table appTable="scroll">
               <thead><tr>
-                <th>{{ 'COMMON.PATIENT' | translate }}</th><th>{{ 'RECEPTIONIST.UI.QUOTED_TOTAL' | translate }}</th>
-                <th>{{ 'RECEPTIONIST.UI.ACTUAL_AMOUNT_PAID' | translate }}</th><th>{{ 'RECEPTIONIST.UI.PATIENT_BALANCE' | translate }}</th>
-                <th>{{ 'RECEPTIONIST.UI.INSTALLMENT_ARRANGEMENT' | translate }}</th><th>{{ 'COMMON.ACTION' | translate }}</th>
+                <th class="ui-identity">{{ 'COMMON.PATIENT' | translate }}</th><th class="ui-money">{{ 'RECEPTIONIST.UI.QUOTED_TOTAL' | translate }}</th>
+                <th class="ui-money">{{ 'RECEPTIONIST.UI.ACTUAL_AMOUNT_PAID' | translate }}</th><th class="ui-money">{{ 'RECEPTIONIST.UI.PATIENT_BALANCE' | translate }}</th>
+                <th>{{ 'RECEPTIONIST.UI.INSTALLMENT_ARRANGEMENT' | translate }}</th><th class="ui-actions">{{ 'COMMON.ACTION' | translate }}</th>
               </tr></thead>
               <tbody>@for(account of pendingInstallments();track account.key){<tr>
                 <td>{{ account.patientName }}</td><td>{{ account.totalAmount | currency:'EGP':'symbol':'1.2-2':locale.language }}</td>

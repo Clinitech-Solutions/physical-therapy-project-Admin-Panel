@@ -2,3 +2,7 @@
 @media(max-width:1099px){.booking-columns{grid-template-columns:minmax(0,1fr)}.booking-sections{gap:14px}}@media(max-width:600px){.booking-editor{padding-inline:12px}.booking-title{align-items:flex-start}.booking-title h2{font-size:1.5rem}.booking-title p{font-size:.78rem}.booking-title>a{font-size:.7rem;padding:8px;gap:5px}.booking-card{padding:14px}.patient-plan-grid{grid-template-columns:1fr}.plan-stats{margin:0}.booking-section-heading h3{font-size:.95rem}.booking-section-heading{gap:12px}.register-patient{font-size:.72rem}}
 
 .booking-editor .booking-title>a,.booking-editor .booking-preview{border:1px solid var(--mq-blue);border-radius:8px;background:transparent;color:var(--mq-blue);padding:9px 13px}.booking-preview:disabled{opacity:.5}.selected-control-value{display:inline-flex;align-items:center;gap:8px}
+
+/* A selected long name must not dictate the width of the patient/plan grid. */
+.patient-plan-grid > * { min-width:0; }
+@media(max-width:600px) { .patient-plan-grid { grid-template-columns:minmax(0,1fr); } }

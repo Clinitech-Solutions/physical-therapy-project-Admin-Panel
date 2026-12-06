@@ -1,3 +1,5 @@
+import { filterScope, lastResultPage } from '../../../../shared/table-ui/filter-scope';
+import { FilterPanelComponent } from '../../../../shared/table-ui/filter-panel';
 import { TableLoadingComponent } from '../../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../../shared/action-ui/action-button';
 import { TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective } from '../../../../shared/table-ui/table-ui';
@@ -25,7 +27,7 @@ import { CeoLocale } from "../../workspace/ceo-locale";
 @Component({
   selector: "app-staff-list",
   standalone: true,
-  imports: [TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective,
+  imports: [FilterPanelComponent, TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective,
     FormsModule,
     RouterLink,
     AddUserComponent,
@@ -58,6 +60,9 @@ export class StaffListComponent {
   draft: Filters = {};
   applied: Filters = {};
   filtersOpen = false;
+  private routeScope = '';
+  private previousDataScope = '';
+  private correctedPage = '';
   showAddForm = false;
   selected: StaffRow | null = null;
   statusTarget: StaffRow | null = null;
@@ -70,10 +75,13 @@ export class StaffListComponent {
           this.applied = {};
           for (const k of ["search", "role", "active", "page"])
             if (p.get(k) != null) this.applied[k] = p.get(k);
-          this.draft = { ...this.applied };
+          const scope = filterScope(this.applied);
+          if(scope!==this.routeScope) this.draft = { search:'',role:'',active:'', ...this.applied };
+          this.routeScope=scope;
           this.loading.set(true);
           this.error.set("");
-          this.data.set(null);
+          if(scope!==this.previousDataScope)this.data.set(null);
+          this.previousDataScope=scope;
         }),
         switchMap(() =>
           this.api.staff(this.applied).pipe(
@@ -88,6 +96,10 @@ export class StaffListComponent {
         takeUntilDestroyed(),
       )
       .subscribe((x) => {
+        if(x && x.page>lastResultPage(x.total,x.pageSize)) {
+          const correction=this.routeScope+':'+x.page+':'+x.total;
+          if(this.correctedPage!==correction){this.correctedPage=correction;this.loading.set(false);this.navigate({page:lastResultPage(x.total,x.pageSize)});return;}
+        }
         this.data.set(x);
         this.loading.set(false);
       });
@@ -100,6 +112,7 @@ export class StaffListComponent {
       ([k, v]) => k !== "page" && v !== null && v !== undefined && v !== "",
     );
   }
+  get advancedCount() { return this.chips.filter(([key])=>key==='active').length; }
   get pageCount() {
     return Math.max(
       1,
@@ -113,11 +126,13 @@ export class StaffListComponent {
     });
   }
   apply() {
+    if(this.loading()) return;
     this.applied = { ...this.draft, page: 1 };
     this.filtersOpen = false;
     this.navigate();
   }
   clear() {
+    this.draft = {search:'',role:'',active:''};
     this.applied = {};
     this.navigate();
   }
@@ -129,6 +144,7 @@ export class StaffListComponent {
     this.navigate({ refresh: Date.now() });
   }
   page(step: number) {
+    if(this.loading() || !step) return;
     this.navigate({ page: (this.data()?.page ?? 1) + step });
   }
   added() {

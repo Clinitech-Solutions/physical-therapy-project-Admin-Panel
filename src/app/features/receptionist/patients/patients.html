@@ -10,38 +10,14 @@
   </div>
 
   <div class="table-panel">
-    <!-- Search and Filter -->
-    <div class="table-toolbar patients-toolbar">
-      <div class="row g-3 align-items-center w-100 patient-filters">
-        <div class="col-md-4">
-          <div class="search-bar w-100">
-            <i class="bi bi-search search-icon"></i>
-            <input type="text" class="search-input" [placeholder]="'COMMON.SEARCH' | translate"
-              [attr.aria-label]="'RECEPTIONIST.SEARCH_PLACEHOLDER' | translate"
-              [title]="'RECEPTIONIST.SEARCH_PLACEHOLDER' | translate" dir="auto" [(ngModel)]="searchQuery">
-          </div>
-        </div>
-        <div class="col-md-3">
-          <select class="form-select" [attr.aria-label]="'RECEPTIONIST.ALL_PAYMENT_TYPES' | translate" [(ngModel)]="filterPayment">
-            <option value="All">{{ 'RECEPTIONIST.ALL_PAYMENT_TYPES' | translate }}</option>
-            <option value="Cash">{{ 'RECEPTIONIST.CASH' | translate }}</option>
-            <option value="Insurance">{{ 'RECEPTIONIST.INSURANCE_PAYMENT' | translate }}</option>
-            <option value="Online">{{ 'RECEPTIONIST.UI.ONLINE' | translate }}</option>
-            <option value="Card">{{ 'RECEPTIONIST.CARD' | translate }}</option>
-            <option value="InstaPay">{{ 'RECEPTIONIST.INSTAPAY' | translate }}</option>
-          </select>
-        </div>
-        <div class="col-md-3">
-          <select class="form-select" [attr.aria-label]="'RECEPTIONIST.ALL_COMPANIES' | translate" [(ngModel)]="filterCompany">
-            <option value="All">{{ 'RECEPTIONIST.ALL_COMPANIES' | translate }}</option>
-            @for (company of insuranceCompanies(); track company.id) {
-              <option [value]="company.name">{{ company.name }}</option>
-            }
-          </select>
-        </div>
+    <app-filter-panel panelId="patient-advanced-filters" [(open)]="filtersOpen" [activeCount]="filterCompany()==='All'?0:1">
+      <div filterBasic>
+        <label class="search">{{'COMMON.SEARCH'|translate}}<input type="search" dir="auto" [placeholder]="'RECEPTIONIST.SEARCH_PLACEHOLDER'|translate" [(ngModel)]="searchQuery"></label>
+        <label>{{'RECEPTIONIST.PAYMENT_TYPE'|translate}}<select [(ngModel)]="filterPayment"><option value="All">{{'RECEPTIONIST.ALL_PAYMENT_TYPES'|translate}}</option>@for(value of ['Cash','Insurance','Online','Card','InstaPay'];track value){<option [value]="value">{{value|receptionistText}}</option>}</select></label>
       </div>
-    </div>
-
+      <div filterAdvanced><label>{{'RECEPTIONIST.ALL_COMPANIES'|translate}}<select [(ngModel)]="filterCompany"><option value="All">{{'RECEPTIONIST.ALL_COMPANIES'|translate}}</option>@for(company of insuranceCompanies();track company.id){<option [value]="company.name">{{company.name}}</option>}</select></label></div>
+    </app-filter-panel>
+    @if(filterCompany()!=='All'){<div class="chips"><button appButton="secondary" type="button" (click)="filterCompany.set('All')" [attr.aria-label]="('RECEPTIONIST.UI.RESET_FILTERS'|translate)+': '+filterCompany()">{{filterCompany()}} ×</button></div>}
     @if (insuranceError()) {
       <p class="alert alert-warning" role="alert">{{ 'RECEPTIONIST.UI.INSURANCE_LOAD' | translate }}: {{ locale.label(insuranceError()) }}
         <button appButton="secondary" actionSize="compact" type="button" class="btn btn-outline-secondary btn-sm" (click)="retryInsuranceLookup()">{{ 'RECEPTIONIST.UI.RETRY' | translate }}</button></p>
@@ -56,12 +32,12 @@
       <div appTableRegion><table appTable="cards" cardSize="narrow">
         <thead>
           <tr>
-            <th>{{ 'COMMON.PATIENT' | translate }}</th>
+            <th class="ui-identity">{{ 'COMMON.PATIENT' | translate }}</th>
             <th>{{ 'RECEPTIONIST.GENDER_TH' | translate }}</th>
             <th>{{ 'RECEPTIONIST.PHONE' | translate }}</th>
             <th>{{ 'RECEPTIONIST.PAYMENT_TYPE' | translate }}</th>
             <th>{{ 'RECEPTIONIST.UI.PATIENT_CREATED_AT' | translate }}</th>
-            <th style="text-align:end">{{ 'COMMON.ACTION' | translate }}</th>
+            <th class="ui-actions">{{ 'COMMON.ACTION' | translate }}</th>
           </tr>
         </thead>
         <tbody>
@@ -116,8 +92,8 @@
                 }
               </td>
               <td class="text-muted">{{ locale.date(patient.createdAt) }}</td>
-              <td style="text-align:end" dir="ltr">
-                <div class="d-flex gap-1 justify-content-end align-items-center">
+              <td class="ui-actions">
+                <div class="ui-row-actions">
                   <button appButton="secondary" actionSize="compact" type="button" class="btn-action action-primary" [attr.data-tip]="'RECEPTIONIST.VIEW_PROFILE' | translate" (click)="viewPatient(patient)" [attr.aria-label]="'RECEPTIONIST.VIEW_PROFILE' | translate">
                     <i class="bi bi-eye"></i>
                   </button>
@@ -133,7 +109,7 @@
           }
           @if(filteredPatients().length === 0 && !isLoading() && !patientsError()) {
             <tr>
-              <td colspan="6" class="text-center py-5 text-muted"><app-table-empty [hint]="'RECEPTIONIST.UI.NO_PATIENTS_FOUND_MATCHING_YOUR_SEARCH_' | translate" /></td>
+              <td colspan="6" class="text-center text-muted"><app-table-empty [hint]="'RECEPTIONIST.UI.NO_PATIENTS_FOUND_MATCHING_YOUR_SEARCH_' | translate" /></td>
             </tr>
           }
         </tbody>

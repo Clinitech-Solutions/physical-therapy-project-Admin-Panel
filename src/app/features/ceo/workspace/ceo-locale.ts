@@ -23,6 +23,7 @@ const ar: Record<string, string> = {
   Apply: "تطبيق",
   Clear: "مسح",
   Filters: "الفلاتر",
+  Actions: "الإجراءات",
   Search: "بحث",
   All: "الكل",
   Active: "نشط",

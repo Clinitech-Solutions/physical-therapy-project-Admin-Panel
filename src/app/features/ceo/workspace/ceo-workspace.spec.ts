@@ -34,6 +34,26 @@ describe("CEO workspace data and recovery boundaries", () => {
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
+  it('clears an unsubmitted draft even if the URL is already at report defaults',()=>{
+    const f=TestBed.createComponent(Reports);f.detectChanges();
+    http.expectOne(r=>r.url.endsWith('/ceo/report-options')).flush({companies:[],clinicians:[]});
+    http.expectOne(r=>r.url.includes('/ceo/reports/')).flush({items:[],total:0,page:1,pageSize:20,totals:{}});
+    f.componentInstance.draft={search:'Unsubmitted',companyId:9,from:'2026-12-20',to:'2026-12-30'};
+    f.componentInstance.clear();expect(f.componentInstance.draft['search']).toBeUndefined();expect(f.componentInstance.draft['companyId']).toBeUndefined();
+    expect(f.componentInstance.draft['to']).toBe(f.componentInstance.locale.today());f.destroy();
+  });
+  it('preserves unsubmitted report drafts on URL page changes and rejects reversed dates',()=>{
+    const f=TestBed.createComponent(Reports);f.detectChanges();
+    http.expectOne(r=>r.url.endsWith('/ceo/report-options')).flush({companies:[],clinicians:[]});
+    const first=http.expectOne(r=>r.url.includes('/ceo/reports/'));
+    const report={items:[],total:45,page:1,pageSize:20,totals:{},dateBasis:'Collection',generatedAt:'2026-11-21T10:00:00Z'};
+    first.flush(report);f.componentInstance.draft['search']='Keep this draft';
+    params.next(convertToParamMap({from:'2026-11-01',to:'2026-11-21',page:'2'}));
+    const next=http.expectOne(r=>r.url.includes('/ceo/reports/'));expect(next.request.params.get('search')).toBeNull();next.flush({...report,page:2});
+    expect(f.componentInstance.draft['search']).toBe('Keep this draft');
+    f.componentInstance.draft['from']='2026-12-20';f.componentInstance.draft['to']='2026-12-01';
+    f.componentInstance.apply();expect(f.componentInstance.error()).toContain('\u2264');http.expectNone(r=>r.url.includes('/ceo/reports/'));f.destroy();
+  });
   it("keeps failed Overview data unavailable and renders genuine server zero after retry", () => {
     const f = TestBed.createComponent(Dashboard);
     f.detectChanges();
