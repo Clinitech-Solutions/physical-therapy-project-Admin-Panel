@@ -20,6 +20,7 @@
     <p>{{ 'RECEPTIONIST.UI.BOOKED_SESSIONS' | translate }}: {{ receipt.appointments.length }} · {{ 'RECEPTIONIST.UI.ACTUAL_AMOUNT_PAID' | translate }}: {{ receipt.paidAmount | number:'1.2-2' }} · {{ 'RECEPTIONIST.UI.PATIENT_BALANCE' | translate }}: {{ receipt.remainingAmount | number:'1.2-2' }}</p>
   </div> }
   <div class="booking-columns">
+    @if (bookingChanged() || availabilityChanged()) { <p class="alert alert-info py-2" role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
     <main class="booking-sections" [attr.aria-busy]="bookingBusy() || contextLoading()">
       <section class="booking-card" aria-labelledby="patient-section-title" data-booking-section="patient">
         <div class="booking-section-heading"><h3 id="patient-section-title"><span class="section-number">1</span>{{ 'RECEPTIONIST.UI.BOOKING_PATIENT_PLAN' | translate }}</h3>

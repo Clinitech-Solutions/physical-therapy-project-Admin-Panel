@@ -109,6 +109,7 @@
       </button>
     </header>
     <div class="dialog-body">
+      @if (recoveryChanged()) { <p role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
       <p class="clinic-zone">
         {{'ABSENCE.CLINIC_TIME'|translate}} · Africa/Cairo
       </p>
@@ -282,6 +283,7 @@
   </header>
   @if(selectedCase();as row){
   <div class="dialog-body">
+    @if (recoveryChanged()) { <p role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
     <section class="current-booking">
       <app-patient-avatar [name]="row.patientName" />
       <div>

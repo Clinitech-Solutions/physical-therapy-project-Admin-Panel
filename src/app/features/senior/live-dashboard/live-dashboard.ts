@@ -15,7 +15,8 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { CommonModule } from "@angular/common";
 import { ActivatedRoute, Router } from "@angular/router";
 import { TranslateModule } from "@ngx-translate/core";
-import { firstValueFrom, interval } from "rxjs";
+import { firstValueFrom } from "rxjs";
+import { watchClinic } from '../../../core/services/live-refresh';
 import { AppointmentService } from "../../../core/services/appointment.service";
 import { AppointmentWorkflowService } from "../../../core/services/appointment-workflow.service";
 import { BookingService } from "../../../core/services/booking.service";
@@ -63,6 +64,10 @@ export class LiveDashboard implements OnInit {
   readonly capacityError = signal("");
   activeTab = signal<"assessments" | "reassessments">("assessments");
   readonly reviewCount = signal<number | null>(null);
+  private readonly taskRefresh = watchClinic(['appointments', 'clinical', 'patients', 'absences'],
+    () => this.refreshAssessments(), { busy: this.loading, reads: [/^bookings\/assessments\/tasks$/i] });
+  private readonly workloadRefresh = watchClinic(['capacity', 'rooms', 'staff'],
+    () => this.refreshCapacity(), { busy: this.capacityLoading });
   ngOnInit() {
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroy))
@@ -75,16 +80,11 @@ export class LiveDashboard implements OnInit {
       );
     this.refreshAssessments();
     this.refreshCapacity();
-    interval(30000)
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe(() => {
-        if (!document.hidden && !this.capacityLoading()) this.refreshCapacity();
-      });
   }
   refreshCapacity() {
     this.capacityLoading.set(true);
     this.capacityError.set("");
-    this.booking.workload().subscribe({
+    this.booking.workload().pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: (doctors) => {
         this.doctors.set(doctors);
         this.capacityLoading.set(false);

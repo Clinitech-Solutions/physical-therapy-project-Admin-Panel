@@ -22,6 +22,7 @@ import {
   unknownOutcome,
 } from "./reception-api";
 import { SessionPaymentPrompt } from "./session-payment-prompt";
+import { EmployeeOperationStorage } from './employee-operation-storage';
 
 export interface FinancialIntent {
   scope: string;
@@ -36,12 +37,16 @@ export class CourseFinanceService {
   private readonly active = new Set<string>();
   private readonly memory = new Map<string, FinancialIntent>();
   readonly blockedAppointment = inject(SessionPaymentPrompt).appointment;
+  private readonly storage = new EmployeeOperationStorage('ptcenter.finance.', () => {
+    this.active.clear();
+    this.memory.clear();
+  });
   pending(scope: string): FinancialIntent | null {
     try {
       return (
         this.memory.get(scope) ??
         JSON.parse(
-          sessionStorage.getItem(`ptcenter.finance.intent.${scope}`) ?? "null",
+          sessionStorage.getItem(this.storage.key(`ptcenter.finance.intent.${scope}`)) ?? "null",
         )
       );
     } catch {
@@ -51,9 +56,8 @@ export class CourseFinanceService {
   private pendingOperations(): FinancialIntent[] {
     const values = new Map(this.memory);
     try {
-      for (let i = 0; i < sessionStorage.length; i++) {
-        const key = sessionStorage.key(i)!;
-        if (key.startsWith("ptcenter.finance.intent.")) {
+      for (const key of this.storage.keys()) {
+        if (key.startsWith(this.storage.key("ptcenter.finance.intent."))) {
           const value = JSON.parse(sessionStorage.getItem(key)!);
           values.set(value.scope, value);
         }
@@ -78,17 +82,17 @@ export class CourseFinanceService {
     this.memory.set(value.scope, value);
     try {
       sessionStorage.setItem(
-        `ptcenter.finance.intent.${value.scope}`,
+        this.storage.key(`ptcenter.finance.intent.${value.scope}`),
         JSON.stringify(value),
       );
-      sessionStorage.setItem(`ptcenter.finance.${value.scope}`, value.key);
+      sessionStorage.setItem(this.storage.key(`ptcenter.finance.${value.scope}`), value.key);
     } catch {}
   }
   private finish(scope: string) {
     this.memory.delete(scope);
     try {
-      sessionStorage.removeItem(`ptcenter.finance.intent.${scope}`);
-      sessionStorage.removeItem(`ptcenter.finance.${scope}`);
+      sessionStorage.removeItem(this.storage.key(`ptcenter.finance.intent.${scope}`));
+      sessionStorage.removeItem(this.storage.key(`ptcenter.finance.${scope}`));
     } catch {}
   }
   operation<T>(
@@ -113,7 +117,7 @@ export class CourseFinanceService {
       // Retain opaque keys from an older UI; never silently replace an unresolved receipt identity.
       if (!previous) {
         try {
-          key = sessionStorage.getItem(`ptcenter.finance.${scope}`) ?? key;
+          key = sessionStorage.getItem(this.storage.key(`ptcenter.finance.${scope}`)) ?? key;
         } catch {}
       }
       this.remember({ scope, key, body });

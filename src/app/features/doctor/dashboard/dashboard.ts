@@ -1,3 +1,4 @@
+import { watchClinic } from '../../../core/services/live-refresh';
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
 import { TableEmptyComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
@@ -146,13 +147,14 @@ export class Dashboard implements OnInit {
       ).length,
     };
   });
+  private readonly scheduleRefresh = watchClinic(
+    ['appointments', 'sessions', 'staff', 'absences', 'patients', 'rooms', 'paymentGate'],
+    () => this.load(), { busy: this.loading, reads: [/^doctor\/schedule$/i] });
+  private readonly reviewRefresh = watchClinic(['reassessments'], () => this.loadReviews(),
+    { busy: this.reviewsLoading, reads: [/^reassessmentrequests$/i] });
   ngOnInit() {
     void this.load();
     void this.loadReviews();
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") void this.loadReviews();
-    }, 30000);
-    this.destroy.onDestroy(() => clearInterval(timer));
   }
   async load() {
     const generation = ++this.generation;

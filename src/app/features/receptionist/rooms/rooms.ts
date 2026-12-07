@@ -1,9 +1,8 @@
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
 import { TableEmptyComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
-import { Component, OnInit, inject, signal, DestroyRef } from "@angular/core";
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { interval } from 'rxjs';
+import { Component, OnInit, inject, signal } from "@angular/core";
+import { watchClinic } from '../../../core/services/live-refresh';
 import { ReceptionWarnings } from '../../../core/services/reception-warnings';
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
@@ -31,12 +30,13 @@ export class RoomsComponent implements OnInit {
   readonly roomService = inject(RoomService);
   private messages = inject(MessageService);
   private warnings=inject(ReceptionWarnings,{optional:true}) ?? new ReceptionWarnings();
-  private destroy=inject(DestroyRef);
   readonly rooms = this.roomService.rooms;
   readonly loading = this.roomService.loading;
   readonly error = this.roomService.error;
   readonly isSubmitting = this.roomService.mutation.busy;
   readonly isAddRoomModalOpen = signal(false);
+  readonly roomChanged = watchClinic(['rooms', 'capacity'], () => this.retry(),
+    { busy: this.loading, notice: this.isAddRoomModalOpen, reads: [/^rooms$/i] });
   readonly formError = signal("");
   // Acknowledged requests in this view, not maintenance state inferred from isActive.
   readonly maintenanceRequests = signal<Record<number, boolean>>({});
@@ -45,12 +45,12 @@ export class RoomsComponent implements OnInit {
   newRoom: RoomWriteRequest = { name: "", capacity: 1, isActive: true };
   ngOnInit() {
     this.retry();
-    interval(30000).pipe(takeUntilDestroyed(this.destroy)).subscribe(()=>{if(!document.hidden&&!this.loading())this.retry();});
   }
   retry() {
     this.roomService.load();
   }
   openAddRoomModal() {
+    this.roomChanged.set(false);
     this.editingId = null;
     this.newRoom = { name: "", capacity: 1, isActive: true };
     this.formError.set("");
@@ -60,6 +60,7 @@ export class RoomsComponent implements OnInit {
     if (!this.isSubmitting()) this.isAddRoomModalOpen.set(false);
   }
   async edit(room: RoomRecord) {
+    this.roomChanged.set(false);
     this.formError.set("");
     try {
       const current = await firstValueFrom(this.roomService.get(room.id));

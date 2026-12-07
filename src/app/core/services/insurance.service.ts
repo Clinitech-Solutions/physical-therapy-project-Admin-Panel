@@ -1,3 +1,4 @@
+import { onClinicSessionChange } from './auth';
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
@@ -25,6 +26,14 @@ export class InsuranceService {
   loading = signal<boolean>(false);
   error = signal<string | null>(null);
   private generation = 0;
+  constructor() {
+    onClinicSessionChange(() => {
+      this.generation++;
+      this.companies.set([]);
+      this.loading.set(false);
+      this.error.set(null);
+    });
+  }
 
   getCompanies(): void {
     const generation = ++this.generation;

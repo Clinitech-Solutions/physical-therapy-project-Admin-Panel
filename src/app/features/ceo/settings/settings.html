@@ -12,6 +12,7 @@
   }@if(saved()){
   <div class="success" role="status">{{t('Saved')}}</div>
   } @if(model;as m){
+  @if (settingsChanged()) { <p class="notice" role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
   <form class="surface" #form="ngForm" (ngSubmit)="save(form)">
     <h2>{{t('Clinic identity')}}</h2>
     <p class="muted">

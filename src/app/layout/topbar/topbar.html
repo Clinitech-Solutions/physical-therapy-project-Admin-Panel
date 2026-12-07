@@ -12,10 +12,7 @@
     <app-language-selector></app-language-selector>
     <app-theme-toggle></app-theme-toggle>
 
-    <!-- Notification Bell -->
-    <button appButton="secondary" actionAppearance="utility" actionSize="compact" type="button" class="btn btn-ghost btn-icon" [attr.aria-label]="('COMMON.NOTIFICATIONS' | translate) || 'Notifications'">
-      <i class="bi bi-bell"></i>
-    </button>
+    @if (showInbox()) { <app-inbox-bell /> }
 
     <!-- Avatar & Role -->
     <div class="flex items-center gap-3">

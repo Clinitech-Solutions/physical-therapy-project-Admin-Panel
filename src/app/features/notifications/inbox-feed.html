@@ -1,0 +1,69 @@
+<div class="inbox-toolbar" [class.preview]="preview()">
+  <div class="inbox-actions">
+    @if (!preview()) {
+      <label>{{ 'INBOX.CATEGORY' | translate }}
+        <select class="form-select" [value]="category()" (change)="selectCategory($any($event.target).value)">
+          <option value="">{{ 'INBOX.ALL_CATEGORIES' | translate }}</option>
+          @for (kind of categories(); track kind) { <option [value]="kind">{{ ('INBOX.CATEGORIES.' + kind) | translate }}</option> }
+        </select>
+      </label>
+    }
+    <button appButton="secondary" actionSize="compact" type="button" (click)="markAll()"
+      [disabled]="!page()?.badge?.unread || writing()">
+      <i class="bi bi-check2-all" aria-hidden="true"></i> {{ 'INBOX.MARK_ALL' | translate }}
+    </button>
+  </div>
+  <div role="group" class="inbox-tabs" [attr.aria-label]="'INBOX.FILTER' | translate">
+    <button type="button" [attr.aria-pressed]="!unread()" (click)="filter(false)">{{ 'INBOX.ALL' | translate }}</button>
+    <button type="button" [attr.aria-pressed]="unread()" (click)="filter(true)">
+      {{ 'INBOX.UNREAD' | translate }}
+      @if (inbox.badge().unread) { <span class="count">{{ inbox.badge().unread }}</span> }
+    </button>
+  </div>
+</div>
+<div class="inbox-body" [attr.aria-busy]="loading()">
+  @if (failed() || mutationFailed()) {
+    <p class="inbox-error" role="alert">
+      {{ (mutationFailed() ? 'INBOX.WRITE_FAILED' : 'INBOX.LOAD_FAILED') | translate }}
+      <button appButton="secondary" actionSize="compact" type="button" (click)="retry()">{{ 'INBOX.RETRY' | translate }}</button>
+    </p>
+  }
+  @if (loading() && !page()) { <app-table-loading /> }
+  @if (page(); as result) {
+    @if (!preview()) { <p class="inbox-results">{{ 'INBOX.RESULTS' | translate:{count: result.total} }}</p> }
+    <ul class="inbox-list">
+      @for (item of result.items; track item.id) {
+        <li class="inbox-item" [class.unread]="!item.readAt">
+          <span class="item-icon" [class.attention]="item.kind === 'AbsenceAttention' || item.kind === 'AppointmentCancelled'">
+            <i [class]="icon(item.kind)" aria-hidden="true"></i>
+          </span>
+          <div class="item-content">
+            <div class="item-top">
+              <strong>{{ ('INBOX.EVENTS.' + item.kind + '.TITLE') | translate }}</strong>
+              <time [attr.datetime]="item.createdAt" [attr.title]="exact(item.createdAt)" [attr.aria-label]="exact(item.createdAt)">{{ relative(item.createdAt) }}</time>
+            </div>
+            <p>{{ ('INBOX.EVENTS.' + item.kind + '.BODY') | translate:{count: item.itemCount, amount: amount(item.amount)} }}</p>
+            <a [routerLink]="['/notifications', item.id]" [queryParams]="origin()" (click)="opened.emit()">
+              {{ ('INBOX.EVENTS.' + item.kind + '.ACTION') | translate }}
+            </a>
+          </div>
+          @if (!item.readAt) {
+            <button appButton="secondary" actionAppearance="utility" actionSize="compact" class="mark-one"
+              type="button" (click)="mark(item)" [disabled]="writing()"
+              [attr.aria-label]="'INBOX.MARK_READ' | translate" [attr.title]="'INBOX.MARK_READ' | translate">
+              <span aria-hidden="true"></span>
+            </button>
+          }
+        </li>
+      } @empty {
+        <li><app-table-empty [hint]="(unread() ? 'INBOX.EMPTY_UNREAD' : 'INBOX.EMPTY') | translate" [compact]="true" /></li>
+      }
+    </ul>
+    @if (!preview() && (before() || result.nextBefore)) {
+      <nav class="inbox-pager" [attr.aria-label]="'INBOX.PAGINATION' | translate">
+        <button appButton="secondary" actionSize="compact" type="button" [disabled]="!before() || loading()" (click)="turn(null)">{{ 'INBOX.NEWEST' | translate }}</button>
+        <button appButton="secondary" actionSize="compact" type="button" [disabled]="!result.nextBefore || loading()" (click)="turn(result.nextBefore)">{{ 'INBOX.OLDER' | translate }}</button>
+      </nav>
+    }
+  }
+</div>

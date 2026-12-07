@@ -1,3 +1,4 @@
+import { onClinicSessionChange } from './auth';
 import { Injectable, inject, signal } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { finalize, map, tap, Subscription } from "rxjs";
@@ -53,6 +54,14 @@ export class ClinicianService {
   readonly clinicians = signal<Clinician[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  constructor() {
+    onClinicSessionChange(() => {
+      this.request?.unsubscribe();
+      this.clinicians.set([]);
+      this.loading.set(false);
+      this.error.set(null);
+    });
+  }
   private request?: Subscription;
   load() {
     this.request?.unsubscribe();

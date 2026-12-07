@@ -1,0 +1,12 @@
+:host { --inbox-accent:#73dfd0; --inbox-tint:color-mix(in srgb,var(--inbox-accent) 12%,transparent); }
+:host-context(.light) { --inbox-accent:#087d75; }
+.inbox-workspace { max-inline-size:840px; margin:auto; padding:clamp(.8rem,3vw,1.75rem); color:var(--text-primary); }
+.inbox-workspace header { margin-block-end:1rem; }
+h1 { margin:.3rem 0; font-size:clamp(1.45rem,3vw,1.9rem); }
+h2 { font-size:1.2rem; }
+p { margin-block:.4rem; color:var(--text-secondary); }
+.inbox-surface { background:var(--bg-card); border:1px solid var(--border-color); border-radius:12px; }
+.destination { padding:1rem; }
+.destination-visits { list-style:none; padding:0; margin:1rem 0 0; }
+.destination-visits li { display:flex; align-items:baseline; flex-wrap:wrap; gap:.45rem 1rem; padding:.75rem 0; border-block-start:1px solid var(--border-color); }
+a { color:var(--inbox-accent); overflow-wrap:anywhere; }

@@ -1,3 +1,5 @@
+import { ClinicResource, watchClinic } from '../../../core/services/live-refresh';
+import { merge, Subject } from 'rxjs';
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
 import { TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective } from '../../../shared/table-ui/table-ui';
@@ -59,11 +61,16 @@ export class Reports {
   applied: Filters = {};
   draft: Filters = {};
   detail: ReportRow | null = null;
+  private readonly reload = new Subject<void>();
+  private readonly optionsRefresh = watchClinic(['companies', 'staff'], () => this.loadOptions());
+  private readonly reportRefresh = watchClinic((): ClinicResource[] => {
+    if (this.statement) return [];
+    if (this.activity) return ['appointments', 'sessions', 'staff', 'rooms', 'absences', 'patients'];
+    return ['billing', 'insuranceFinance', 'sessions', 'companies', 'patients'];
+  }, () => this.retry(), { busy: this.loading });
   constructor() {
     this.loadOptions();
-    this.route.queryParamMap
-      .pipe(
-        tap((p) => {
+    merge(this.route.queryParamMap.pipe(tap(p => {
           this.kind = p.get("kind") ?? "patient-collections";
           this.applied = {};
           for (const k of p.keys) {
@@ -77,9 +84,11 @@ export class Reports {
           }
           this.draft = { ...this.applied };
           this.data.set(null);
+          this.detail = null;
+        })), this.reload).pipe(
+        tap(() => {
           this.error.set("");
           this.loading.set(!this.statement);
-          this.detail = null;
         }),
         switchMap(() =>
           this.statement
@@ -160,7 +169,7 @@ export class Reports {
     });
   }
   retry() {
-    this.navigate({ retry: Date.now() });
+    this.reload.next();
   }
   apply() {
     this.applied = { ...this.draft, page: 1 };

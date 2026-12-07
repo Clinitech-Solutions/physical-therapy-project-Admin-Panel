@@ -1,3 +1,4 @@
+import { watchClinic } from '../../../core/services/live-refresh';
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
 import { TableEmptyComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
@@ -36,6 +37,8 @@ export class InsuranceComponent implements OnInit {
   readonly locale = new ReceptionistLocale();
   messageService = inject(MessageService);
   insuranceService = inject(InsuranceService);
+  private readonly companyRefresh = watchClinic(['companies'], () => this.insuranceService.getCompanies(),
+    { busy: this.insuranceService.loading });
 
   ngOnInit() {
     this.insuranceService.getCompanies();

@@ -1,3 +1,4 @@
+import { watchClinic } from '../../../core/services/live-refresh';
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
 import { ReceptionWarnings } from "../../../core/services/reception-warnings";
@@ -96,6 +97,23 @@ export class ReAssessmentForm implements OnInit {
   cancelReason = "";
   completionIntent: CompleteReassessment | null = null;
   private generation = 0;
+  readonly reviewChanged = watchClinic(['reassessments', 'clinical', 'patients'], () => this.load(),
+    { busy: computed(() => this.loading() || this.busy()), patient: () => this.data()?.patientId,
+      protect: () => this.hasReviewDraft() });
+  private readonly clinicianRefresh = watchClinic(['staff'], async () => {
+    if (!this.clinicians().length) return;
+    this.clinicians.set([]);
+    await this.loadClinicians();
+  }, { busy: this.busy });
+
+  private hasReviewDraft() {
+    const data = this.data();
+    if (!data || data.state === 'Completed' || data.state === 'Cancelled') return false;
+    return !!this.completionIntent || !!this.notes || !!this.cancelReason || this.decision !== 'Continue' ||
+      this.diagnosis !== data.diagnosis || this.doctorId !== data.doctorId ||
+      this.count !== data.prescribedSessions || this.frequency !== data.frequencyPerWeek ||
+      this.treatmentType !== data.treatmentType || this.exercises !== (data.exercises ?? '');
+  }
   ngOnInit() {
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroy))
@@ -119,6 +137,7 @@ export class ReAssessmentForm implements OnInit {
               "";
           this.decision = "Continue";
           this.completionIntent = null;
+          this.reviewChanged.set(false);
           this.clinicians.set([]);
           this.clinicianError.set("");
           this.busy.set(false);

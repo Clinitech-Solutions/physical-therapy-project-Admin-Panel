@@ -418,7 +418,7 @@
               </thead>
               <tbody>
                 @for (row of pageRows; track row.id) {
-                  <tr [class.editing-row]="editing?.id === row.id">
+                  <tr [class.editing-row]="editing?.id === row.id || (focusAppointmentId !== null && row.appointmentId === focusAppointmentId)">
                     <th scope="row">{{ row.sessionNumber }}</th>
                     <td>{{ weekday(row.startTime) }}</td>
                     <td>{{ formatDate(row.startTime) }}</td>
@@ -566,6 +566,7 @@
                                     }}
                                   </p>
                                 }
+                                @if (profileChanged()) { <p class="profile-alert" role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
                                 @if (slotsError()) {
                                   <p class="profile-alert" role="alert">
                                     {{ slotsError() }}
@@ -1060,6 +1061,7 @@
               <app-table-empty [compact]="true" [hint]="t('NO_DOCUMENTS', 'No insurance documents saved.')" />
             }
           }
+          @if (documentsChanged() && files.length) { <p class="profile-alert" role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
           @if (uploadError()) {
             <p class="profile-alert" role="alert">{{ uploadError() }}</p>
           }

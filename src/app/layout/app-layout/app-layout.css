@@ -7,3 +7,10 @@
     background: var(--bg-overlay); border: 0;
   }
 }
+.live-refresh-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 1rem;
+  color: var(--text-secondary);
+}

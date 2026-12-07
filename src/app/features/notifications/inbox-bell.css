@@ -1,0 +1,23 @@
+:host { display:inline-flex; flex-shrink:0; --inbox-accent:#73dfd0; --inbox-tint:color-mix(in srgb,var(--inbox-accent) 12%,transparent); }
+:host-context(.light) { --inbox-accent:#087d75; }
+.inbox-bell { position:relative; min-inline-size:42px; min-block-size:42px; font-size:1.22rem; }
+.inbox-badge { position:absolute; inset-block-start:0; inset-inline-end:0; min-inline-size:1.1rem; padding:0 .23rem; border-radius:1rem; background:#087d75; color:#fff; font-size:.65rem; line-height:1.1rem; }
+.inbox-overlay { position:fixed; inset:auto; top:var(--inbox-y,70px); left:var(--inbox-x,12px); margin:0; padding:0; inline-size:min(420px,calc(100vw - 24px)); max-block-size:min(620px,calc(100dvh - var(--inbox-y,70px) - 12px)); overflow:hidden; color:var(--text-primary); background:var(--bg-card); border:1px solid var(--border-color); border-radius:14px; box-shadow:0 12px 36px #06132c42; }
+.inbox-overlay[open] { display:flex; flex-direction:column; }
+.inbox-overlay:popover-open { display:flex; flex-direction:column; }
+.inbox-overlay app-inbox-feed { flex:1 1 auto; min-block-size:0; }
+.inbox-header,.inbox-footer { flex-shrink:0; padding:.8rem 1rem; }
+.inbox-header { display:flex; justify-content:space-between; align-items:start; gap:.75rem; }
+.inbox-header h2 { margin:0; font-size:1.2rem; font-weight:750; }
+.inbox-header p { margin:.15rem 0 0; font-size:.82rem; color:var(--text-secondary); }
+.inbox-footer { display:flex; justify-content:center; border-block-start:1px solid var(--border-color); }
+.inbox-footer a { display:flex; align-items:center; justify-content:center; gap:.45rem; }
+:host-context([dir="rtl"]) .inbox-footer i { transform:scaleX(-1); }
+.sheet { inset:auto 0 0; inline-size:100%; max-inline-size:none; max-block-size:94dvh; border-radius:18px 18px 0 0; }
+.sheet::before { content:""; inline-size:2rem; block-size:4px; border-radius:4px; background:var(--text-secondary); opacity:.5; align-self:center; margin-block-start:7px; flex-shrink:0; }
+.sheet::backdrop { background:#05152b79; }
+.sheet .inbox-footer { padding-block-end:max(.75rem,env(safe-area-inset-bottom)); }
+.sheet .inbox-close,.sheet .inbox-footer a { min-block-size:44px; }
+.sheet .inbox-close { min-inline-size:44px; }
+.sheet .inbox-footer a { inline-size:100%; }
+@media (prefers-reduced-motion:reduce) { .inbox-overlay,.inbox-overlay * { animation:none!important; transition:none!important; } }
