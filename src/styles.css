@@ -209,6 +209,15 @@ body {
 }
 
 /* ── LAYOUT ───────────────────────────────────────────────── */
+/* Authenticated pages scroll inside the shell; public pages retain document scrolling. */
+@media screen {
+  html:has(app-layout), body:has(app-layout) {
+    block-size: 100dvh;
+    min-block-size: 0;
+    overflow: hidden;
+  }
+}
+
 .app-layout {
   display: flex;
   min-height: 100vh;

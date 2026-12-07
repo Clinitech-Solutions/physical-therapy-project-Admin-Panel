@@ -18,8 +18,8 @@
     <strong>{{ 'RECEPTIONIST.UI.BOOKING_COMMITTED' | translate }}</strong>
     <p>{{ 'RECEPTIONIST.UI.BOOKED_SESSIONS' | translate }}: {{ receipt.appointments.length }} · {{ 'RECEPTIONIST.UI.ACTUAL_AMOUNT_PAID' | translate }}: {{ receipt.paidAmount | number:'1.2-2' }} · {{ 'RECEPTIONIST.UI.PATIENT_BALANCE' | translate }}: {{ receipt.remainingAmount | number:'1.2-2' }}</p>
   </div> }
+  @if (bookingChanged() || availabilityChanged()) { <p class="alert alert-info py-2" role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
   <div class="booking-columns">
-    @if (bookingChanged() || availabilityChanged()) { <p class="alert alert-info py-2" role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
     <section class="booking-sections" [attr.aria-busy]="bookingBusy() || contextLoading()">
       <section class="booking-card" aria-labelledby="patient-section-title" data-booking-section="patient">
         <div class="booking-section-heading"><h3 id="patient-section-title"><span class="section-number">1</span>{{ 'RECEPTIONIST.UI.BOOKING_PATIENT_PLAN' | translate }}</h3>
@@ -107,7 +107,7 @@
       </section>
     </section>
 
-    <aside class="booking-financial" aria-labelledby="booking-summary-title" data-booking-summary>
+    <aside class="booking-financial" aria-labelledby="booking-summary-title" tabindex="0" data-booking-summary>
       <h3 id="booking-summary-title"><span class="summary-document"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span>{{ 'RECEPTIONIST.UI.BOOKING_SUMMARY' | translate }}</h3>
       <dl class="financial-lines summary-context"><div><dt>{{ 'RECEPTIONIST.UI.PATIENT' | translate }}</dt><dd>{{ context?.patientName || ('RECEPTIONIST.UI.NOT_SELECTED' | translate) }}</dd></div><div><dt>{{ (context?.isInsurance && context?.hasCompletedAssessment ? 'RECEPTIONIST.UI.BOOKING_COVERED_COURSE' : 'RECEPTIONIST.UI.BOOKING_TREATMENT_COURSE') | translate }}</dt><dd>@if (isNewPatient) { {{ 'RECEPTIONIST.UI.BOOKING_INITIAL_ASSESSMENT' | translate }} } @else { {{ context?.isInsurance ? (finance?.coveredSessions ?? '—') : (chosenPlan?.plannedSessions ?? '—') }} {{ 'RECEPTIONIST.UI.BOOKING_SESSIONS' | translate }} }</dd></div><div><dt>{{ 'RECEPTIONIST.UI.BOOKING_BOOKING' | translate }}</dt><dd>{{ context ? bookingDates.length : 0 }} {{ 'RECEPTIONIST.UI.BOOKING_APPOINTMENTS' | translate }}</dd></div></dl>
       <dl class="financial-lines financial-charges"><div><dt>{{ (isNewPatient ? 'RECEPTIONIST.UI.ASSESSMENT_CHARGE' : 'RECEPTIONIST.UI.BOOKING_COURSE_TOTAL') | translate }}</dt><dd>{{ finance ? 'EGP ' + (finance.grossAmount | number:'1.2-2') : quote ? 'EGP ' + ((quote.totalAmount + (quote.discountAmount ?? 0)) | number:'1.2-2') : '—' }}</dd></div><div class="discount-line"><dt>{{ 'RECEPTIONIST.UI.BOOKING_DISCOUNT' | translate }} @if (discountType === 'Percent') { ({{ discountValue }}%) }</dt><dd>{{ quote || finance ? '− EGP ' + ((quote?.discountAmount ?? finance?.discountAmount ?? 0) | number:'1.2-2') : '—' }}</dd></div><div class="financial-net"><dt>{{ (isNewPatient ? 'RECEPTIONIST.UI.BOOKING_AGREED_TOTAL' : 'RECEPTIONIST.UI.BOOKING_NET_TOTAL') | translate }}</dt><dd>{{ quote || finance ? 'EGP ' + ((quote?.totalAmount ?? finance?.totalAmount ?? 0) | number:'1.2-2') : '—' }}</dd></div>

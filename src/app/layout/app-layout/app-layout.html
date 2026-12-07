@@ -8,6 +8,7 @@
   }
   <div class="main-content">
     <app-topbar [menuOpen]="sidebar.isMobileOpen()" (menuToggle)="sidebar.isMobileOpen.set(!sidebar.isMobileOpen())"></app-topbar>
+    <div class="page-scroll">
     <main #mainContent class="page-content" id="main-content" tabindex="-1" aria-labelledby="app-page-title">
       <h1 id="app-page-title" class="visually-hidden">{{ page.title() }}</h1>
       @if (connection.stale()) {
@@ -18,5 +19,6 @@
       }
       <router-outlet></router-outlet>
     </main>
+    </div>
   </div>
 </div>
