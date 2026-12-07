@@ -6,6 +6,7 @@ import { BehaviorSubject,firstValueFrom } from 'rxjs';
 import { TranslateModule,TranslateService } from '@ngx-translate/core';
 import { InsuranceFinanceComponent } from './insurance-finance';
 import { InsuranceFinanceService,ChequeDraft } from '../../../core/services/insurance-finance.service';
+import { LiveRefresh } from '../../../core/services/live-refresh';
 
 const amounts={sessions:3,earned:240,submitted:240,receipts:100,remaining:140,receiptCount:1};
 const account={companyId:1,company:'Saved AXA',serviceMonth:'2026-10',months:[{month:'2026-10',amounts},{month:'2026-09',amounts}],patients:[{patientId:1,name:'Same Name',phone:'010',amounts,state:'Partial'}],matchingPatients:1,matchingInvoices:3,page:1,pageSize:20,totals:amounts,unavailableEvidenceInvoices:0};
@@ -39,6 +40,23 @@ describe('Company and month insurance finance',()=>{
     expect(c.draft.search).toBe('Unsubmitted name');expect(c.expanded.has(1)).toBe(true);expect(c.account()?.totals.remaining).toBe(140);fixture.destroy();http.verify();
   });
   it('localizes the distinct finance screen into Arabic RTL',()=>{const{fixture,c,http}=setup();TestBed.inject(TranslateService).use('ar');fixture.changeDetectorRef.markForCheck();fixture.detectChanges();expect(fixture.nativeElement.querySelector('main').dir).toBe('rtl');expect(c.t('Record cheque')).toBe('تسجيل شيك');expect(c.t('Remaining insurer balance')).toBe('رصيد التأمين المتبقي');fixture.destroy();http.verify();});
+  it('keeps the resolved service month, draft and child pages during a live refresh',async()=>{
+    const {fixture,c,http}=setup();vi.spyOn(document,'hidden','get').mockReturnValue(false);
+    delete c.applied.serviceMonth;c.draft.search='Unsubmitted search';c.historyPage=2;
+    c.expanded.add(1);c.loadSessions(1,2);
+    const sessions={items:[],matchingInvoices:45,page:2,pageSize:20};
+    http.expectOne(r=>r.url.endsWith('/1/sessions')).flush(sessions);
+    TestBed.inject(LiveRefresh).receive({eventId:'finance-merge',committedAt:'2026-12-07T12:00:00Z',changes:[{resource:'insuranceFinance'}]});
+    await new Promise(resolve=>setTimeout(resolve,180));TestBed.tick();await Promise.resolve();
+    const summary=http.expectOne(r=>r.url.endsWith('/1/account'));
+    expect(summary.request.params.get('serviceMonth')).toBe('2026-10');expect(c.account()).toEqual(account);summary.flush(account);
+    const history=http.expectOne(r=>r.url.endsWith('/receipts'));
+    expect(history.request.params.get('page')).toBe('2');history.flush({items:[],matchingReceipts:45,page:2,pageSize:20});
+    const detail=http.expectOne(r=>r.url.endsWith('/1/sessions'));
+    expect(detail.request.params.get('page')).toBe('2');detail.flush(sessions);
+    expect(c.draft.search).toBe('Unsubmitted search');expect(c.expanded.has(1)).toBe(true);
+    fixture.destroy();http.verify();
+  });
   it('confines the default oldest-first preview to claims matching the applied scope',()=>{const{fixture,c,http}=setup();c.applied.claimReference='OCT-ONLY';c.openCheque();const selection=http.expectOne(r=>r.url.endsWith('/selection'));expect(selection.request.params.get('claimReference')).toBe('OCT-ONLY');selection.flush([{claimId:11,invoice:{id:31,amounts:{insurerEarnedOutstanding:80}}},{claimId:12,invoice:{id:32,amounts:{insurerEarnedOutstanding:80}}}]);c.cheque={...draft,claimIds:[]};c.reviewCheque();const preview=http.expectOne(r=>r.url.endsWith('/cheques/preview'));expect(preview.request.body.claimIds).toEqual([11,12]);c.cheque.amount=50;c.invalidatePreview();expect(preview.cancelled).toBe(true);expect(c.preview).toBeNull();fixture.destroy();http.verify();});
   it('cancels a statement read when its dialog is closed and leaves account data intact',()=>{const{fixture,c,http}=setup();c.openStatement();const read=http.expectOne(r=>r.url.endsWith('/statement-data'));expect(read.request.params.get('serviceMonth')).toBe('2026-10');c.closeDialog();expect(read.cancelled).toBe(true);expect(c.account()?.totals.earned).toBe(240);fixture.destroy();http.verify();});
 });

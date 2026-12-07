@@ -1,3 +1,4 @@
+import { watchClinic } from '../../../core/services/live-refresh';
 import { TableLoadingComponent } from '../../table-ui/table-ui';
 import { ActionButtonDirective } from '../../action-ui/action-button';
 import { TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective } from '../../table-ui/table-ui';
@@ -6,12 +7,14 @@ import { PrintService } from '../../printing/print.service';
 import {
   ChangeDetectorRef,
   Component,
+  computed,
   EventEmitter,
   Input,
   Output,
   inject,
   OnChanges,
   OnDestroy,
+  SimpleChanges,
   signal,
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
@@ -88,6 +91,7 @@ export class PatientProfileComponent implements OnChanges, OnDestroy {
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Input() patientId: string | null = null;
+  @Input() focusAppointmentId: number | null = null;
   @Input() patient: Patient | null = null;
   readonly data = signal<ProfileData | null>(null);
   readonly loading = signal(false);
@@ -127,6 +131,19 @@ export class PatientProfileComponent implements OnChanges, OnDestroy {
   private generation = 0;
   private slotGeneration = 0;
   private loadedId = "";
+  private readonly open = signal(false);
+  private readonly documentsOpen = signal(false);
+  private readonly editorOpen = signal(false);
+  private readonly courseReading = signal(false);
+  private readonly patientRefresh = watchClinic(['patients', 'companies'], () => this.reloadPatient(),
+    { enabled: this.open, busy: this.patientLoading, patient: () => Number(this.loadedId) || null });
+  readonly profileChanged = watchClinic(['appointments', 'sessions', 'booking', 'clinical', 'reassessments', 'absences', 'billing', 'insuranceFinance', 'staff', 'rooms'],
+    () => this.reloadCourseData(true), { enabled: this.open, busy: this.courseReading, patient: () => Number(this.loadedId) || null,
+      protect: computed(() => this.editorOpen() || !!this.pending()),
+      reads: () => [new RegExp(`^bookings/patients/${Number(this.loadedId)}/profile$`, 'i')] });
+  readonly documentsChanged = watchClinic(['documents'], () => this.retryDocuments(),
+    { enabled: this.documentsOpen, busy: this.documentsLoading, patient: () => Number(this.loadedId) || null,
+      notice: () => this.files.length > 0 });
   get currentPatient() {
     const id = this.patientId ?? this.patient?.id;
     return (
@@ -225,9 +242,14 @@ export class PatientProfileComponent implements OnChanges, OnDestroy {
     const email = this.currentPatient?.email;
     return email && !/@example\.(com|invalid)$/i.test(email) ? email : "";
   }
-  ngOnChanges() {
+  ngOnChanges(changes?: SimpleChanges) {
+    this.open.set(this.visible);
+    this.documentsOpen.set(this.visible && this.activeTab === 'documents');
     if(!this.visible)this.printOptionsOpen=false;
-    if (this.visible) this.refreshProfile();
+    if (this.visible) {
+      if (!changes || changes['visible'] || (this.patientId ?? this.patient?.id) !== this.loadedId)
+        this.refreshProfile();
+    }
     else this.cancelReads();
   }
   ngOnDestroy() {
@@ -240,6 +262,11 @@ export class PatientProfileComponent implements OnChanges, OnDestroy {
     this.profileRequest?.unsubscribe();
     this.docsRequest?.unsubscribe();
     this.patientRequest?.unsubscribe();
+    this.loading.set(false);
+    this.courseReading.set(false);
+    this.patientLoading.set(false);
+    this.slotsLoading.set(false);
+    this.documentsLoading.set(false);
   }
   refreshProfile() {
     const id = this.patientId ?? this.patient?.id;
@@ -252,6 +279,9 @@ export class PatientProfileComponent implements OnChanges, OnDestroy {
       this.selectedCourseId = null;
       this.page = 0;
       this.activeTab = "sessions";
+      this.documentsOpen.set(false);
+      this.profileChanged.set(false);
+      this.documentsChanged.set(false);
       this.documents.set([]);
       this.documentsError.set("");
       this.files = [];
@@ -260,7 +290,13 @@ export class PatientProfileComponent implements OnChanges, OnDestroy {
       this.clearEditor();
       this.restorePending();
     }
-    const generation = ++this.generation;
+    this.reloadPatient();
+    this.reloadCourseData();
+  }
+  private reloadPatient() {
+    const id = this.loadedId;
+    if (!id) return;
+    const generation = this.generation;
     this.patientError.set("");
     this.patientLoading.set(true);
     this.patientRequest?.unsubscribe();
@@ -277,30 +313,39 @@ export class PatientProfileComponent implements OnChanges, OnDestroy {
           }
         },
       });
-    this.reloadCourseData();
   }
-  reloadCourseData() {
+  reloadCourseData(background = false) {
     const id = Number(this.loadedId);
     if (!id) return;
     const generation = this.generation;
     this.profileRequest?.unsubscribe();
-    this.loading.set(true);
+    this.courseReading.set(true);
+    this.loading.set(!background);
     this.profileError.set("");
     this.profileRequest = this.api.profile(id).subscribe({
       next: (data) => {
         if (generation !== this.generation) return;
+        const linked = !this.data() && this.focusAppointmentId
+          ? data.courses.find(course => course.sessions.some(row => row.appointmentId === this.focusAppointmentId))
+          : null;
         this.data.set(data);
         this.loading.set(false);
+        this.courseReading.set(false);
         if (!data.courses.some((c) => c.id === this.selectedCourseId))
           this.selectedCourseId =
             data.courses.find((c) => c.status === "Active")?.id ??
             data.courses[0]?.id ??
             null;
+        if (linked) {
+          this.selectedCourseId = linked.id;
+          this.page = Math.floor(linked.sessions.findIndex(row => row.appointmentId === this.focusAppointmentId) / this.pageSize);
+        }
         this.page = Math.min(this.page, this.pageCount - 1);
       },
       error: (e) => {
         if (generation === this.generation) {
           this.loading.set(false);
+          this.courseReading.set(false);
           this.profileError.set(apiError(e));
         }
       },
@@ -318,6 +363,7 @@ export class PatientProfileComponent implements OnChanges, OnDestroy {
   setTab(tab: Tab) {
     if (this.activeTab === tab) return;
     this.activeTab = tab;
+    this.documentsOpen.set(tab === 'documents');
     if (
       tab === "documents" &&
       !this.documents().length &&
@@ -358,6 +404,7 @@ export class PatientProfileComponent implements OnChanges, OnDestroy {
     this.guardDiscard(() => {
       this.clearEditor();
       this.editing = { ...row };
+      this.editorOpen.set(true);
       this.draftDate = this.cairoDay(row.startTime);
       this.originalDate = this.draftDate;
       this.loadSlots();
@@ -567,9 +614,11 @@ export class PatientProfileComponent implements OnChanges, OnDestroy {
     });
   }
   private clearEditor() {
+    this.profileChanged.set(false);
     this.slotsRequest?.unsubscribe();
     this.slotGeneration++;
     this.editing = null;
+    this.editorOpen.set(false);
     this.draftDate = "";
     this.selectedSlot = null;
     this.reason = "";

@@ -1,12 +1,13 @@
 import { filterScope, lastResultPage } from '../../../shared/table-ui/filter-scope';
 import { FilterPanelComponent } from '../../../shared/table-ui/filter-panel';
+import { watchClinic } from '../../../core/services/live-refresh';
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
 import { TableEmptyComponent, TablePagerComponent, TablePresentationDirective } from '../../../shared/table-ui/table-ui';
 import { PrintService } from '../../../shared/printing/print.service';
 import { PrintButtonComponent } from '../../../shared/printing/print-button.component';
 import { firstValueFrom as printValue } from 'rxjs';
-import { Component, OnDestroy, OnInit, Output, EventEmitter, Input, inject, signal, ElementRef } from '@angular/core';
+import { Component, OnDestroy, OnInit, Output, EventEmitter, Input, computed, inject, signal, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -41,6 +42,10 @@ export class GroupedBillingComponent implements OnInit, OnDestroy {
   private resultScope = ''; private routeScope = ''; private previousDataScope=''; private routePage=1; private correctedPage='';
   private defaults(): BillingFilters { return {dateBasis:'Invoice',companyIds:[],search:'',funding:'',patientStatus:'',type:'',pricingMode:'',status:'',appointmentStatus:'',sessionStatus:'',planId:'',clinicianId:'',method:'',claimStatus:''}; }
   draft: BillingFilters = this.defaults(); applied: BillingFilters = { ...this.draft }; page = 1; advanced = false; filtersOpen = false; exporting = false; exportKind = 'patients';
+  private readonly backgroundLoading = signal(false);
+  private readonly liveQueries = watchClinic(['billing', 'insuranceFinance', 'appointments', 'sessions', 'patients', 'companies', 'booking'],
+    () => this.refresh(), { busy: computed(() => this.loading() || this.backgroundLoading()), reads: [/^billing\/patients$/i] });
+  private readonly liveOptions = watchClinic(['companies', 'staff', 'booking'], () => this.loadOptions());
   get finance() { return ['Ceo', 'Admin', 'Owner', 'SuperAdmin'].some(role=>this.auth?.hasRole(role)); }
   get mobile() { return typeof window !== 'undefined' && window.innerWidth<=600; }
   toggleAdvanced() { this.advanced=!this.advanced; }
@@ -71,15 +76,17 @@ export class GroupedBillingComponent implements OnInit, OnDestroy {
   clear() { this.draft=this.defaults();this.apply(); }
   navigate() { if(this.router && this.route) void this.router.navigate([], {relativeTo:this.route,queryParams:{...this.applied,page:this.page},replaceUrl:true});else this.refresh(true,this.resultScope===filterScope(this.applied)); }
   refresh(reset=false,keepData=false) {
+    const background=!reset && !!this.result();
     this.request?.unsubscribe();for(const request of this.requests.values()) request.unsubscribe();this.requests.clear();
     if(reset){this.expanded.clear();this.expansions.set({});if(!keepData)this.result.set(null);}
-    this.loading.set(true);this.error.set('');
+    this.loading.set(!background);this.backgroundLoading.set(background);this.error.set('');
+    const done=()=>{this.loading.set(false);this.backgroundLoading.set(false);};
     this.request=this.api.patients(this.applied,this.page).subscribe({next:data=>{
       const last=lastResultPage(data.matchingPatients,data.pageSize);
-      if(this.page>last){const key=this.routeScope+':'+this.page+':'+data.matchingPatients;if(this.correctedPage!==key){this.correctedPage=key;this.loading.set(false);this.page=last;this.navigate();return;}}
-      this.resultScope=filterScope(this.applied);this.result.set(data);this.loading.set(false);
+      if(this.page>last){const key=this.routeScope+':'+this.page+':'+data.matchingPatients;if(this.correctedPage!==key){this.correctedPage=key;done();this.page=last;this.navigate();return;}}
+      this.resultScope=filterScope(this.applied);this.result.set(data);done();
       if(!reset){for(const patient of [...this.expanded]){if(data.items.some(row=>row.patientId===patient))this.loadInvoices(patient,this.expansions()[patient]?.data?.page??1);else this.expanded.delete(patient);}}
-    },error:e=>{this.error.set(apiError(e));this.loading.set(false);}});
+    },error:e=>{this.error.set(apiError(e));done();}});
   }
   turn(page: number) { if(this.loading())return; if(page===this.page){if(this.error())this.refresh();return;} this.page=page;this.navigate(); }
   toggle(patientId: number) { if(this.expanded.has(patientId))this.expanded.delete(patientId);else {this.expanded.add(patientId);if(!this.expansions()[patientId])this.loadInvoices(patientId);} }

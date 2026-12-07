@@ -1,3 +1,4 @@
+import { watchClinic } from '../../../core/services/live-refresh';
 import { TableEmptyComponent } from '../../../shared/table-ui/table-ui';
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
@@ -132,6 +133,7 @@ export class SessionWorkspace implements OnInit {
     "REASSESSMENT",
   ];
   tab = signal("CURRENT_SESSION");
+  readonly linkedReview = signal(0);
   id = 0;
   draft: NotesFields = {
     progressNotes: "",
@@ -147,17 +149,15 @@ export class SessionWorkspace implements OnInit {
   private inFlight: Promise<void> | null = null;
   private retryPayload: NotesMutation | null = null;
   private generation = 0;
+  private readonly capacityLoading = signal(false);
+  private readonly contextRefresh = watchClinic(
+    ['appointments', 'sessions', 'clinical', 'patients', 'documents', 'booking', 'paymentGate', 'reassessments'],
+    () => this.refreshContext(), { busy: computed(() => this.loading() || this.contextLoading() || this.busy() || this.finalizing()),
+      enabled: computed(() => !!this.data()), patient: () => this.data()?.visit.patientId,
+      reads: () => [new RegExp(`^doctor/appointments/${this.id}$`, 'i')] });
+  private readonly capacityRefresh = watchClinic(['capacity', 'rooms', 'staff'], () => this.loadCapacity(),
+    { busy: this.capacityLoading, enabled: computed(() => this.data()?.visit.state === 'Arrived') });
   ngOnInit() {
-    const reviewTimer = setInterval(() => {
-      if (
-        document.visibilityState === "visible" &&
-        (this.tab() === "REASSESSMENT" || this.reviewOpen()) &&
-        !this.requestBusy() &&
-        this.data()
-      )
-        void this.refreshReviews();
-    }, 30000);
-    this.destroy.onDestroy(() => clearInterval(reviewTimer));
     this.changes
       .pipe(debounceTime(650), takeUntilDestroyed(this.destroy))
       .subscribe(() => {
@@ -186,13 +186,14 @@ export class SessionWorkspace implements OnInit {
       });
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe((params) =>
+      .subscribe((params) => {
+        this.linkedReview.set(Number(params.get("reviewId")) || 0);
         this.tab.set(
           params.get("section") === "REASSESSMENT"
             ? "REASSESSMENT"
             : "CURRENT_SESSION",
-        ),
-      );
+        );
+      });
   }
   private fields(data: DoctorPatientWorkspace): NotesFields {
     const n = data.notes;
@@ -297,11 +298,13 @@ export class SessionWorkspace implements OnInit {
     }, 150);
   }
   async loadCapacity() {
+    if (this.capacityLoading()) return;
+    this.capacityLoading.set(true);
     this.capacity.set(null);
     this.capacityError.set("");
     const generation = this.generation;
     try {
-      const schedule = await firstValueFrom(this.api.schedule(clinicDate()));
+      const schedule = await firstValueFrom(this.api.schedule(clinicDate()).pipe(takeUntilDestroyed(this.destroy)));
       if (generation === this.generation)
         this.capacity.set(
           schedule.activeTreatments.filter(
@@ -311,6 +314,8 @@ export class SessionWorkspace implements OnInit {
     } catch (e) {
       if (generation === this.generation)
         this.capacityError.set(clinicalError(e, this.translate));
+    } finally {
+      this.capacityLoading.set(false);
     }
   }
   startBlocked() {
@@ -328,8 +333,10 @@ export class SessionWorkspace implements OnInit {
     this.requestError.set("");
     const generation = this.generation;
     try {
-      const current = await firstValueFrom(this.api.get(this.id));
+      const current = await firstValueFrom(this.api.get(this.id).pipe(takeUntilDestroyed(this.destroy)));
       if (generation !== this.generation) return;
+      const previous = this.data();
+      if (!previous || previous.notes.version > current.notes.version || this.busy() || this.finalizing()) return;
       this.data.update((data) =>
         data
           ? {
@@ -344,12 +351,13 @@ export class SessionWorkspace implements OnInit {
       );
       if (
         current.notes.version !== this.data()?.notes.version &&
-        (this.dirty || this.inFlight)
+        (this.dirty || this.inFlight || this.retryPayload || this.conflict())
       ) {
         this.latest.set(current);
         this.conflict.set(true);
-      } else if (!this.dirty && !this.inFlight) this.accept(current);
-      if (current.visit.state === "Arrived") void this.loadCapacity();
+      } else if (current.notes.version !== previous.notes.version &&
+        !this.dirty && !this.inFlight && !this.retryPayload && !this.conflict()) this.accept(current);
+      if (current.visit.state === "Arrived" && this.capacity() === null) void this.loadCapacity();
     } catch (e) {
       if (generation === this.generation)
         this.requestError.set(clinicalError(e, this.translate));

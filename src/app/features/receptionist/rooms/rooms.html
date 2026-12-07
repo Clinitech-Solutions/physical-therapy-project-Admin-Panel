@@ -179,6 +179,7 @@
   [style]="{ width: '450px', maxWidth: '95vw' }"
   [header]="editingId === null ? ('RECEPTIONIST.ADD_ROOM' | translate) : (('COMMON.EDIT' | translate) + ' ' + ('COMMON.ROOM' | translate))"
 >
+  @if (roomChanged()) { <p class="alert alert-info py-2" role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
   @if (formError()) {
   <p role="alert" class="alert alert-warning">
     {{ locale.label(formError()) }}

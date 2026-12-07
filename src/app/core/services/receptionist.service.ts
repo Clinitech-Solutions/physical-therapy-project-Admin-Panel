@@ -7,6 +7,7 @@ import { ReceptionContracts } from "./reception-contracts";
 import { pagedRecords } from "./reception-pagination";
 import { decodeAppointment } from "./appointment.service";
 import { AppointmentWorkflowService } from "./appointment-workflow.service";
+import { onClinicSessionChange } from './auth';
 
 export interface DashboardStats {
   todaysSessions: number;
@@ -69,9 +70,17 @@ export class ReceptionistService {
   readonly error = computed(() => this.statsError() || this.sessionsError());
   private generation = 0;
   private statsGeneration = 0;
-  private lastFilters: TodaySessionsFilters = {};
-  refreshTodaySessions() {
-    this.getTodaySessions(this.lastFilters);
+  constructor() {
+    onClinicSessionChange(() => {
+      this.generation++;
+      this.statsGeneration++;
+      this.todaySessions.set([]);
+      this.stats.set(null);
+      this.sessionsLoading.set(false);
+      this.statsLoading.set(false);
+      this.sessionsError.set(null);
+      this.statsError.set(null);
+    });
   }
   normalizeStats(value: unknown): DashboardStats {
     const r = record(value);
@@ -139,7 +148,6 @@ export class ReceptionistService {
       this.sessionsError.set("HTTP client unavailable.");
       return;
     }
-    this.lastFilters = { ...filters };
     const generation = ++this.generation;
     this.sessionsLoading.set(true);
     this.sessionsError.set(null);

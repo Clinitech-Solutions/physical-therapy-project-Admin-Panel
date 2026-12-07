@@ -1,5 +1,8 @@
 import { filterScope, lastResultPage } from '../../../../shared/table-ui/filter-scope';
 import { FilterPanelComponent } from '../../../../shared/table-ui/filter-panel';
+import { watchClinic } from '../../../../core/services/live-refresh';
+import { TranslateModule } from '@ngx-translate/core';
+import { merge, Subject } from 'rxjs';
 import { TableLoadingComponent } from '../../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../../shared/action-ui/action-button';
 import { TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective } from '../../../../shared/table-ui/table-ui';
@@ -27,7 +30,7 @@ import { CeoLocale } from "../../workspace/ceo-locale";
 @Component({
   selector: "app-staff-list",
   standalone: true,
-  imports: [FilterPanelComponent, TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective,
+  imports: [TranslateModule, FilterPanelComponent, TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective,
     FormsModule,
     RouterLink,
     AddUserComponent,
@@ -68,20 +71,23 @@ export class StaffListComponent {
   statusTarget: StaffRow | null = null;
   dialogError = "";
   private focusBefore: HTMLElement | null = null;
+  private readonly reload = new Subject<void>();
+  readonly staffChanged = watchClinic(['staff'], () => this.refresh(),
+    { busy: this.loading, notice: () => !!this.selected || !!this.statusTarget || this.showAddForm, reads: [/^ceo\/staff$/i] });
   constructor() {
-    this.route.queryParamMap
-      .pipe(
-        tap((p) => {
+    merge(this.route.queryParamMap.pipe(tap(p => {
           this.applied = {};
           for (const k of ["search", "role", "active", "page"])
             if (p.get(k) != null) this.applied[k] = p.get(k);
           const scope = filterScope(this.applied);
           if(scope!==this.routeScope) this.draft = { search:'',role:'',active:'', ...this.applied };
           this.routeScope=scope;
-          this.loading.set(true);
-          this.error.set("");
           if(scope!==this.previousDataScope)this.data.set(null);
           this.previousDataScope=scope;
+        })), this.reload).pipe(
+        tap(() => {
+          this.loading.set(true);
+          this.error.set("");
         }),
         switchMap(() =>
           this.api.staff(this.applied).pipe(
@@ -141,7 +147,7 @@ export class StaffListComponent {
     this.navigate({ page: 1 });
   }
   refresh() {
-    this.navigate({ refresh: Date.now() });
+    this.reload.next();
   }
   page(step: number) {
     if(this.loading() || !step) return;
@@ -153,6 +159,7 @@ export class StaffListComponent {
     this.refresh();
   }
   show() {
+    this.staffChanged.set(false);
     this.focusBefore = document.activeElement as HTMLElement;
     this.dialogError = "";
     setTimeout(() =>

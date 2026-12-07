@@ -9,6 +9,7 @@ import { ReassessmentQueue } from "./reassessment-queue";
 import { environment } from "../../../../environments/environment";
 import { ReassessmentRequest } from "../../../core/models/doctor-workspace.model";
 import { DoctorWorkspaceService } from "../../../core/services/doctor-workspace.service";
+import { LiveRefresh } from '../../../core/services/live-refresh';
 
 describe("Reassessment queue", () => {
   let queue: ReassessmentQueue, http: HttpTestingController;
@@ -27,8 +28,8 @@ describe("Reassessment queue", () => {
   });
   it("refreshes the pending count when a review is completed in another workspace", async () => {
     vi.useFakeTimers();
+    vi.spyOn(document, "hidden", "get").mockReturnValue(false);
     queue.ngOnInit();
-    await vi.advanceTimersByTimeAsync(1000); // Response latency must not skip the first polling tick.
     http
       .expectOne(environment.apiUrl + "/ReassessmentRequests")
       .flush([
@@ -37,9 +38,11 @@ describe("Reassessment queue", () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(queue.pending()).toBe(1);
-    await vi.advanceTimersByTimeAsync(58999);
     http.expectNone(environment.apiUrl + "/ReassessmentRequests");
-    await vi.advanceTimersByTimeAsync(1);
+    TestBed.inject(LiveRefresh).invalidate([{ resource: "reassessments" }]);
+    await vi.advanceTimersByTimeAsync(180);
+    TestBed.tick();
+    await Promise.resolve();
     http
       .expectOne(environment.apiUrl + "/ReassessmentRequests")
       .flush([
@@ -104,33 +107,37 @@ describe("Reassessment queue", () => {
     expect(checkbox.checked).toBe(true);
     fixture.destroy();
   });
-  it("pauses hidden-tab polling, refreshes on stale return and retains rows on failure", async () => {
+  it("coalesces hidden-tab invalidation and retains rows on a failed reconciliation", async () => {
     vi.useFakeTimers();
-    let visibility = "visible";
-    vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility as DocumentVisibilityState);
+    let hidden = false;
+    vi.spyOn(document, "hidden", "get").mockImplementation(() => hidden);
     queue.ngOnInit();
     http.expectOne(environment.apiUrl + "/ReassessmentRequests").flush([{ id: 1, state: "Requested" }]);
     await Promise.resolve(); await Promise.resolve();
-    visibility = "hidden";
+    hidden = true;
+    const refresh = TestBed.inject(LiveRefresh);
+    refresh.invalidate([{ resource: "reassessments" }]);
     await vi.advanceTimersByTimeAsync(60000);
     http.expectNone(environment.apiUrl + "/ReassessmentRequests");
-    visibility = "visible";
-    document.dispatchEvent(new Event("visibilitychange"));
+    hidden = false;
+    refresh.flushSoon();
+    await vi.advanceTimersByTimeAsync(180);
+    TestBed.tick();
+    await Promise.resolve();
     http.expectOne(environment.apiUrl + "/ReassessmentRequests").flush({}, { status: 503, statusText: "Unavailable" });
     await Promise.resolve(); await Promise.resolve();
     expect(queue.rows()[0].id).toBe(1);
     expect(queue.error()).not.toBe("");
   });
-  it("preserves the Senior review queue's existing 30-second cadence", async () => {
+  it("does not periodically fetch the Senior queue while idle for two minutes", async () => {
     vi.useFakeTimers();
     const fixture = TestBed.createComponent(ReassessmentQueue);
     fixture.componentRef.setInput("review", true);
     fixture.detectChanges();
     http.expectOne(environment.apiUrl + "/ReassessmentRequests").flush([]);
     await Promise.resolve(); await Promise.resolve();
-    await vi.advanceTimersByTimeAsync(30000);
-    http.expectOne(environment.apiUrl + "/ReassessmentRequests").flush([]);
-    await Promise.resolve(); await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(125000);
+    http.expectNone(environment.apiUrl + "/ReassessmentRequests");
     fixture.destroy();
   });
   it.each(["create", "start", "complete", "cancel"] as const)("refreshes only reassessments after a successful local %s", async (action) => {

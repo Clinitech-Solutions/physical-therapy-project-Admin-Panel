@@ -3,7 +3,8 @@ import { ClinicianService } from '../../../core/services/clinician.service';
 import { AppointmentWorkflowService } from '../../../core/services/appointment-workflow.service';
 import '@angular/compiler';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { Injector, runInInjectionContext, signal } from '@angular/core';
+import { EnvironmentInjector, runInInjectionContext, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { Dashboard } from './dashboard';
 import { ClinicStateService } from '../../../core/services/state/clinic-state.service';
@@ -30,7 +31,7 @@ describe('Receptionist DashboardComponent & ReceptionistService Suite', () => {
       initLang: () => {}
     };
 
-    const injector = Injector.create({
+    TestBed.configureTestingModule({
       providers: [
         { provide: ClinicStateService, useValue: clinicState },
         { provide: RoomService, useValue: {rooms:signal([])} },
@@ -43,6 +44,7 @@ describe('Receptionist DashboardComponent & ReceptionistService Suite', () => {
       ]
     });
 
+    const injector = TestBed.inject(EnvironmentInjector);
     receptionistService = injector.get(ReceptionistService);
     billingService = injector.get(BillingService);
 

@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from "@angular/core";
+import { onClinicSessionChange } from './auth';
 import { HttpClient, HttpParams } from "@angular/common/http";
 import { environment } from "../../../environments/environment";
 import { User } from "./user.service";
@@ -104,6 +105,7 @@ export class CeoWorkspaceService {
   private readonly http = inject(HttpClient);
   private readonly url = environment.apiUrl + "/ceo";
   readonly identity = signal<ClinicIdentity | null>(null);
+  constructor() { onClinicSessionChange(() => this.identity.set(null)); }
   params(q: Filters) {
     let p = new HttpParams();
     for (const [k, v] of Object.entries(q))

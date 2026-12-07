@@ -1,3 +1,4 @@
+import { watchClinic } from '../../../core/services/live-refresh';
 import { TableLoadingComponent } from '../../table-ui/table-ui';
 import { TableEmptyComponent } from '../../table-ui/table-ui';
 import { ActionButtonDirective } from '../../action-ui/action-button';
@@ -90,6 +91,9 @@ export class AbsenceRecovery implements OnInit {
   private loadGeneration = 0;
   private optionsGeneration = 0;
   private returnFocus: HTMLElement | null = null;
+  readonly recoveryChanged = watchClinic(['absences', 'appointments', 'staff', 'rooms'],
+    () => this.refresh(), { busy: this.loading,
+      notice: () => !!this.absenceDialog?.nativeElement.open || !!this.resolveDialog?.nativeElement.open });
   ngOnInit() {
     void this.refresh();
     this.previewChanges
@@ -172,6 +176,7 @@ export class AbsenceRecovery implements OnInit {
     if (row) void this.openResolve(row);
   }
   openRecord(absence: AbsenceView | null = null) {
+    this.recoveryChanged.set(false);
     this.returnFocus = document.activeElement as HTMLElement;
     this.recordError.set("");
     this.success.set("");
@@ -267,6 +272,7 @@ export class AbsenceRecovery implements OnInit {
     }
   }
   async openResolve(row: RecoveryBooking) {
+    this.recoveryChanged.set(false);
     this.returnFocus = document.activeElement as HTMLElement;
     this.selectedCase.set(row);
     this.options.set(null);

@@ -11,7 +11,7 @@
   }
   @if (receptionistService.sessionsError()) {
     <div class="alert alert-warning" role="alert">{{ 'RECEPTIONIST.UI.SESSIONS_LOAD' | translate }}: {{ locale.label(receptionistService.sessionsError()) }}
-      <button appButton="secondary" actionSize="compact" type="button" class="btn btn-outline-secondary btn-sm" (click)="receptionistService.refreshTodaySessions()">{{ 'RECEPTIONIST.UI.RETRY' | translate }}</button>
+      <button appButton="secondary" actionSize="compact" type="button" class="btn btn-outline-secondary btn-sm" (click)="onSearchOrFilterChange()">{{ 'RECEPTIONIST.UI.RETRY' | translate }}</button>
     </div>
   }
   @if (roomService.error()) {
@@ -291,6 +291,7 @@
 
 <p-dialog [(visible)]="editVisible" [modal]="true" appendTo="body" [draggable]="false" [resizable]="false" [closable]="!appointmentService?.mutation?.busy()"
   styleClass="clean-modal receptionist-modal" [style]="{width:'550px',maxWidth:'95vw'}" [header]="'RECEPTIONIST.UI.EDIT_APPOINTMENT' | translate">
+  @if (scheduleChanged()) { <p class="alert alert-info py-2" role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
   @if (actionError()) { <p class="alert alert-warning" role="alert">{{ locale.label(actionError()) }}</p> }
   @if (appointmentService?.mutation?.uncertain()) { <p class="alert alert-warning">{{ 'RECEPTIONIST.UI.OPERATION_OUTCOME_UNKNOWN' | translate }}</p> }
   <fieldset class="border-0 w-100" [disabled]="!!appointmentService?.mutation?.busy() || !!appointmentService?.mutation?.uncertain()">

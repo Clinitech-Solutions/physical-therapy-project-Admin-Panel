@@ -1,4 +1,5 @@
 import { FilterPanelComponent } from '../../../shared/table-ui/filter-panel';
+import { watchClinic } from '../../../core/services/live-refresh';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
 import { ReceptionWarnings } from '../../../core/services/reception-warnings';
 import { AbsenceRecovery } from '../../../shared/components/absence-recovery/absence-recovery';
@@ -168,6 +169,16 @@ export class ScheduleComponent implements OnInit {
   }
 
   readonly patientLookupError = signal('');
+  private readonly statsRefresh = watchClinic(['appointments', 'sessions', 'billing', 'insuranceFinance', 'booking'],
+    () => this.receptionistService.getDashboardStats(),
+    { busy: this.receptionistService.statsLoading, reads: [/^receptionist\/dashboard-stats$/i] });
+  readonly scheduleChanged = watchClinic(['appointments', 'sessions', 'booking', 'patients', 'staff', 'rooms', 'absences'],
+    () => this.onSearchOrFilterChange(), {
+      busy: this.receptionistService.sessionsLoading, notice: () => this.editVisible, reads: [/^receptionist\/today-sessions$/i]
+    });
+  private readonly patientRefresh = watchClinic(['patients'], () => this.refreshPatientLookup(), { busy: this.patientService?.loading });
+  private readonly roomRefresh = watchClinic(['rooms'], () => this.roomService.load(), { busy: this.roomService.loading });
+  private readonly clinicianRefresh = watchClinic(['staff'], () => this.clinicianService.load(), { busy: this.clinicianService.loading });
   refreshPatientLookup() {
     this.patientLookupError.set('');
     this.patientService?.getPatients().subscribe({error:e=>this.patientLookupError.set(apiError(e))});

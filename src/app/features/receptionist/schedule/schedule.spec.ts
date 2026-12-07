@@ -9,6 +9,7 @@ import { ReceptionistService } from '../../../core/services/receptionist.service
 import { BillingService } from '../../../core/services/billing.service';
 import { MessageService } from 'primeng/api';
 import { Injector, runInInjectionContext } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
 describe('ScheduleComponent API Unit Tests', () => {
@@ -67,7 +68,7 @@ describe('ScheduleComponent API Unit Tests', () => {
       }
     ]);
 
-    const injector = Injector.create({
+    TestBed.configureTestingModule({
       providers: [
         { provide: ReceptionistService, useValue: receptionistService },
         { provide: BillingService, useValue: billingService },
@@ -78,7 +79,7 @@ describe('ScheduleComponent API Unit Tests', () => {
       ]
     });
 
-    component = runInInjectionContext(injector, () => new ScheduleComponent());
+    component = TestBed.runInInjectionContext(() => new ScheduleComponent());
   });
 
   it('should filter today sessions from ReceptionistService by status and calculate KPI counts', () => {

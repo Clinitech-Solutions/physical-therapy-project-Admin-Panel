@@ -15,6 +15,7 @@ import {
   unknownOutcome,
 } from "./reception-api";
 import { ReceptionContracts, backendEnumNumber } from "./reception-contracts";
+import { EmployeeOperationStorage } from './employee-operation-storage';
 
 export interface Invoice {
   id: number;
@@ -81,22 +82,33 @@ export class BillingService {
   readonly pendingPaymentInvoices = signal<number[]>([]);
   private expectedPaid = new Map<number, number>();
   private readGeneration = 0;
+  private readonly storage = new EmployeeOperationStorage('ptcenter.pending-invoice-payment-', () => {
+    this.readGeneration++;
+    this.invoices.set([]);
+    this.loading.set(false);
+    this.error.set(null);
+    this.pendingPaymentInvoices.set([]);
+    this.expectedPaid.clear();
+    this.paymentIntents = this.readPaymentIntents();
+    this.paymentKeys = this.readPaymentKeys();
+    this.mutation.uncertain.set(Object.keys(this.paymentKeys).length > 0);
+  });
   private paymentIntents: Record<string,{amount:number;method:number;paidBefore:number;expectedRemaining?:number}> = this.readPaymentIntents();
-  private readPaymentIntents() { try { return JSON.parse(sessionStorage.getItem('ptcenter.pending-invoice-payment-details') ?? '{}'); } catch { return {}; } }
+  private readPaymentIntents() { try { return JSON.parse(sessionStorage.getItem(this.storage.key('ptcenter.pending-invoice-payment-details')) ?? '{}'); } catch { return {}; } }
   paymentIntent(id:number) { return this.paymentIntents[id]; }
   private savePaymentIntent(id:number,value:{amount:number;method:number;paidBefore:number;expectedRemaining?:number}|null) {
     if(value)this.paymentIntents[id]=value;else delete this.paymentIntents[id];
-    try{sessionStorage.setItem('ptcenter.pending-invoice-payment-details',JSON.stringify(this.paymentIntents));}catch{}
+    try{sessionStorage.setItem(this.storage.key('ptcenter.pending-invoice-payment-details'),JSON.stringify(this.paymentIntents));}catch{}
   }
   private paymentKeys: Record<string, string> = this.readPaymentKeys();
   get unresolvedInvoicePaymentIds(): number[] { return Object.keys(this.paymentKeys).map(Number); }
   constructor() { if (Object.keys(this.paymentKeys).length) this.mutation.uncertain.set(true); }
   private readPaymentKeys(): Record<string, string> {
-    try { return typeof sessionStorage === 'undefined' ? {} : JSON.parse(sessionStorage.getItem('ptcenter.pending-invoice-payment-keys') ?? '{}'); } catch { return {}; }
+    try { return typeof sessionStorage === 'undefined' ? {} : JSON.parse(sessionStorage.getItem(this.storage.key('ptcenter.pending-invoice-payment-keys')) ?? '{}'); } catch { return {}; }
   }
   private savePaymentKey(invoiceId: number, key: string | null) {
     if (key) this.paymentKeys[invoiceId] = key; else { delete this.paymentKeys[invoiceId]; this.savePaymentIntent(invoiceId,null); }
-    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('ptcenter.pending-invoice-payment-keys', JSON.stringify(this.paymentKeys)); } catch { /* Keep the retry identity in memory. */ }
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(this.storage.key('ptcenter.pending-invoice-payment-keys'), JSON.stringify(this.paymentKeys)); } catch { /* Keep the retry identity in memory. */ }
   }
   readonly todayInvoices = computed(() =>
     this.invoices().filter(

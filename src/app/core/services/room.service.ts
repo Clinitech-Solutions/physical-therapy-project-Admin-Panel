@@ -1,6 +1,7 @@
+import { onClinicSessionChange } from './auth';
 import { Injectable, computed, inject, signal } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
-import { Observable, Subject, finalize, map, tap } from "rxjs";
+import { Observable, finalize, map, tap } from "rxjs";
 import { environment } from "../../../environments/environment";
 import { RoomRecord, RoomWriteRequest } from "../models/room-api.model";
 import {
@@ -44,8 +45,15 @@ export class RoomService {
   readonly error = signal<string | null>(null);
   readonly mutation = new MutationState();
   private generation = 0;
-  private readonly refreshSubject = new Subject<void>();
-  readonly refreshed = this.refreshSubject.asObservable();
+  constructor() {
+    onClinicSessionChange(() => {
+      this.generation++;
+      this.rooms.set([]);
+      this.loading.set(false);
+      this.error.set(null);
+      this.mutation.uncertain.set(false);
+    });
+  }
   /** Active records are candidates, never evidence of availability at a time. */
   readonly candidates = computed(() => this.rooms().filter((r) => r.isActive));
   list(): Observable<RoomRecord[]> {
@@ -63,7 +71,7 @@ export class RoomService {
       }),
       tap({
         next: (rooms) => {
-          if (generation === this.generation) { this.rooms.set(rooms); this.refreshSubject.next(); }
+          if (generation === this.generation) this.rooms.set(rooms);
         },
         error: (e) => {
           if (generation === this.generation) this.error.set(apiError(e));

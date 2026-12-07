@@ -39,6 +39,9 @@
   border-top: 1px solid var(--border-color);
   padding: 16px 0;
 }
+.previous-note.linked-review {
+  border-inline-start: 3px solid var(--primary, #0d9488);
+}
 .previous-note p {
   font-size: 13px;
 }

@@ -1,9 +1,9 @@
+import { watchClinic } from '../../../core/services/live-refresh';
 import { ActionButtonDirective } from '../../action-ui/action-button';
 import { TableEmptyComponent, TableLoadingComponent } from '../../table-ui/table-ui';
 import { Component, DestroyRef, inject, OnInit, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
-import { interval } from "rxjs";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
   DoctorWorkspaceService,
@@ -131,18 +131,15 @@ export class CoveredTreatments implements OnInit {
   readonly data = signal<DoctorSchedule | null>(null);
   readonly loading = signal(false);
   readonly error = signal(false);
+  private readonly scheduleRefresh = watchClinic(['appointments', 'sessions', 'staff', 'absences', 'patients'],
+    () => this.load(), { busy: this.loading });
   ngOnInit() {
     this.load();
-    interval(30000)
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe(() => {
-        if (!document.hidden && !this.loading()) this.load();
-      });
   }
   load() {
     this.loading.set(true);
     this.error.set(false);
-    this.api.schedule(clinicDate()).subscribe({
+    this.api.schedule(clinicDate()).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: (data) => {
         this.data.set({
           ...data,

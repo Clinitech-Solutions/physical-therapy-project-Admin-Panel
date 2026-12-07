@@ -1,0 +1,30 @@
+:host { display:flex; flex-direction:column; min-block-size:0; color:var(--text-primary); }
+.inbox-toolbar { padding-inline:1rem; }
+.preview .inbox-actions { justify-content:flex-end; }
+.inbox-tabs { display:flex; border-block-end:1px solid var(--border-color); }
+.inbox-tabs button { flex:1; min-block-size:44px; border:0; border-block-end:3px solid transparent; background:transparent; color:inherit; font-weight:600; }
+.inbox-tabs button[aria-pressed="true"] { color:var(--inbox-accent,#087d75); border-block-end-color:currentColor; }
+.count { margin-inline-start:.35rem; padding:.12rem .45rem; border-radius:2rem; background:var(--inbox-tint); }
+.inbox-actions { display:flex; justify-content:space-between; align-items:end; gap:.5rem; padding-block:.55rem; }
+.inbox-actions label { display:grid; gap:.25rem; min-inline-size:9rem; font-size:.8rem; }
+.inbox-body { min-block-size:0; overflow:auto; overscroll-behavior:contain; padding:.25rem 1rem .75rem; }
+.inbox-list { list-style:none; margin:0; padding:0; }
+.inbox-item { display:flex; align-items:flex-start; gap:.6rem; padding:.7rem .45rem; border-block-end:1px solid var(--border-color); }
+.inbox-item.unread { background:var(--inbox-tint); border-radius:.55rem; }
+.inbox-item + .inbox-item { margin-block-start:.2rem; }
+.item-icon { display:grid; place-items:center; flex:0 0 2.15rem; block-size:2.15rem; border-radius:50%; background:var(--inbox-tint); color:var(--inbox-accent); }
+.item-icon.attention { color:var(--color-warning,#a65a00); }
+.item-content { flex:1; min-inline-size:0; }
+.item-top { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; column-gap:.65rem; }
+.item-content p { margin:.15rem 0 0; color:var(--text-secondary); font-size:.875rem; overflow-wrap:anywhere; }
+.item-content a { display:inline-flex; align-items:center; min-block-size:38px; color:var(--inbox-accent); font-weight:650; }
+.item-top time,.inbox-results { font-size:.75rem; color:var(--text-secondary); }
+.mark-one { flex-shrink:0; min-inline-size:2rem; }
+.mark-one span { inline-size:.55rem; block-size:.55rem; border-radius:50%; background:var(--inbox-accent); }
+.inbox-pager { display:flex; justify-content:end; gap:.5rem; margin-block-start:.75rem; }
+.inbox-error { color:var(--color-warning,#a65a00); margin:.5rem 0; }
+@media (max-width:620px), (max-height:500px) {
+  .preview .inbox-actions button { inline-size:100%; }
+  .item-content a,.mark-one,.inbox-actions button { min-block-size:44px; }
+  .mark-one { min-inline-size:44px; }
+}

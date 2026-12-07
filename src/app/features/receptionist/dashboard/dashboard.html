@@ -21,7 +21,7 @@
   }
   @if (receptionistService.sessionsError()) {
     <div class="alert alert-warning" role="alert">{{ 'RECEPTIONIST.UI.SESSIONS_LOAD' | translate }}: {{ locale.label(receptionistService.sessionsError()) }}
-      <button appButton="secondary" actionSize="compact" type="button" class="btn btn-outline-secondary btn-sm" (click)="receptionistService.refreshTodaySessions()">{{ 'RECEPTIONIST.UI.RETRY' | translate }}</button>
+      <button appButton="secondary" actionSize="compact" type="button" class="btn btn-outline-secondary btn-sm" (click)="applySessionFilters()">{{ 'RECEPTIONIST.UI.RETRY' | translate }}</button>
     </div>
   }
   @if (roomService.error()) {
