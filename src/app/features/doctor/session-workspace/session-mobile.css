@@ -6,7 +6,7 @@
     padding: 12px;
     gap: 10px;
   }
-  .patient-heading h1 {
+  .patient-heading h2 {
     font-size: 20px;
   }
   .patient-heading .patient-cell {
@@ -161,7 +161,7 @@
   .patient-heading .patient-cell {
     width: 100%;
   }
-  .patient-heading h1 {
+  .patient-heading h2 {
     overflow-wrap: anywhere;
     line-height: 1.3;
   }

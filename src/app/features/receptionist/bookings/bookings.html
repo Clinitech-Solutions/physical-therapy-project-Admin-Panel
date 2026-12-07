@@ -1,9 +1,8 @@
-<div class="page-content receptionist-page bookings-page booking-editor">
+<div class="receptionist-page bookings-page booking-editor">
   @let context = bookingContext();
   @let quote = summaryQuote;
   @let finance = summaryFinancial;
-  <header class="booking-title">
-    <div><h2>{{ 'RECEPTIONIST.BOOKINGS_TITLE' | translate }}</h2><p>{{ 'RECEPTIONIST.UI.BOOKING_VISITS_SUBTITLE' | translate }}</p></div>
+  <header class="page-actions booking-actions">
     <a routerLink="/receptionist/schedule" class="btn btn-outline-primary"><i class="bi bi-calendar-event" aria-hidden="true"></i>{{ 'SIDEBAR.TODAYS_SCHEDULE' | translate }}</a>
   </header>
   @if (bookingError()) { <p class="alert alert-warning booking-alert" role="alert">{{ locale.label(bookingError()) }}
@@ -21,7 +20,7 @@
   </div> }
   <div class="booking-columns">
     @if (bookingChanged() || availabilityChanged()) { <p class="alert alert-info py-2" role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
-    <main class="booking-sections" [attr.aria-busy]="bookingBusy() || contextLoading()">
+    <section class="booking-sections" [attr.aria-busy]="bookingBusy() || contextLoading()">
       <section class="booking-card" aria-labelledby="patient-section-title" data-booking-section="patient">
         <div class="booking-section-heading"><h3 id="patient-section-title"><span class="section-number">1</span>{{ 'RECEPTIONIST.UI.BOOKING_PATIENT_PLAN' | translate }}</h3>
           <button appButton="secondary" type="button" class="register-patient" (click)="openQuickAddModal()" [disabled]="bookingBusy() || hasUnresolvedBooking"><i class="bi bi-plus" aria-hidden="true"></i>{{ 'RECEPTIONIST.UI.FINANCE_REGISTER_PATIENT' | translate }}</button>
@@ -106,7 +105,7 @@
           }
         </fieldset>
       </section>
-    </main>
+    </section>
 
     <aside class="booking-financial" aria-labelledby="booking-summary-title" data-booking-summary>
       <h3 id="booking-summary-title"><span class="summary-document"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span>{{ 'RECEPTIONIST.UI.BOOKING_SUMMARY' | translate }}</h3>

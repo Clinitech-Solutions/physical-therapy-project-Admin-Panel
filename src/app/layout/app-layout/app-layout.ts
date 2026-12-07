@@ -1,3 +1,4 @@
+import { PageContext } from '../../core/services/page-context';
 import { ActionButtonDirective } from '../../shared/action-ui/action-button';
 import { Component, inject } from '@angular/core';
 import { CeoNotifications } from '../../core/services/ceo-notifications';
@@ -16,6 +17,7 @@ import { ClinicConnection } from '../../core/services/clinic-connection';
   styleUrl: './app-layout.css',
 })
 export class AppLayoutComponent {
+  readonly page = inject(PageContext);
   readonly notices = inject(CeoNotifications);
   readonly language = inject(LanguageService);
   readonly connection = inject(ClinicConnection);

@@ -6,29 +6,6 @@
   padding-bottom: 2rem;
 }
 
-.schedule-hero-header {
-  margin-bottom: 1.5rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: 1.15rem 1.5rem;
-  box-shadow: var(--shadow-card);
-}
-
-.header-icon-box {
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  background: var(--mq-gradient);
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.35rem;
-  flex-shrink: 0;
-  box-shadow: 0 4px 14px rgba(0, 201, 167, 0.25);
-}
-
 .date-chip {
   flex-shrink: 0;
   white-space: nowrap;
@@ -144,3 +121,5 @@
 
 .schedule-filter-tools { flex-wrap:wrap; }
 .schedule-filter-tools > app-filter-panel { flex:1 1 100%; width:100%; }
+
+.schedule-actions > .date-chip { margin-inline-end: auto; }

@@ -1,7 +1,6 @@
 <section class="inbox-workspace">
   <header>
     <a routerLink="/notifications" [queryParams]="back()">{{ 'INBOX.BACK' | translate }}</a>
-    <h1>{{ 'INBOX.DETAILS' | translate }}</h1>
   </header>
   <div class="inbox-surface destination">
     @if (loading()) { <app-table-loading /> }

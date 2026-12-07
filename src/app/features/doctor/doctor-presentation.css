@@ -18,11 +18,6 @@
   gap: 16px;
   margin-bottom: var(--ui-section-gap);
 }
-.clinical-heading h1 {
-  font-size: 25px;
-  font-weight: 700;
-  margin: 0 0 4px;
-}
 .clinical-page p {
   color: var(--text-secondary);
   margin: 4px 0;
@@ -197,9 +192,6 @@
   .clinical-heading {
     align-items: start;
     flex-direction: column;
-  }
-  .clinical-heading h1 {
-    font-size: 22px;
   }
   .clinical-card {
     padding: 14px;

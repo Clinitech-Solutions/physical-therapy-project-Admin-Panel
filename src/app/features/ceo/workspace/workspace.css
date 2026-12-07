@@ -8,19 +8,6 @@
   margin: auto;
   min-width: 0;
 }
-.heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: var(--ui-section-gap);
-  flex-wrap: wrap;
-}
-h1 {
-  font-size: 24px;
-  margin: 0;
-  font-weight: 700;
-}
 h2 {
   font-size: 18px;
   margin: 0 0 14px;
@@ -323,7 +310,7 @@ td:first-child {
   .split {
     grid-template-columns: 1fr;
   }
-  .heading {
+  .page-actions {
     align-items: flex-start;
   }
   .summary {
@@ -376,14 +363,11 @@ td:first-child {
   }
 }
 @media (max-width: 600px) {
-  h1 {
-    font-size: 22px;
-  }
   .surface,
   .filters {
     padding: 14px;
   }
-  .heading .toolbar {
+  .page-actions .toolbar {
     width: 100%;
   }
   .toolbar label {

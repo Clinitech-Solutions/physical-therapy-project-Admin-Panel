@@ -7,7 +7,6 @@
     'SENIOR_REVIEW.BACK_TO_TASKS' | translate }}</a
   >
   @if(!id){
-  <h1>{{ 'DOCTOR.REASSESSMENT_QUEUE' | translate }}</h1>
   <app-reassessment-queue [review]="true" origin="queue" />
   } @if(loading()){
   <app-table-loading />
@@ -27,7 +26,7 @@
   <header class="review-header">
     <app-patient-avatar [name]="r.patientName" />
     <div class="review-identity">
-      <h1>{{ r.patientName }}</h1>
+      <h2 dir="auto">{{ r.patientName }}</h2>
       <p>
         {{ r.requestedBy }} <span aria-hidden="true">&middot;</span>
         <time [attr.datetime]="r.requestedAt"

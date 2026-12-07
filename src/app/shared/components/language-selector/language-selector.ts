@@ -78,6 +78,10 @@ import { TranslateModule } from '@ngx-translate/core';
       font-weight: var(--font-semibold);
       background: var(--mq-teal-dim);
     }
+    @media (max-width: 400px) {
+      .lang-btn { padding-inline: 8px; gap: 0; }
+      .lang-btn > span, .lang-btn > i:last-child { display: none; }
+    }
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(-4px); }
       to { opacity: 1; transform: translateY(0); }

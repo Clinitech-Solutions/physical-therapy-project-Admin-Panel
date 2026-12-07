@@ -2,7 +2,6 @@
 :host-context(.light) { --inbox-accent:#087d75; }
 .inbox-workspace { max-inline-size:840px; margin:auto; padding:clamp(.8rem,3vw,1.75rem); color:var(--text-primary); }
 .inbox-workspace header { margin-block-end:1rem; }
-h1 { margin:.3rem 0; font-size:clamp(1.45rem,3vw,1.9rem); }
 h2 { font-size:1.2rem; }
 p { margin-block:.4rem; color:var(--text-secondary); }
 .inbox-surface { background:var(--bg-card); border:1px solid var(--border-color); border-radius:12px; }

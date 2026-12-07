@@ -14,8 +14,8 @@ import { InboxFeed, cairoTime, inboxAmount } from './inbox-feed';
   imports: [InboxFeed, TranslateModule],
   styleUrl: './inbox-center.css',
   template: `
-    <section class="inbox-workspace" aria-labelledby="inbox-title">
-      <header><h1 id="inbox-title">{{ 'INBOX.TITLE' | translate }}</h1>
+    <section class="inbox-workspace" aria-labelledby="app-page-title">
+      <header>
         @if (!inbox.badgeFailed()) { <p>{{ 'INBOX.COUNT' | translate:{count: inbox.badge().unread} }}</p> }
       </header>
       <div class="inbox-surface"><app-inbox-feed /></div>

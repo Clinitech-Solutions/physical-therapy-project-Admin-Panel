@@ -1,3 +1,5 @@
+import { RouterLink } from '@angular/router';
+import { PageContext } from '../../core/services/page-context';
 import { watchClinic } from '../../core/services/live-refresh';
 import { ActionButtonDirective } from '../../shared/action-ui/action-button';
 import { Component, computed, inject, Input, Output, EventEmitter } from '@angular/core';
@@ -14,12 +16,13 @@ import { InboxBell } from '../../features/notifications/inbox-bell';
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [ActionButtonDirective, CommonModule, ThemeToggle, LanguageSelector, TranslateModule, InboxBell],
+  imports: [RouterLink, ActionButtonDirective, CommonModule, ThemeToggle, LanguageSelector, TranslateModule, InboxBell],
   templateUrl: './topbar.html',
   styleUrl: './topbar.css',
 })
 export class Topbar {
   readonly clinic = inject(CeoWorkspaceService);
+  readonly page = inject(PageContext);
   private readonly identityRefresh = watchClinic(['settings'], () => this.clinic.loadIdentity());
   constructor(){ this.clinic.loadIdentity(); }
   @Input() menuOpen = false;

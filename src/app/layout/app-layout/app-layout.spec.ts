@@ -25,4 +25,12 @@ describe("AppLayoutComponent", () => {
   it("should create", () => {
     expect(component).toBeTruthy();
   });
+
+  it('moves skip-link focus to main content without changing the hash-router location', () => {
+    const hash = window.location.hash;
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('.skip-to-content');
+    link.click();
+    expect(document.activeElement).toBe(fixture.nativeElement.querySelector('main'));
+    expect(window.location.hash).toBe(hash);
+  });
 });

@@ -39,7 +39,7 @@ describe('Company and month insurance finance',()=>{
     history.flush({items:[],matchingReceipts:45,page:2,pageSize:20,actualReceiptTotal:100,allocatedToScope:100,legacyReceipts:[],legacyReceiptTotal:0});
     expect(c.draft.search).toBe('Unsubmitted name');expect(c.expanded.has(1)).toBe(true);expect(c.account()?.totals.remaining).toBe(140);fixture.destroy();http.verify();
   });
-  it('localizes the distinct finance screen into Arabic RTL',()=>{const{fixture,c,http}=setup();TestBed.inject(TranslateService).use('ar');fixture.changeDetectorRef.markForCheck();fixture.detectChanges();expect(fixture.nativeElement.querySelector('main').dir).toBe('rtl');expect(c.t('Record cheque')).toBe('تسجيل شيك');expect(c.t('Remaining insurer balance')).toBe('رصيد التأمين المتبقي');fixture.destroy();http.verify();});
+  it('localizes the distinct finance screen into Arabic RTL',()=>{const{fixture,c,http}=setup();TestBed.inject(TranslateService).use('ar');fixture.changeDetectorRef.markForCheck();fixture.detectChanges();expect(fixture.nativeElement.querySelector('.insurance-finance').dir).toBe('rtl');expect(c.t('Record cheque')).toBe('تسجيل شيك');expect(c.t('Remaining insurer balance')).toBe('رصيد التأمين المتبقي');fixture.destroy();http.verify();});
   it('keeps the resolved service month, draft and child pages during a live refresh',async()=>{
     const {fixture,c,http}=setup();vi.spyOn(document,'hidden','get').mockReturnValue(false);
     delete c.applied.serviceMonth;c.draft.search='Unsubmitted search';c.historyPage=2;

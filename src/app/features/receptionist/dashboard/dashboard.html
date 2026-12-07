@@ -1,11 +1,4 @@
-<div class="page-content receptionist-page">
-  <div class="page-header">
-    <div>
-      <h2 class="font-clash">{{ 'RECEPTIONIST.DASHBOARD_TITLE' | translate }}</h2>
-      <p>{{ 'RECEPTIONIST.DASHBOARD_SUB' | translate }}</p>
-    </div>
-  </div>
-
+<div class="receptionist-page">
   @if (loading()) { <app-table-loading /> }
   @if (actionError()) {
     <div class="alert alert-warning" role="alert">{{ locale.label(actionError()) }}

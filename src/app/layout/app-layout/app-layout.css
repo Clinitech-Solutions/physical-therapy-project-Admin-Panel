@@ -14,3 +14,11 @@
   margin: 0.5rem 1rem;
   color: var(--text-secondary);
 }
+
+.main-content, .page-content { min-width: 0; }
+.skip-to-content { position: fixed; inset-block-start: 8px; inset-inline-start: 8px; z-index: 2100; padding: 8px 12px; background: var(--bg-card); color: var(--text-primary); transform: translateY(-160%); }
+.skip-to-content:focus { transform: translateY(0); outline: 2px solid var(--mq-blue); }
+@media print {
+  app-sidebar, app-topbar, .skip-to-content, .navigation-backdrop, .ceo-toast, .live-refresh-status { display: none; }
+  .main-content { margin-inline-start: 0; }
+}

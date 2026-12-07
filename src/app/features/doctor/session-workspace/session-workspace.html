@@ -39,7 +39,7 @@
     <div class="patient-cell">
       <app-patient-avatar [name]="w.visit.patientName" />
       <div>
-        <h1>{{ w.visit.patientName }}</h1>
+        <h2 dir="auto">{{ w.visit.patientName }}</h2>
         <p>
           {{ "DOCTOR.GENDER." + w.visit.gender | translate }} @if
           (w.visit.phone) { &middot; <bdi>{{ w.visit.phone }}</bdi>

@@ -1,4 +1,13 @@
 {
+  "NAVIGATION": {
+      "BREADCRUMB": "مسار التنقل",
+      "RECEPTION": "الاستقبال",
+      "PATIENT_BILLING": "فواتير المرضى",
+      "INSURANCE_FINANCE": "مالية التأمين",
+      "LEGACY_RECOVERY": "استرداد عملية سابقة",
+      "COMPANY_ACCOUNT": "حساب الشركة",
+      "SKIP_TO_CONTENT": "انتقل إلى المحتوى الرئيسي"
+  },
   "INBOX": {
     "TITLE": "الإشعارات",
     "BELL": "الإشعارات، {{count}} غير مقروءة",
