@@ -4,7 +4,7 @@ import { ClinicianService } from '../core/services/clinician.service';
 import { AppointmentWorkflowService } from '../core/services/appointment-workflow.service';
 import { readFileSync, readdirSync } from 'node:fs';
 import { TestBed } from '@angular/core/testing';
-import { signal, Injector, runInInjectionContext } from '@angular/core';
+import { EnvironmentInjector, signal, Injector, runInInjectionContext } from '@angular/core';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { MessageService } from 'primeng/api';
 import { ReceptionistLocale } from './receptionist-locale';
@@ -48,7 +48,7 @@ describe('Receptionist localization', () => {
       todaySessions: signal([{ id: 1, patientId: 1, startTime: `${new Date().toISOString().slice(0, 10)}T09:30:00`, status: 'Confirmed' }]),
       stats: signal(null), loading: signal(false), mapStatusToString: (value: string) => value
     };
-    const injector = Injector.create({ providers: [
+    const injector = Injector.create({ parent: TestBed.inject(EnvironmentInjector), providers: [
       { provide: TranslateService, useValue: translate },
       { provide: ReceptionistService, useValue: receptionist },
       { provide: BillingService, useValue: {} },
@@ -64,6 +64,7 @@ describe('Receptionist localization', () => {
     expect(before?.sessions.map(session => session.id)).toEqual([1]);
     expect(after?.sessions.map(session => session.id)).toEqual([1]);
     expect(schedule.formatTime(receptionist.todaySessions()[0].startTime)).toMatch(/[٠-٩]/);
+    injector.destroy();
   });
 
   it('provides both languages for every receptionist and profile translation reference', () => {

@@ -182,3 +182,5 @@
   font-style: italic;
   padding: 0.5rem 0.25rem;
 }
+
+.session-card { transform:none; animation:none; transition:none; min-width:0; overflow-wrap:anywhere; }

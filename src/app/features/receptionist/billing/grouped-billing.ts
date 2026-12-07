@@ -1,3 +1,5 @@
+import { filterScope, lastResultPage } from '../../../shared/table-ui/filter-scope';
+import { FilterPanelComponent } from '../../../shared/table-ui/filter-panel';
 import { watchClinic } from '../../../core/services/live-refresh';
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
@@ -17,7 +19,7 @@ import { AuthService } from '../../../core/services/auth';
 import { apiError } from '../../../core/services/reception-api';
 import { billingArabic } from './billing-text';
 
-@Component({ selector: 'app-grouped-billing', standalone: true, imports: [TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, CommonModule, FormsModule, PrintButtonComponent], templateUrl: './grouped-billing.html', styleUrls: ['./grouped-billing.css', './grouped-billing-filters.css', './grouped-billing-table.css', './grouped-billing-responsive.css'] })
+@Component({ selector: 'app-grouped-billing', standalone: true, imports: [FilterPanelComponent, TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, CommonModule, FormsModule, PrintButtonComponent], templateUrl: './grouped-billing.html', styleUrls: ['./grouped-billing.css', './grouped-billing-filters.css', './grouped-billing-table.css', './grouped-billing-responsive.css'] })
 export class GroupedBillingComponent implements OnInit, OnDestroy {
   readonly printer = inject(PrintService);
   readonly preparePrint = async () => {
@@ -37,28 +39,19 @@ export class GroupedBillingComponent implements OnInit, OnDestroy {
   readonly options = signal<BillingOptions>({ companies: [], plans: [], clinicians: [] }); readonly optionsError = signal('');
   readonly expansions = signal<Record<number, { loading: boolean; error: string; data?: BillingPage<BillingInvoice> }>>({});
   expanded = new Set<number>(); private requests = new Map<number, Subscription>(); private request?: Subscription; private optionRequest?: Subscription; private routeRequest?: Subscription; private exportRequest?: Subscription;
+  private resultScope = ''; private routeScope = ''; private previousDataScope=''; private routePage=1; private correctedPage='';
   private defaults(): BillingFilters { return {dateBasis:'Invoice',companyIds:[],search:'',funding:'',patientStatus:'',type:'',pricingMode:'',status:'',appointmentStatus:'',sessionStatus:'',planId:'',clinicianId:'',method:'',claimStatus:''}; }
   draft: BillingFilters = this.defaults(); applied: BillingFilters = { ...this.draft }; page = 1; advanced = false; filtersOpen = false; exporting = false; exportKind = 'patients';
   private readonly backgroundLoading = signal(false);
   private readonly liveQueries = watchClinic(['billing', 'insuranceFinance', 'appointments', 'sessions', 'patients', 'companies', 'booking'],
-    () => this.refresh(true), { busy: computed(() => this.loading() || this.backgroundLoading()), reads: [/^billing\/patients$/i] });
+    () => this.refresh(), { busy: computed(() => this.loading() || this.backgroundLoading()), reads: [/^billing\/patients$/i] });
   private readonly liveOptions = watchClinic(['companies', 'staff', 'booking'], () => this.loadOptions());
   get finance() { return ['Ceo', 'Admin', 'Owner', 'SuperAdmin'].some(role=>this.auth?.hasRole(role)); }
   get mobile() { return typeof window !== 'undefined' && window.innerWidth<=600; }
-  toggleAdvanced() {
-    if(this.advanced){this.closeAdvanced();return;}
-    this.advanced=true;
-    setTimeout(()=>{const panel=this.element.nativeElement.querySelector<HTMLDialogElement>('#billing-advanced');if(panel){if(this.mobile)panel.showModal();else panel.show();}});
-  }
-  closeAdvanced() { this.element.nativeElement.querySelector<HTMLDialogElement>('#billing-advanced')?.close();this.advanced=false;this.element.nativeElement.querySelector<HTMLButtonElement>('.advanced-toggle')?.focus(); }
-  filterKeys(event:KeyboardEvent) {
-    if(event.key==='Escape'){event.preventDefault();this.closeAdvanced();return;}
-    if(!this.mobile || event.key!=='Tab')return;
-    const controls=Array.from(this.element.nativeElement.querySelectorAll<HTMLElement>('#billing-advanced button,#billing-advanced select,#billing-advanced input,#billing-advanced summary'));
-    const first=controls[0],last=controls.at(-1);
-    if(event.shiftKey && document.activeElement===first){event.preventDefault();last?.focus();}
-    else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first?.focus();}
-  }
+  toggleAdvanced() { this.advanced=!this.advanced; }
+  closeAdvanced() { this.advanced=false;this.element.nativeElement.querySelector<HTMLButtonElement>('.ui-filter-toggle')?.focus(); }
+  filterKeys(event:KeyboardEvent) { if(event.key==='Escape'){event.preventDefault();this.closeAdvanced();} }
+  get advancedCount() { return this.chips.filter(chip=>!['search','funding'].includes(chip.key)).length; }
   t(text: string): string { const english: Record<string,string>={SelfPay:'Self-pay',PerSession:'Per session',Unpaid:'Outstanding',Partial:'Partially paid',Settled:'Patient share settled',NonCollectible:'Non-collectible',Invoice:'Invoice date',Service:'Service delivery date',Collection:'Collection date'};return this.locale.language === 'ar-EG' ? billingArabic[text] ?? this.locale.label(text) : english[text] ?? text; }
   companyLabel(companies:string[]) { const known=companies.filter(name=>name!=='Historical company unavailable');return known.length>1?this.t('Multiple companies'):known[0] || this.t('Historical company unavailable'); }
   get selectedCompanies() { return this.options().companies.filter(company=>this.draft.companyIds?.includes(+company.id)).map(c=>c.name).join(', ') || this.t('All'); }
@@ -71,45 +64,36 @@ export class GroupedBillingComponent implements OnInit, OnDestroy {
     if(this.route) this.routeRequest=this.route.queryParamMap.subscribe(params=>{
       const filters: BillingFilters={...this.defaults(),dateBasis:params.get('dateBasis') || 'Invoice',companyIds:params.getAll('companyIds').map(Number)};
       for(const key of ['search','funding','from','to','patientStatus','type','pricingMode','status','appointmentStatus','sessionStatus','planId','clinicianId','method','claimStatus'] as const) { const value=params.get(key); if(value) filters[key]=value; }
-      this.applied=filters;this.draft=structuredClone(filters);this.page=Math.max(1,Number(params.get('page'))||1);this.refresh(false);
+      const scope=filterScope(filters), nextPage=Math.max(1,Number(params.get('page'))||1);
+      const reset=scope!==this.routeScope || nextPage!==this.routePage;
+      if(scope!==this.routeScope)this.draft=structuredClone(filters);
+      this.routeScope=scope;this.routePage=nextPage;this.applied=filters;this.page=nextPage;this.refresh(reset,scope===this.previousDataScope);this.previousDataScope=scope;
     }); else this.refresh();
   }
   ngOnDestroy() { this.request?.unsubscribe();this.optionRequest?.unsubscribe();this.routeRequest?.unsubscribe();this.exportRequest?.unsubscribe();for(const request of this.requests.values()) request.unsubscribe(); }
   loadOptions() { this.optionRequest?.unsubscribe();this.optionsError.set('');this.optionRequest=this.api.options().subscribe({next:options=>this.options.set(options),error:e=>this.optionsError.set(apiError(e))}); }
-  apply() { if(this.draft.from && this.draft.to && this.draft.from>this.draft.to) {this.error.set(this.t('From')+' ≤ '+this.t('To'));return;} this.applied=structuredClone(this.draft);this.page=1;this.closeAdvanced();this.element.nativeElement.querySelectorAll<HTMLDetailsElement>('.company-picker details').forEach(el=>el.open=false);this.navigate(); }
+  apply() { if(this.loading() && filterScope(this.draft)===filterScope(this.applied))return; if(this.draft.from && this.draft.to && this.draft.from>this.draft.to) {this.error.set(this.t('From')+' ≤ '+this.t('To'));return;} this.applied=structuredClone(this.draft);this.page=1;this.closeAdvanced();this.element.nativeElement.querySelectorAll<HTMLDetailsElement>('.company-picker details').forEach(el=>el.open=false);this.navigate(); }
   clear() { this.draft=this.defaults();this.apply(); }
-  navigate() { if(this.router && this.route) void this.router.navigate([], {relativeTo:this.route,queryParams:{...this.applied,page:this.page},replaceUrl:true});else this.refresh(false); }
-  refresh(background = !!this.result()) {
-    const pages = new Map([...this.expanded].map(id => [id, this.expansions()[id]?.data?.page ?? 1]));
-    this.request?.unsubscribe();
-    for (const request of this.requests.values()) request.unsubscribe();
-    this.requests.clear();
-    if (!background) {
-      this.expanded.clear();
-      this.expansions.set({});
-      this.result.set(null);
-    }
-    this.loading.set(!background);
-    this.backgroundLoading.set(background);
-    this.error.set('');
-    const done = () => { this.loading.set(false); this.backgroundLoading.set(false); };
-    this.request = this.api.patients(this.applied, this.page).subscribe({
-      next: data => {
-        this.result.set(data);
-        if (background) for (const row of data.items) {
-          if (this.expanded.has(row.patientId)) this.loadInvoices(row.patientId, pages.get(row.patientId));
-        }
-        done();
-      },
-      error: error => { this.error.set(apiError(error)); done(); }
-    });
+  navigate() { if(this.router && this.route) void this.router.navigate([], {relativeTo:this.route,queryParams:{...this.applied,page:this.page},replaceUrl:true});else this.refresh(true,this.resultScope===filterScope(this.applied)); }
+  refresh(reset=false,keepData=false) {
+    const background=!reset && !!this.result();
+    this.request?.unsubscribe();for(const request of this.requests.values()) request.unsubscribe();this.requests.clear();
+    if(reset){this.expanded.clear();this.expansions.set({});if(!keepData)this.result.set(null);}
+    this.loading.set(!background);this.backgroundLoading.set(background);this.error.set('');
+    const done=()=>{this.loading.set(false);this.backgroundLoading.set(false);};
+    this.request=this.api.patients(this.applied,this.page).subscribe({next:data=>{
+      const last=lastResultPage(data.matchingPatients,data.pageSize);
+      if(this.page>last){const key=this.routeScope+':'+this.page+':'+data.matchingPatients;if(this.correctedPage!==key){this.correctedPage=key;done();this.page=last;this.navigate();return;}}
+      this.resultScope=filterScope(this.applied);this.result.set(data);done();
+      if(!reset){for(const patient of [...this.expanded]){if(data.items.some(row=>row.patientId===patient))this.loadInvoices(patient,this.expansions()[patient]?.data?.page??1);else this.expanded.delete(patient);}}
+    },error:e=>{this.error.set(apiError(e));done();}});
   }
-  turn(page: number) { this.page=page;this.navigate(); }
+  turn(page: number) { if(this.loading())return; if(page===this.page){if(this.error())this.refresh();return;} this.page=page;this.navigate(); }
   toggle(patientId: number) { if(this.expanded.has(patientId))this.expanded.delete(patientId);else {this.expanded.add(patientId);if(!this.expansions()[patientId])this.loadInvoices(patientId);} }
   chooseInvoice(patientId: number) { this.expanded.add(patientId);if(!this.expansions()[patientId])this.loadInvoices(patientId); }
-  loadInvoices(patientId: number,page=1) {
-    this.requests.get(patientId)?.unsubscribe();this.expansions.update(value=>({...value,[patientId]:{loading:true,error:''}}));
-    this.requests.set(patientId,this.api.invoices(patientId,this.applied,page).subscribe({next:data=>this.expansions.update(value=>({...value,[patientId]:{loading:false,error:'',data}})),error:e=>this.expansions.update(value=>({...value,[patientId]:{loading:false,error:apiError(e)}}))}));
+  loadInvoices(patientId: number,page=1,recovered=false) {
+    this.requests.get(patientId)?.unsubscribe();this.expansions.update(value=>({...value,[patientId]:{...value[patientId],loading:true,error:''}}));
+    this.requests.set(patientId,this.api.invoices(patientId,this.applied,page).subscribe({next:data=>{const last=lastResultPage(data.matchingInvoices,data.pageSize);if(!recovered && page>last){this.loadInvoices(patientId,last,true);return;}this.expansions.update(value=>({...value,[patientId]:{loading:false,error:'',data}}));},error:e=>this.expansions.update(value=>({...value,[patientId]:{...value[patientId],loading:false,error:apiError(e)}}))}));
   }
   get chips() { return Object.entries(this.applied).filter(([key,value])=>(key!=='dateBasis' || value!=='Invoice') && value!=null && value!=='' && (!Array.isArray(value)||value.length)).flatMap(([key,value])=>Array.isArray(value)?value.map(id=>({key,value:id,label:this.t('Insurance companies')+': '+(this.options().companies.find(c=>Number(c.id)===id)?.name ?? id)})):[{key,value,label:this.chipLabel(key,String(value))}]); }
   private chipLabel(key:string,value:string) { const label:Record<string,string>={dateBasis:'Date basis',search:'Search name or phone',funding:'Funding',from:'From',to:'To',patientStatus:'Patient payment status',type:'Invoice type',pricingMode:'Pricing mode',status:'Invoice status',appointmentStatus:'Appointment status',sessionStatus:'Session status',planId:'Treatment plan',clinicianId:'Actual treating clinician',method:'Collection method',claimStatus:'Claim status'};

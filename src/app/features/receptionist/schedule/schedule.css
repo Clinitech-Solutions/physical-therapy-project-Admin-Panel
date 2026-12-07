@@ -141,3 +141,6 @@
   display: inline-block;
   animation: pulse-live 1.8s infinite ease-in-out;
 }
+
+.schedule-filter-tools { flex-wrap:wrap; }
+.schedule-filter-tools > app-filter-panel { flex:1 1 100%; width:100%; }

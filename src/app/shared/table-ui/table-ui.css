@@ -5,7 +5,6 @@
     max-width: 100%;
     overflow: auto;
     overscroll-behavior-inline: contain;
-    scrollbar-gutter: stable;
     border-radius: 10px;
     background: var(--bg-card);
   }
@@ -20,7 +19,7 @@
     border-collapse: collapse;
     table-layout: auto;
     color: var(--text-primary);
-    font-size: 13px;
+    font-size: var(--table-body-size,14px);
     line-height: 1.45;
     text-align: start;
   }
@@ -43,7 +42,7 @@
     background: transparent;
   }
   table.ui-data-table[data-ui-table] > thead > tr > th,
-  table.ui-data-table[data-ui-table] > tbody > tr > td {
+  table.ui-data-table[data-ui-table] > tbody > tr > :is(td,th) {
     display: table-cell;
     text-align: start;
     vertical-align: middle;
@@ -59,13 +58,13 @@
     white-space: normal;
   }
   table.ui-data-table[data-ui-table] > thead > tr > th {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
-    background: var(--bg-elevated);
-    color: var(--text-secondary);
+    background: var(--table-header-bg,var(--bg-elevated));
+    color: var(--text-primary);
     overflow-wrap: normal;
   }
-  table.ui-data-table[data-ui-table] > tbody > tr > td::before {
+  table.ui-data-table[data-ui-table] > tbody > tr > :is(td,th)::before {
     content: none;
   }
   table.ui-data-table[data-ui-table] .ui-money {
@@ -107,13 +106,13 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  table.ui-data-table[data-ui-table] > tbody > tr > td[colspan] {
+  table.ui-data-table[data-ui-table] > tbody > tr > :is(td,th)[colspan] {
     padding: 0;
   }
-  table.ui-data-table[data-ui-table] > tbody > tr.ui-expanded > td {
-    background: var(--bg-elevated);
-    padding: 12px 16px;
-    border-inline-start: 3px solid var(--border-color-strong);
+  table.ui-data-table[data-ui-table] > tbody > tr.ui-expanded > :is(td,th) {
+    background: var(--bg-card);
+    padding: 10px 0;
+    border-inline-start: 2px solid var(--border-color);
   }
   table.ui-data-table[data-ui-table] .invoice-actions {
     display: flex;
@@ -175,7 +174,7 @@
   table.ui-data-table[data-ui-table="cards"][data-card-size="wide"]
     > tbody
     > tr
-    > td {
+    > :is(td,th) {
     display: grid;
     grid-template-columns: minmax(100px, 34%) minmax(0, 1fr);
     align-items: start;
@@ -189,7 +188,7 @@
   table.ui-data-table[data-ui-table="cards"][data-card-size="wide"]
     > tbody
     > tr
-    > td::before {
+    > :is(td,th)::before {
     content: attr(data-label);
     color: var(--text-secondary);
     font-size: 12px;
@@ -216,7 +215,7 @@
   table.ui-data-table[data-ui-table="cards"][data-card-size="medium"]
     > tbody
     > tr
-    > td {
+    > :is(td,th) {
     display: grid;
     grid-template-columns: minmax(100px, 34%) minmax(0, 1fr);
     gap: 10px;
@@ -228,7 +227,7 @@
   table.ui-data-table[data-ui-table="cards"][data-card-size="medium"]
     > tbody
     > tr
-    > td::before {
+    > :is(td,th)::before {
     content: attr(data-label);
     color: var(--text-secondary);
     font-size: 12px;
@@ -255,7 +254,7 @@
   table.ui-data-table[data-ui-table="cards"][data-card-size="narrow"]
     > tbody
     > tr
-    > td {
+    > :is(td,th) {
     display: grid;
     grid-template-columns: minmax(100px, 34%) minmax(0, 1fr);
     gap: 10px;
@@ -267,7 +266,7 @@
   table.ui-data-table[data-ui-table="cards"][data-card-size="narrow"]
     > tbody
     > tr
-    > td::before {
+    > :is(td,th)::before {
     content: attr(data-label);
     color: var(--text-secondary);
     font-size: 12px;
@@ -276,15 +275,15 @@
   }
 }
 @media screen and (max-width: 1100px) {
-  table.ui-data-table[data-ui-table="cards"] > tbody > tr > td[colspan] {
-    display: block !important;
+  table.ui-data-table[data-ui-table="cards"] > tbody > tr > :is(td,th)[colspan] {
+    display: block;
     padding: 0;
     min-width: 0;
   }
   table.ui-data-table[data-ui-table="cards"]
     > tbody
     > tr
-    > td[colspan]::before {
+    > :is(td,th)[colspan]::before {
     content: none;
   }
   table.ui-data-table[data-ui-table="cards"] > tbody > tr.ui-expanded {
@@ -297,7 +296,7 @@
 
 /* A complete large amount gets its own line when a phone card cannot hold label + value. */
 @media screen and (max-width: 420px) {
-  table.ui-data-table[data-ui-table="cards"] > tbody > tr > td.ui-money {
+  table.ui-data-table[data-ui-table="cards"] > tbody > tr > :is(td,th).ui-money {
     display: block;
     text-align: end;
     white-space: nowrap;
@@ -305,7 +304,7 @@
   table.ui-data-table[data-ui-table="cards"]
     > tbody
     > tr
-    > td.ui-money::before {
+    > :is(td,th).ui-money::before {
     display: block;
     text-align: start;
     margin-bottom: 4px;
@@ -322,3 +321,29 @@
 @media screen {
   table.ui-data-table[data-ui-table] .ui-reference {min-width:180px;max-width:300px;white-space:normal;overflow-wrap:anywhere}
 }
+
+@media screen {
+  html.light { --table-header-bg:#edf2fa; --table-page-active:#087f83; }
+  table.ui-data-table[data-ui-table] { --table-cell-x:14px; }
+  table.ui-data-table[data-ui-table][aria-busy="true"] { opacity:.65; }
+  table.ui-data-table[data-ui-table] > :is(thead,tbody) > tr > :is(th,td) { padding-inline:var(--table-cell-x); }
+  table.ui-data-table[data-ui-table] > thead > tr > :is(.ui-count,.ui-status) { width:1%; min-width:70px; text-align:start; }
+  table.ui-data-table[data-ui-table] > thead > tr > .ui-actions { width:1%; }
+  table.staff-table.ui-data-table { --table-actions-width:190px; }
+  table.staff-table.ui-data-table > thead > tr > .ui-role { width:150px; min-width:150px; }
+  table.staff-table.ui-data-table > thead > tr > .ui-count { min-width:90px; }
+  table.staff-table.ui-data-table > thead > tr > .ui-status { min-width:100px; }
+  table.staff-table.ui-data-table .status { white-space:nowrap; margin:2px; }
+  table.companies-table.ui-data-table { --table-actions-width:260px; }
+  table.ui-data-table[data-ui-table] .ui-actions { min-width:var(--table-actions-width,160px); }
+  table.staff-table.ui-data-table .ui-actions .app-action-group,
+  table.companies-table.ui-data-table .ui-actions .app-action-group { flex-wrap:nowrap; }
+  table.ui-data-table[data-ui-table] .ui-money { unicode-bidi:isolate; }
+  table.ui-data-table[data-ui-table] .ui-actions :is(.actions,.app-action-group) { justify-content:flex-start; }
+  table.ui-data-table[data-ui-table] .ui-secondary { display:block; color:var(--text-secondary); font-size:12px; font-weight:400; }
+  table.ui-data-table[data-ui-table] .ui-state-badge { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:20px; background:var(--bg-elevated); font-size:13px; white-space:nowrap; }
+  table.ui-data-table[data-ui-table] .ui-state-badge[data-active=true] { background:color-mix(in srgb,var(--mq-teal) 12%,var(--bg-card)); color:var(--text-primary); }
+  table.ui-data-table[data-ui-table] .ui-state-badge::before { content:''; width:7px; height:7px; background:currentColor; border-radius:50%; }
+  table.ui-data-table[data-ui-table] .ui-person-avatar { width:36px; height:36px; flex:0 0 36px; display:grid; place-items:center; border-radius:50%; background:var(--mq-teal-dim); color:var(--text-primary); font-weight:600; }
+}
+@media print { app-table-pager,app-filter-panel { display:none; } }

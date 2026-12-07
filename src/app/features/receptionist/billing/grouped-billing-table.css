@@ -44,5 +44,5 @@ small { display:block; color:var(--text-secondary); font-size:11px; line-height:
   table.billing-patient-table.ui-data-table[data-ui-table] > tbody > tr > td.amount { text-align:end; font-size:14px }
   table.billing-patient-table.ui-data-table[data-ui-table] > :is(thead,tbody) > tr > .ui-identity { max-width:none }
   table.billing-patient-table.ui-data-table[data-ui-table] > :is(thead,tbody) > tr > :nth-child(2) { min-width:0; text-align:center }
-  table.billing-patient-table.ui-data-table[data-ui-table] > tbody > tr.invoice-expansion > td { padding:10px 12px; border-inline-start:0; background:var(--bg-elevated) }
+  table.billing-patient-table.ui-data-table[data-ui-table] > tbody > tr.invoice-expansion > td { padding:10px 0; border-inline-start:0; background:var(--bg-card) }
 }

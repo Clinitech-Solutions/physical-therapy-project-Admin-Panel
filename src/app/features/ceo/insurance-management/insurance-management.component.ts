@@ -1,3 +1,5 @@
+import { filterScope, lastResultPage } from '../../../shared/table-ui/filter-scope';
+import { FilterPanelComponent } from '../../../shared/table-ui/filter-panel';
 import { watchClinic } from '../../../core/services/live-refresh';
 import { TranslateModule } from '@ngx-translate/core';
 import { merge, Subject } from 'rxjs';
@@ -34,7 +36,7 @@ interface CompanyPage {
 @Component({
   selector: "app-insurance-management",
   standalone: true,
-  imports: [TranslateModule, TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective, FormsModule, RouterLink],
+  imports: [TranslateModule, FilterPanelComponent, TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective, FormsModule, RouterLink],
   templateUrl: "./insurance-management.component.html",
   styleUrl: "../workspace/workspace.css",
 })
@@ -55,6 +57,9 @@ export class InsuranceManagementComponent {
   applied: Filters = {};
   draft: Filters = {};
   filtersOpen = false;
+  private routeScope = '';
+  private previousDataScope = '';
+  private correctedPage = '';
   model: InsuranceCompany | null = null;
   dialogError = "";
   private focusBefore: HTMLElement | null = null;
@@ -66,8 +71,11 @@ export class InsuranceManagementComponent {
           this.applied = {};
           for (const k of ["search", "active", "page"])
             if (p.get(k) != null) this.applied[k] = p.get(k);
-          this.draft = { ...this.applied };
-          this.data.set(null);
+          const scope = filterScope(this.applied);
+          if(scope!==this.routeScope) this.draft = { search:'',active:'', ...this.applied };
+          this.routeScope=scope;
+          if(scope!==this.previousDataScope)this.data.set(null);
+          this.previousDataScope=scope;
         })), this.reload).pipe(
         tap(() => {
           this.loading.set(true);
@@ -91,6 +99,10 @@ export class InsuranceManagementComponent {
         takeUntilDestroyed(),
       )
       .subscribe((x) => {
+        if(x && x.page>lastResultPage(x.total,x.pageSize)) {
+          const correction=this.routeScope+':'+x.page+':'+x.total;
+          if(this.correctedPage!==correction){this.correctedPage=correction;this.loading.set(false);this.navigate({page:lastResultPage(x.total,x.pageSize)});return;}
+        }
         this.data.set(x);
         this.loading.set(false);
       });
@@ -103,6 +115,7 @@ export class InsuranceManagementComponent {
       ([k, v]) => k !== "page" && v !== "" && v != null,
     );
   }
+  get advancedCount() { return this.chips.filter(([key])=>key==='active').length; }
   get pageCount() {
     return Math.max(
       1,
@@ -116,11 +129,13 @@ export class InsuranceManagementComponent {
     });
   }
   apply() {
+    if(this.loading()) return;
     this.applied = { ...this.draft, page: 1 };
     this.filtersOpen = false;
     this.navigate();
   }
   clear() {
+    this.draft = {search:'',active:''};
     this.applied = {};
     this.navigate();
   }
@@ -132,6 +147,7 @@ export class InsuranceManagementComponent {
     this.reload.next();
   }
   page(step: number) {
+    if(this.loading() || !step) return;
     this.navigate({ page: (this.data()?.page ?? 1) + step });
   }
   open(row?: InsuranceCompany) {

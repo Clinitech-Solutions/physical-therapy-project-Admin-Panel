@@ -1,5 +1,6 @@
 import { watchClinic } from '../../../core/services/live-refresh';
 import { ActionButtonDirective } from '../../action-ui/action-button';
+import { TableEmptyComponent, TableLoadingComponent } from '../../table-ui/table-ui';
 import { Component, DestroyRef, inject, OnInit, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { TranslateModule, TranslateService } from "@ngx-translate/core";
@@ -14,7 +15,7 @@ import { PatientAvatar } from "../../../features/doctor/patient-avatar";
 @Component({
   selector: "app-covered-treatments",
   standalone: true,
-  imports: [ActionButtonDirective, RouterLink, TranslateModule, PatientAvatar],
+  imports: [ActionButtonDirective, RouterLink, TranslateModule, PatientAvatar, TableEmptyComponent, TableLoadingComponent],
   template: `<section class="covered-treatments">
     <header>
       <h4>{{ "ABSENCE.COVERED_TREATMENTS" | translate }}</h4>
@@ -31,7 +32,7 @@ import { PatientAvatar } from "../../../features/doctor/patient-avatar";
     @if (error()) {
       <p role="alert">{{ "ABSENCE.REQUEST_FAILED" | translate }}</p>
     } @else if (loading() && !data()) {
-      <p role="status">{{ "ABSENCE.LOADING" | translate }}</p>
+      <app-table-loading />
     }
     @for (visit of data()?.appointments; track visit.appointmentId) {
       @if (visit.coveringTreatment) {
@@ -58,7 +59,7 @@ import { PatientAvatar } from "../../../features/doctor/patient-avatar";
       }
     }
     @if (!loading() && !error() && !data()?.appointments?.length) {
-      <p>{{ "ABSENCE.NO_COVERAGE" | translate }}</p>
+      <app-table-empty [compact]="true" [hint]="'ABSENCE.NO_COVERAGE' | translate" />
     }
   </section>`,
   styles: [

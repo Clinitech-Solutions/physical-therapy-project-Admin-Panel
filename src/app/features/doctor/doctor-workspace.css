@@ -244,3 +244,5 @@
 .clinical-visit .clinical-badge {
   padding: 3px 7px;
 }
+
+.history-entry,.review-link { transform:none; animation:none; transition:none; min-width:0; overflow-wrap:anywhere; }

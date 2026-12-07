@@ -21,44 +21,11 @@
     >
   </article>
   } @else{
-  <div class="toolbar">
-    <button appButton="secondary"
-      type="button"
-      (click)="filtersOpen=!filtersOpen"
-      [attr.aria-expanded]="filtersOpen"
-      aria-controls="report-filters"
-    >
-      {{t('Filters')}} ({{chips.length}})</button
-    ><button appButton="secondary" type="button" (click)="export()" [disabled]="loading()||exporting()||!data()">
-      {{t('Export all matching CSV')}}
-    </button><app-print-button [prepare]="preparePrint" [disabled]="loading()||!data()" />
-  </div>
-  <div class="chips">
-    @for(chip of chips;track chip[0]){<button appButton="secondary" type="button"
-      (click)="remove(chip[0])"
-      [attr.aria-label]="t('Clear')+' '+label(chip[0])"
-    >
-      {{label(chip[0])}}: {{t(''+chip[1])}} ×</button
-    >}
-  </div>
-  @if(filtersOpen){
-  <form class="filters" id="report-filters" (ngSubmit)="apply()">
-    @if(optionsError()){
-    <div class="error span-all" role="alert">
-      {{optionsError()}}
-      <button appButton="secondary" type="button" (click)="loadOptions()">{{t('Retry')}}</button>
-    </div>
-    } @if(!balance){<label
-      >{{t('From')}}<input
-        type="date"
-        name="from"
-        [(ngModel)]="draft['from']" /></label
-    ><label
-      >{{t('To')}}<input
-        type="date"
-        name="to"
-        [(ngModel)]="draft['to']" /></label
-    >}
+  <form class="ui-filter-form" (ngSubmit)="apply()">
+    <app-filter-panel panelId="report-filters" [(open)]="filtersOpen" [activeCount]="advancedCount">
+      <div filterBasic>@if(!balance){<label>{{t('From')}}<input type="date" name="from" [(ngModel)]="draft['from']" required></label><label>{{t('To')}}<input type="date" name="to" [(ngModel)]="draft['to']" required></label>}</div>
+      <div filterApply><button appButton="primary" type="submit" [disabled]="loading()">{{t('Apply')}}</button><button appButton="secondary" type="button" (click)="clear()" [disabled]="loading()">{{t('Clear')}}</button><button appButton="secondary" type="button" (click)="export()" [disabled]="loading()||exporting()||!data()">{{t('Export all matching CSV')}}</button><app-print-button [prepare]="preparePrint" [disabled]="loading()||!data()" /></div>
+      <div filterAdvanced>
     <label
       >{{t('Search')}}<input
         name="search"
@@ -113,13 +80,13 @@
         }
       </select></label
     >}
-    <div class="actions app-action-group">
-      <button appButton="dismiss" type="submit" class="primary">{{t('Apply')}}</button
-      ><button appButton="dismiss" type="button" (click)="clear()">{{t('Clear')}}</button
-      ><button appButton="dismiss" type="button" (click)="filtersOpen=false">{{t('Close')}}</button>
-    </div>
+      </div>
+    </app-filter-panel>
   </form>
-  } @if(loading()){
+  @if(optionsError()){<div class="error" role="alert">{{optionsError()}} <button appButton="secondary" type="button" (click)="loadOptions()">{{t('Retry')}}</button></div>}
+  <div class="chips">@for(chip of chips;track chip[0]){<button appButton="secondary" type="button" (click)="remove(chip[0])" [disabled]="loading()" [attr.aria-label]="t('Clear')+' '+label(chip[0])">{{label(chip[0])}}: {{t(''+chip[1])}} ×</button>}</div>
+  @if(loading() && !data()){
+
   <app-table-loading />
   }@if(error()){
   <div class="error" role="alert">
@@ -171,14 +138,14 @@
     unknown work is shown separately.')}}
   </p>
   <div class="surface table-wrap">
-    <div appTableRegion><table appTable="scroll" cardSize="medium">
+    <div appTableRegion><table [attr.aria-busy]="loading()" appTable="scroll" cardSize="medium">
       <thead>
         <tr>
-          <th>{{t('Clinician')}}</th>
-          <th>{{t('Scheduled visits')}}</th>
-          <th>{{t('Clinically completed')}}</th>
+          <th class="ui-identity">{{t('Clinician')}}</th>
+          <th class="ui-count">{{t('Scheduled visits')}}</th>
+          <th class="ui-count">{{t('Clinically completed')}}</th>
           <th>{{t('Recorded clinical duration')}}</th>
-          <th>{{t('Missing clinical timestamps')}}</th>
+          <th class="ui-count">{{t('Missing clinical timestamps')}}</th>
         </tr>
       </thead>
       <tbody>
@@ -200,25 +167,25 @@
         </tr>
         }@empty{
         <tr>
-          <td colspan="5"><app-table-empty /></td>
+          <td colspan="5"><app-table-empty [canClear]="chips.length>0" (clear)="clear()" /></td>
         </tr>
         }
       </tbody>
     </table></div>
-    <app-table-pager [total]="r.total" [page]="r.page" [pageSize]="r.pageSize" [label]="t('Records')" (pageChange)="page($event-r.page)" />
+    <app-table-pager [disabled]="loading()" [total]="r.total" [page]="r.page" [pageSize]="r.pageSize" [label]="t('Records')" (pageChange)="page($event-r.page)" />
   </div>
   }@else{
   <div class="surface table-wrap">
-    <div appTableRegion><table appTable="scroll" cardSize="medium">
+    <div appTableRegion><table [attr.aria-busy]="loading()" appTable="scroll" cardSize="medium">
       <thead>
         <tr>
-          <th>{{t('Reference')}}</th>
-          <th>{{t('Patient')}}</th>
+          <th class="ui-reference">{{t('Reference')}}</th>
+          <th class="ui-identity">{{t('Patient')}}</th>
           <th>{{t('Date')}}</th>
           <th>{{t(activity?'Clinician':'Company')}}</th>
-          <th>{{t(activity?'Status':'Amount')}}</th>
-          <th>{{t(activity?'Recorded clinical duration':'Remaining')}}</th>
-          <th>{{t('Details')}}</th>
+          <th [class.ui-money]="!activity" [class.ui-status]="activity">{{t(activity?'Status':'Amount')}}</th>
+          <th [class.ui-money]="!activity">{{t(activity?'Recorded clinical duration':'Remaining')}}</th>
+          <th class="ui-actions">{{t('Details')}}</th>
         </tr>
       </thead>
       <tbody>
@@ -290,12 +257,12 @@
         </tr>
         } }@empty{
         <tr>
-          <td colspan="7"><app-table-empty /></td>
+          <td colspan="7"><app-table-empty [canClear]="chips.length>0" (clear)="clear()" /></td>
         </tr>
         }
       </tbody>
     </table></div>
-    <app-table-pager [total]="r.total" [page]="r.page" [pageSize]="r.pageSize" [label]="t('Records')" (pageChange)="page($event-r.page)" />
+    <app-table-pager [disabled]="loading()" [total]="r.total" [page]="r.page" [pageSize]="r.pageSize" [label]="t('Records')" (pageChange)="page($event-r.page)" />
   </div>
   } } }
 </section>

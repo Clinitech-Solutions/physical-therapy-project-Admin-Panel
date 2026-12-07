@@ -1,5 +1,5 @@
 @media(max-width:1050px){.summary-strip dd{font-size:16px}.advanced-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.billing-heading{align-items:start;flex-direction:column;margin-bottom:14px}h3{font-size:20px}.export{width:100%}.export select{flex:1}.summary-strip{grid-template-columns:1fr 1fr;gap:16px 0;padding:14px 0}.summary-strip>div{padding:0 12px}.summary-strip>div:nth-child(2){border:0}.summary-strip dt{font-size:10px}.summary-strip dd{font-size:15px}.primary-toolbar{grid-template-columns:1fr auto;gap:10px}.primary-toolbar .search{grid-column:1/-1}.primary-toolbar>button[type=submit]{grid-column:1/-1}.advanced-panel{position:fixed;inset:8dvh 0 0;width:100%;height:92dvh;max-height:92dvh;max-width:100%;margin:0;border:0;border-radius:16px 16px 0 0;padding:16px 16px max(24px,env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}.advanced-grid{grid-template-columns:1fr 1fr}.company-options label{min-height:44px}.result-count small{display:none}button,input,select{min-height:44px;font-size:13px}.pagination{justify-content:space-between;gap:8px}.pagination button{min-height:44px}}
+@media(max-width:600px){.billing-heading{align-items:start;flex-direction:column;margin-bottom:14px}h3{font-size:20px}.export{width:100%}.export select{flex:1}.summary-strip{grid-template-columns:1fr 1fr;gap:16px 0;padding:14px 0}.summary-strip>div{padding:0 12px}.summary-strip>div:nth-child(2){border:0}.summary-strip dt{font-size:10px}.summary-strip dd{font-size:15px}.primary-toolbar{grid-template-columns:1fr auto;gap:10px}.primary-toolbar .search{grid-column:1/-1}.primary-toolbar>button[type=submit]{grid-column:1/-1}.advanced-grid{grid-template-columns:1fr 1fr}.company-options label{min-height:44px}.result-count small{display:none}button,input,select{min-height:44px;font-size:13px}.pagination{justify-content:space-between;gap:8px}.pagination button{min-height:44px}}
 
 /* Retain shared card semantics; identity and actions span each card. Nested invoices scroll independently. */
 @media screen and (max-width:1100px) {
@@ -9,7 +9,7 @@
   table.billing-patient-table.ui-data-table[data-ui-table][data-card-size] > tbody > tr > td.ui-identity::before,
   table.billing-patient-table.ui-data-table[data-ui-table][data-card-size] > tbody > tr > td.actions::before { content:none }
   table.billing-patient-table.ui-data-table[data-ui-table][data-card-size] > tbody > tr > td.amount { font-size:14px }
-  table.billing-patient-table.ui-data-table[data-ui-table][data-card-size] > tbody > tr.invoice-expansion > td { padding:8px }
+  table.billing-patient-table.ui-data-table[data-ui-table][data-card-size] > tbody > tr.invoice-expansion > td { padding:8px 0 }
   .patient-actions.app-action-group > button.app-button[data-action-size] { min-height:44px }
 }
 @media screen and (max-width:420px) {

@@ -16,59 +16,18 @@
   @if (saved()) {
     <p class="success" role="status">{{ t("Saved") }}</p>
   }
-  <button appButton="secondary" type="button"
-    (click)="filtersOpen = !filtersOpen"
-    [attr.aria-expanded]="filtersOpen"
-    aria-controls="staff-filters"
-  >
-    {{ t("Filters") }} ({{ chips.length }})
-  </button>
-  <div class="chips">
-    @for (chip of chips; track chip[0]) {
-      <button appButton="secondary" type="button" (click)="remove(chip[0])">
-        {{
-          t(
-            chip[0] === "search"
-              ? "Search"
-              : chip[0] === "role"
-                ? "Role"
-                : "Status"
-          )
-        }}: {{ t("" + chip[1]) }} ×
-      </button>
-    }
-  </div>
-  @if (filtersOpen) {
-    <form class="filters" id="staff-filters" (ngSubmit)="apply()">
-      <label
-        >{{ t("Search")
-        }}<input
-          name="search"
-          maxlength="100"
-          [(ngModel)]="draft['search']" /></label
-      ><label
-        >{{ t("Role")
-        }}<select name="role" [(ngModel)]="draft['role']">
-          <option value="">{{ t("All") }}</option>
-          @for (role of roles; track role) {
-            <option [value]="role">{{ t(role) }}</option>
-          }
-        </select></label
-      ><label
-        >{{ t("Status")
-        }}<select name="active" [(ngModel)]="draft['active']">
-          <option value="">{{ t("All") }}</option>
-          <option value="true">{{ t("Active") }}</option>
-          <option value="false">{{ t("Inactive") }}</option>
-        </select></label
-      >
-      <div class="actions app-action-group">
-        <button appButton="primary" class="primary" type="submit">{{ t("Apply") }}</button
-        ><button appButton="secondary" type="button" (click)="clear()">{{ t("Clear") }}</button>
+  <form class="ui-filter-form" (ngSubmit)="apply()">
+    <app-filter-panel panelId="staff-filters" [(open)]="filtersOpen" [activeCount]="advancedCount">
+      <div filterBasic>
+        <label class="search">{{t('Search')}}<input type="search" name="search" maxlength="100" [(ngModel)]="draft['search']"></label>
+        <label>{{t('Role')}}<select name="role" [(ngModel)]="draft['role']"><option value="">{{t('All')}}</option>@for(role of roles;track role){<option [value]="role">{{t(role)}}</option>}</select></label>
       </div>
-    </form>
-  }
-  @if (loading()) {
+      <div filterApply><button appButton="primary" type="submit" [disabled]="loading()">{{t('Apply')}}</button><button appButton="secondary" type="button" (click)="clear()" [disabled]="loading()">{{t('Clear')}}</button></div>
+      <div filterAdvanced><label>{{t('Status')}}<select name="active" [(ngModel)]="draft['active']"><option value="">{{t('All')}}</option><option value="true">{{t('Active')}}</option><option value="false">{{t('Inactive')}}</option></select></label></div>
+    </app-filter-panel>
+  </form>
+  <div class="chips">@for(chip of chips;track chip[0]){<button appButton="secondary" type="button" (click)="remove(chip[0])" [disabled]="loading()">{{t(chip[0]==='search'?'Search':chip[0]==='role'?'Role':'Status')}}: {{t(''+chip[1])}} ×</button>}</div>
+  @if (loading() && !data()) {
     <app-table-loading />
   }
   @if (error()) {
@@ -78,22 +37,22 @@
   }
   @if (data(); as p) {
     <div class="surface table-wrap">
-      <div appTableRegion><table appTable="cards" cardSize="narrow">
+      <div appTableRegion><table [attr.aria-busy]="loading()" class="staff-table" appTable="cards" cardSize="narrow">
         <thead>
           <tr>
-            <th>{{ t("Name") }}</th>
-            <th>{{ t("Role") }}</th>
-            <th>{{ t("Status") }}</th>
-            <th>{{ t("Future appointments") }}</th>
-            <th>{{ t("Working hours") }}</th>
-            <th>{{ t("Edit") }}</th>
+            <th class="ui-identity">{{ t("Name") }}</th>
+            <th class="ui-role">{{ t("Role") }}</th>
+            <th class="ui-status">{{ t("Status") }}</th>
+            <th class="ui-count">{{ t("Future appointments") }}</th>
+            <th class="ui-count">{{ t("Working hours") }}</th>
+            <th class="ui-actions">{{ t("Actions") }}</th>
           </tr>
         </thead>
         <tbody>
           @for (row of p.items; track row.id) {
             <tr>
               <td [attr.data-label]="t('Name')">
-                {{ row.fullName }}<small>{{ row.userName }}</small>
+                <div class="identity"><span class="ui-person-avatar" aria-hidden="true">{{row.fullName.trim().slice(0,1)}}</span><div><strong>{{row.fullName}}</strong><small class="ui-secondary">{{row.userName}}</small></div></div>
               </td>
               <td [attr.data-label]="t('Role')">
                 @for (r of row.roles; track r) {
@@ -101,7 +60,7 @@
                 }
               </td>
               <td [attr.data-label]="t('Status')">
-                {{ t(row.isActive ? "Active" : "Inactive") }}
+                <span class="ui-state-badge" [attr.data-active]="row.isActive">{{ t(row.isActive ? "Active" : "Inactive") }}</span>
               </td>
               <td [attr.data-label]="t('Future appointments')">
                 {{ row.futureAppointments }}
@@ -120,12 +79,12 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="6"><app-table-empty /></td>
+              <td colspan="6"><app-table-empty [canClear]="chips.length>0" (clear)="clear()" /></td>
             </tr>
           }
         </tbody>
       </table></div>
-      <app-table-pager [total]="p.total" [page]="p.page" [pageSize]="p.pageSize" [label]="t('Records')" (pageChange)="page($event-p.page)" />
+      <app-table-pager [disabled]="loading()" [total]="p.total" [page]="p.page" [pageSize]="p.pageSize" [label]="t('Records')" (pageChange)="page($event-p.page)" />
     </div>
   }
   @if (selected || statusTarget) {

@@ -1,3 +1,5 @@
+import { filterScope, lastResultPage } from '../../../../shared/table-ui/filter-scope';
+import { FilterPanelComponent } from '../../../../shared/table-ui/filter-panel';
 import { watchClinic } from '../../../../core/services/live-refresh';
 import { TranslateModule } from '@ngx-translate/core';
 import { merge, Subject } from 'rxjs';
@@ -28,7 +30,7 @@ import { CeoLocale } from "../../workspace/ceo-locale";
 @Component({
   selector: "app-staff-list",
   standalone: true,
-  imports: [TranslateModule, TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective,
+  imports: [TranslateModule, FilterPanelComponent, TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective,
     FormsModule,
     RouterLink,
     AddUserComponent,
@@ -61,6 +63,9 @@ export class StaffListComponent {
   draft: Filters = {};
   applied: Filters = {};
   filtersOpen = false;
+  private routeScope = '';
+  private previousDataScope = '';
+  private correctedPage = '';
   showAddForm = false;
   selected: StaffRow | null = null;
   statusTarget: StaffRow | null = null;
@@ -74,8 +79,11 @@ export class StaffListComponent {
           this.applied = {};
           for (const k of ["search", "role", "active", "page"])
             if (p.get(k) != null) this.applied[k] = p.get(k);
-          this.draft = { ...this.applied };
-          this.data.set(null);
+          const scope = filterScope(this.applied);
+          if(scope!==this.routeScope) this.draft = { search:'',role:'',active:'', ...this.applied };
+          this.routeScope=scope;
+          if(scope!==this.previousDataScope)this.data.set(null);
+          this.previousDataScope=scope;
         })), this.reload).pipe(
         tap(() => {
           this.loading.set(true);
@@ -94,6 +102,10 @@ export class StaffListComponent {
         takeUntilDestroyed(),
       )
       .subscribe((x) => {
+        if(x && x.page>lastResultPage(x.total,x.pageSize)) {
+          const correction=this.routeScope+':'+x.page+':'+x.total;
+          if(this.correctedPage!==correction){this.correctedPage=correction;this.loading.set(false);this.navigate({page:lastResultPage(x.total,x.pageSize)});return;}
+        }
         this.data.set(x);
         this.loading.set(false);
       });
@@ -106,6 +118,7 @@ export class StaffListComponent {
       ([k, v]) => k !== "page" && v !== null && v !== undefined && v !== "",
     );
   }
+  get advancedCount() { return this.chips.filter(([key])=>key==='active').length; }
   get pageCount() {
     return Math.max(
       1,
@@ -119,11 +132,13 @@ export class StaffListComponent {
     });
   }
   apply() {
+    if(this.loading()) return;
     this.applied = { ...this.draft, page: 1 };
     this.filtersOpen = false;
     this.navigate();
   }
   clear() {
+    this.draft = {search:'',role:'',active:''};
     this.applied = {};
     this.navigate();
   }
@@ -135,6 +150,7 @@ export class StaffListComponent {
     this.reload.next();
   }
   page(step: number) {
+    if(this.loading() || !step) return;
     this.navigate({ page: (this.data()?.page ?? 1) + step });
   }
   added() {

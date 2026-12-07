@@ -132,40 +132,11 @@
       </div>
 
       <div class="schedule-filter-tools">
-        <div class="schedule-filter-fields">
-          <!-- Search Input -->
-          <div class="search-bar schedule-search">
-            <i class="bi bi-search"></i>
-            <input type="text" [(ngModel)]="searchQuery" (ngModelChange)="onSearchOrFilterChange()"
-              [placeholder]="'COMMON.SEARCH' | translate"
-              [attr.aria-label]="'RECEPTIONIST.SEARCH_PLACEHOLDER' | translate"
-              [title]="'RECEPTIONIST.SEARCH_PLACEHOLDER' | translate" />
-            @if (searchQuery) {
-              <button appButton="secondary" type="button" class="btn-clear-search" (click)="searchQuery = ''; onSearchOrFilterChange()" [title]="'RECEPTIONIST.UI.CLEAR_SEARCH' | translate" [attr.aria-label]="'RECEPTIONIST.UI.CLEAR_SEARCH' | translate">
-                <i class="bi bi-x-lg"></i>
-              </button>
-            }
-          </div>
-
-          <!-- Doctor Filter -->
-          <select class="form-select form-select-sm schedule-filter-select" [attr.aria-label]="'RECEPTIONIST.ALL_DOCTORS' | translate" [(ngModel)]="selectedDoctorFilter"
-            (ngModelChange)="onSearchOrFilterChange()">
-            <option value="">{{ 'RECEPTIONIST.ALL_DOCTORS' | translate }}</option>
-            @for (doc of allDoctors(); track doc.id) {
-              <option [value]="doc.id">{{ doc.name }}</option>
-            }
-          </select>
-
-          <!-- Room Filter -->
-          <select class="form-select form-select-sm schedule-filter-select" [attr.aria-label]="'RECEPTIONIST.ALL_ROOMS' | translate" [(ngModel)]="selectedRoomFilter"
-            (ngModelChange)="onSearchOrFilterChange()">
-            <option value="">{{ 'RECEPTIONIST.ALL_ROOMS' | translate }}</option>
-            @for (room of allRooms(); track room.id) {
-              <option [value]="room.id">{{ room.displayName }}</option>
-            }
-          </select>
-        </div>
-
+        <app-filter-panel panelId="schedule-advanced-filters" [(open)]="filtersOpen" [activeCount]="selectedRoomFilter?1:0">
+          <div filterBasic><label class="search">{{'COMMON.SEARCH'|translate}}<input type="search" [(ngModel)]="searchQuery" (ngModelChange)="onSearchOrFilterChange()" [placeholder]="'RECEPTIONIST.SEARCH_PLACEHOLDER'|translate"></label><label>{{'COMMON.DOCTOR'|translate}}<select [(ngModel)]="selectedDoctorFilter" (ngModelChange)="onSearchOrFilterChange()"><option value="">{{'RECEPTIONIST.ALL_DOCTORS'|translate}}</option>@for(doc of allDoctors();track doc.id){<option [value]="doc.id">{{doc.name}}</option>}</select></label></div>
+          <div filterAdvanced><label>{{'COMMON.ROOM'|translate}}<select [(ngModel)]="selectedRoomFilter" (ngModelChange)="onSearchOrFilterChange()"><option value="">{{'RECEPTIONIST.ALL_ROOMS'|translate}}</option>@for(room of allRooms();track room.id){<option [value]="room.id">{{room.displayName}}</option>}</select></label></div>
+        </app-filter-panel>
+        @if(selectedRoomFilter){<div class="chips"><button appButton="secondary" type="button" (click)="selectedRoomFilter='';onSearchOrFilterChange()" [attr.aria-label]="'RECEPTIONIST.UI.RESET_FILTERS'|translate">{{'COMMON.ROOM'|translate}}: @for(room of allRooms();track room.id){@if(room.id===selectedRoomFilter){ {{room.displayName}} }} ×</button></div>}
         <div class="schedule-view-controls">
           @if (searchQuery || selectedDoctorFilter || selectedRoomFilter || selectedFilter !== 'All') {
             <button appButton="secondary" actionSize="compact" type="button" class="btn btn-outline-secondary btn-sm px-2 py-1" (click)="resetFilters()"

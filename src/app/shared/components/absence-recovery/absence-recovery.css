@@ -218,3 +218,5 @@ summary:focus-visible {
     min-height: 44px;
   }
 }
+
+.attention-row,.impact-row,.candidate-row,.absence-history { transform:none; animation:none; transition:none; min-width:0; overflow-wrap:anywhere; }

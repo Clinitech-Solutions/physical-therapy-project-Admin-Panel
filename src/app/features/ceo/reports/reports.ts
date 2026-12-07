@@ -1,3 +1,5 @@
+import { filterScope, lastResultPage } from '../../../shared/table-ui/filter-scope';
+import { FilterPanelComponent } from '../../../shared/table-ui/filter-panel';
 import { ClinicResource, watchClinic } from '../../../core/services/live-refresh';
 import { merge, Subject } from 'rxjs';
 import { TableLoadingComponent } from '../../../shared/table-ui/table-ui';
@@ -22,7 +24,7 @@ import { CeoLocale } from "../workspace/ceo-locale";
 @Component({
   selector: "app-ceo-reports",
   standalone: true,
-  imports: [TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective, FormsModule, RouterLink, PrintButtonComponent],
+  imports: [FilterPanelComponent, TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective, FormsModule, RouterLink, PrintButtonComponent],
   templateUrl: "./reports.html",
   styleUrl: "../workspace/workspace.css",
 })
@@ -58,6 +60,9 @@ export class Reports {
   ];
   kind = "patient-collections";
   filtersOpen = false;
+  private routeScope = '';
+  private previousDataScope = '';
+  private correctedPage = '';
   applied: Filters = {};
   draft: Filters = {};
   detail: ReportRow | null = null;
@@ -82,8 +87,11 @@ export class Reports {
             this.applied["from"] ??=
               String(this.applied["to"]).slice(0, 7) + "-01";
           }
-          this.draft = { ...this.applied };
-          this.data.set(null);
+          const scope = filterScope({kind:this.kind,...this.applied});
+          if(scope!==this.routeScope) this.draft = { search:'',patientId:'',companyId:'',clinicianId:'',funding:'',status:'',method:'', ...this.applied };
+          this.routeScope=scope;
+          if(scope!==this.previousDataScope)this.data.set(null);
+          this.previousDataScope=scope;
           this.detail = null;
         })), this.reload).pipe(
         tap(() => {
@@ -105,6 +113,10 @@ export class Reports {
         takeUntilDestroyed(),
       )
       .subscribe((x) => {
+        if(x && x.page>lastResultPage(x.total,x.pageSize)) {
+          const correction=this.routeScope+':'+x.page+':'+x.total;
+          if(this.correctedPage!==correction){this.correctedPage=correction;this.loading.set(false);this.navigate({page:lastResultPage(x.total,x.pageSize)});return;}
+        }
         this.data.set(x);
         this.loading.set(false);
       });
@@ -140,6 +152,7 @@ export class Reports {
       ([k, v]) => k !== "page" && v !== "" && v != null,
     );
   }
+  get advancedCount() { return this.chips.filter(([key])=>!['from','to'].includes(key)).length; }
   label(k: string) {
     return this.t(
       (
@@ -172,11 +185,14 @@ export class Reports {
     this.reload.next();
   }
   apply() {
+    if(this.loading()) return;
+    if(this.draft['from'] && this.draft['to'] && String(this.draft['from'])>String(this.draft['to'])) { this.error.set(this.t('From')+' ≤ '+this.t('To')); return; }
     this.applied = { ...this.draft, page: 1 };
     this.filtersOpen = false;
     this.navigate();
   }
   clear() {
+    this.draft = !this.balance && !this.statement ? {from:this.locale.today().slice(0,7)+'-01',to:this.locale.today()} : {};
     this.applied = {};
     this.navigate();
   }
@@ -185,6 +201,7 @@ export class Reports {
     this.navigate({ page: 1 });
   }
   page(step: number) {
+    if(this.loading() || !step) return;
     this.navigate({ page: (this.data()?.page ?? 1) + step });
   }
   export() {

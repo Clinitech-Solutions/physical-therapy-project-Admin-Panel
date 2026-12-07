@@ -405,15 +405,15 @@
             <div appTableRegion><table appTable="cards" cardSize="medium" class="profile-table">
               <thead>
                 <tr>
-                  <th>#</th>
+                  <th class="ui-count">#</th>
                   <th>{{ t("DAY", "Day") }}</th>
                   <th>{{ t("DATE", "Date") }}</th>
                   <th>{{ t("SCHEDULED", "Scheduled time") }}</th>
-                  <th>{{ t("DOCTOR_ROOM", "Doctor / Room") }}</th>
+                  <th class="ui-identity">{{ t("DOCTOR_ROOM", "Doctor / Room") }}</th>
                   <th>{{ t("ATTENDANCE", "Actual check-in / out") }}</th>
                   <th>{{ t("COVERAGE", "Patient coverage") }}</th>
-                  <th>{{ t("STATUS", "Status") }}</th>
-                  <th>{{ t("EDIT", "Edit") }}</th>
+                  <th class="ui-status">{{ t("STATUS", "Status") }}</th>
+                  <th class="ui-actions">{{ t("EDIT", "Edit") }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -764,11 +764,11 @@
             <thead>
               <tr>
                 <th>{{ t("DATE", "Date") }}</th>
-                <th>{{ t("INVOICE", "Invoice") }}</th>
+                <th class="ui-reference">{{ t("INVOICE", "Invoice") }}</th>
                 <th>{{ t("PAYER", "Payer") }}</th>
-                <th>{{ t("AMOUNT", "Amount") }}</th>
+                <th class="ui-money">{{ t("AMOUNT", "Amount") }}</th>
                 <th>{{ t("METHOD", "Method") }}</th>
-                <th>{{ t("REFERENCE", "Reference") }}</th>
+                <th class="ui-reference">{{ t("REFERENCE", "Reference") }}</th>
               </tr>
             </thead>
             <tbody>
