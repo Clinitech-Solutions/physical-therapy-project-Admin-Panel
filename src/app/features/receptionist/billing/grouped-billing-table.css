@@ -20,7 +20,7 @@ small { display:block; color:var(--text-secondary); font-size:11px; line-height:
 .amount { font-size:14px; text-align:end; font-variant-numeric:tabular-nums }
 .money-value { display:inline-block; white-space:nowrap; unicode-bidi:isolate; font-variant-numeric:tabular-nums }
 .remaining strong { font-size:15px; font-weight:700 }
-.balance-value { min-width:0 }
+.balance-value { display:grid; justify-items:end; gap:4px; min-width:0; white-space:normal }
 .status {
   color:var(--text-secondary);
   margin-top:3px;

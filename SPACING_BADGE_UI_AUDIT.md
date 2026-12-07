@@ -1,6 +1,6 @@
 # Spacing and badge audit
 
-Date: 7 December 2026. Scope: existing frontend routes and shared components. API contracts, authorization, statuses/transitions, real-time subscriptions and financial/print data preparation are unchanged.
+Date: 7 December 2026. Scope: existing frontend routes and shared components. API contracts, authorization, statuses/transitions and financial/print data preparation are unchanged. Reception's reassessment summary and modal share one view-owned query and its existing real-time invalidation sources.
 
 ## Shared definitions
 
@@ -16,12 +16,12 @@ Every row was inspected in source. Rendered verification is recorded below after
 
 | Role / screen or component | Correction or retained suitable layout |
 | --- | --- |
-| Reception dashboard / Sessions Timeline | Added one padded heading/filter wrapper, aligned it to the retained table inset; actions start below Action; readable status/room badges. |
+| Reception dashboard / Sessions Timeline | Added one padded heading/filter wrapper, aligned it to the retained table inset; actions start below Action; readable status/room badges. Replaced the large reassessment section with a matching summary card and a lazy, accessible modal containing the existing read-only queue. |
 | Reception patients | Same filter inset; removed tiny inline progress, insurer and approval badge fonts; table/actions retained. |
 | Patient Profile: header and all tabs | Removed mobile 10px/20px badge overrides; shared metadata sizing; aligned header/content/footer insets; retained editor, tabs and document spacing. |
 | Reception schedule, timeline and responsive cards | Status, room/clinician metadata, type/date/session-count pills standardized; stationary cards; workflow colors match dashboard. |
 | Reception booking form and appointment preview | Card/column gaps use scale; removed stacked label/control margins; readable patient/gender/role/slot labels; removed extra page inset. |
-| Reception billing / expanded invoices | Funding and payment-status labels standardized; readable removable chips; adjacent actions; removed nested page/component padding. |
+| Reception billing / expanded invoices | Funding and payment-status labels standardized; readable removable chips; adjacent actions; removed nested page/component padding. Remaining amount and its payment badge stack within their cell to prevent large values overflowing. |
 | Reception collection, invoice and allocation dialogs | Existing shared modal inset/action groups retained; inherited badges updated. |
 | Reception Rooms / add/edit dialog | Removed duplicate page padding and doubled header/grid gap; token card inset, readable capacity/active status; existing modal padding retained. |
 | Reception insurance portals | Token card header/body/footer spacing; removed tiny provider-reference font; stationary card hover. |
@@ -52,6 +52,10 @@ Missing padding around direct card children; an independently inset table; actio
 
 ## Verification
 
-- 472 tests / 64 files passed; application and spec TypeScript checks passed.
-- Production build and final browser/print measurements: in progress.
+- 476 tests / 65 files passed, including Reception summary/modal integration and existing clinical, financial and queue tests; application and spec TypeScript checks passed.
+- Production build passed. Existing warnings remain for the 1.56 MB initial bundle (1.5 MB warning budget) and CEO workspace stylesheet (5.60 kB against a 4 kB warning budget).
+- DOM/network checks covered 137 screen/state combinations across 35 route/view variants, desktop/tablet/mobile, English/Arabic and both themes. Final targeted checks found no page overflow, badge clipping, split words, action-column misalignment, money-cell overflow or hover movement. Pending remains a single-line pill with 13px text and a 28px minimum height.
+- Additional fixture checks passed for collection/finance/staff dialogs, patient-profile sections, Senior absence/reassessment sections and booking appointment previews. Nine A4 print documents (61 pages) passed geometry, margins, readable type, complete row scope and repeated-header checks.
+- Reception-specific checks cover zero/non-zero counts, initial loading/failure, retry, completed/cancelled history, a long queue, contained scrolling, modal title association, keyboard focus/Escape/focus return and repeated opening without duplicate queue or timeline reads. Unit coverage verifies one shared live refresh updates both count and open queue after request transitions; timeline filters remain intact. Reception gains no clinical actions, and existing Senior detail links and return parameters remain unchanged.
+- Targeted screenshots were reviewed for the summary-card alignment, compact empty modal and Pending pill. Browser evidence is in the workspace sibling `uat-artifacts/spacing-badge-20261207` and `uat-artifacts/reception-reassessment-20261207` directories.
 - Browser fixtures are synthetic and intercept API calls; they do not certify a live backend or physical devices. No production writes, push or deployment are part of this pass.

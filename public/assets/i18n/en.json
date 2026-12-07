@@ -200,6 +200,12 @@
     "NOTIFICATIONS": "Notifications"
   },
   "RECEPTIONIST": {
+    "REASSESSMENT_SUMMARY": {
+      "TITLE": "Reassessments",
+      "OPEN": "Open requests",
+      "VIEW": "View requests",
+      "UNAVAILABLE": "Request count unavailable"
+    },
     "DASHBOARD_TITLE": "Receptionist Dashboard",
     "DASHBOARD_SUB": "Overview of today's clinic activity",
     "PATIENTS_TITLE": "Patient Directory",

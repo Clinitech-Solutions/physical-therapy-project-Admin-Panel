@@ -221,6 +221,12 @@
     "NOTIFICATIONS": "الإشعارات"
   },
   "RECEPTIONIST": {
+    "REASSESSMENT_SUMMARY": {
+      "TITLE": "إعادة التقييم",
+      "OPEN": "طلبات مفتوحة",
+      "VIEW": "عرض الطلبات",
+      "UNAVAILABLE": "تعذر تحميل عدد الطلبات"
+    },
     "DASHBOARD_TITLE": "لوحة الاستقبال",
     "DASHBOARD_SUB": "نظرة عامة على نشاط العيادة اليوم",
     "PATIENTS_TITLE": "سجل المرضى",

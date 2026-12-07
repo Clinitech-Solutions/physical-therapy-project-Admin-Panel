@@ -6,8 +6,6 @@
     </div>
   </div>
 
-  <app-reassessment-queue />
-
   @if (loading()) { <app-table-loading /> }
   @if (actionError()) {
     <div class="alert alert-warning" role="alert">{{ locale.label(actionError()) }}
@@ -42,7 +40,7 @@
     <p class="text-muted small">{{ 'RECEPTIONIST.UI.STATUS_CONFIGURATION_NOTICE' | translate }}</p>
   }
   <!-- KPI Row (Bound Strictly to receptionistService.stats()) -->
-  <div class="kpi-row">
+  <div class="kpi-row dashboard-summary">
     <div class="stat-card border-start-teal">
       <div class="stat-label">{{ 'RECEPTIONIST.TODAYS_SESSIONS' | translate }}</div>
       <div class="stat-value text-teal">{{ receptionistService.stats()?.todaysSessions ?? '?' }}</div>
@@ -50,6 +48,21 @@
     <div class="stat-card border-start-blue">
       <div class="stat-label">{{ 'RECEPTIONIST.COMPLETED_SESSIONS' | translate }}</div>
       <div class="stat-value text-blue">{{ receptionistService.stats()?.completedSessions ?? '?' }}</div>
+    </div>
+    <div class="stat-card border-start-blue reassessment-summary">
+      <div class="stat-label">{{ 'RECEPTIONIST.REASSESSMENT_SUMMARY.TITLE' | translate }}</div>
+      <div class="stat-value text-blue" aria-live="polite" [attr.aria-busy]="reassessments.loading()">
+        {{ reassessments.loading() ? '—' : (reassessments.count() ?? '—') }}
+      </div>
+      <div class="stat-sub">{{ 'RECEPTIONIST.REASSESSMENT_SUMMARY.OPEN' | translate }}</div>
+      @if(reassessments.error()) {
+        <small class="reassessment-count-error" role="alert">{{ 'RECEPTIONIST.REASSESSMENT_SUMMARY.UNAVAILABLE' | translate }}</small>
+      }
+      <button #reassessmentTrigger appButton="secondary" actionSize="compact" type="button"
+        aria-haspopup="dialog" aria-controls="reassessment-queue-content" [attr.aria-expanded]="reassessmentsOpen()"
+        (click)="openReassessments()">
+        {{ 'RECEPTIONIST.REASSESSMENT_SUMMARY.VIEW' | translate }}
+      </button>
     </div>
     <div class="stat-card border-start-amber">
       <div class="stat-label">{{ 'RECEPTIONIST.PENDING_PAYMENTS' | translate }}</div>
@@ -163,6 +176,22 @@
     </div>
   </div>
 </div>
+
+<p-dialog [visible]="reassessmentsOpen()" (visibleChange)="reassessmentsOpen.set($event)"
+  [header]="'RECEPTIONIST.REASSESSMENT_SUMMARY.TITLE' | translate"
+  [closeAriaLabel]="'DOCTOR.CLOSE' | translate"
+  [modal]="true" [blockScroll]="true" [focusTrap]="true" [focusOnShow]="true"
+  [closeOnEscape]="true" [dismissableMask]="false" [draggable]="false" [resizable]="false"
+  appendTo="body" styleClass="receptionist-modal reassessment-modal"
+  [style]="{width:'960px',maxWidth:'calc(100vw - 24px)',maxHeight:'calc(100dvh - 32px)'}"
+  [contentStyle]="{overflow:'auto',minHeight:'0'}"
+  (onHide)="restoreReassessmentFocus()">
+  @if(reassessmentsOpen()) {
+    <div id="reassessment-queue-content" [dir]="locale.language === 'ar-EG' ? 'rtl' : 'ltr'">
+      <app-reassessment-queue [embedded]="true" [(includeHistory)]="reassessmentHistory" />
+    </div>
+  }
+</p-dialog>
 
 <!-- Patient Profile Modal -->
 <app-patient-profile

@@ -170,6 +170,7 @@
 .legacy-queue h2 {
   margin: 0;
 }
+.legacy-queue.embedded header { justify-content: flex-end; }
 .legacy-queue p,
 .legacy-queue small {
   font-size: 13px;
