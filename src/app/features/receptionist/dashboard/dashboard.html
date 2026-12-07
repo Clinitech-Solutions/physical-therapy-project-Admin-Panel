@@ -1,13 +1,4 @@
-<div class="page-content receptionist-page">
-  <div class="page-header">
-    <div>
-      <h2 class="font-clash">{{ 'RECEPTIONIST.DASHBOARD_TITLE' | translate }}</h2>
-      <p>{{ 'RECEPTIONIST.DASHBOARD_SUB' | translate }}</p>
-    </div>
-  </div>
-
-  <app-reassessment-queue />
-
+<div class="receptionist-page">
   @if (loading()) { <app-table-loading /> }
   @if (actionError()) {
     <div class="alert alert-warning" role="alert">{{ locale.label(actionError()) }}
@@ -42,7 +33,7 @@
     <p class="text-muted small">{{ 'RECEPTIONIST.UI.STATUS_CONFIGURATION_NOTICE' | translate }}</p>
   }
   <!-- KPI Row (Bound Strictly to receptionistService.stats()) -->
-  <div class="kpi-row">
+  <div class="kpi-row dashboard-summary">
     <div class="stat-card border-start-teal">
       <div class="stat-label">{{ 'RECEPTIONIST.TODAYS_SESSIONS' | translate }}</div>
       <div class="stat-value text-teal">{{ receptionistService.stats()?.todaysSessions ?? '?' }}</div>
@@ -50,6 +41,21 @@
     <div class="stat-card border-start-blue">
       <div class="stat-label">{{ 'RECEPTIONIST.COMPLETED_SESSIONS' | translate }}</div>
       <div class="stat-value text-blue">{{ receptionistService.stats()?.completedSessions ?? '?' }}</div>
+    </div>
+    <div class="stat-card border-start-blue reassessment-summary">
+      <div class="stat-label">{{ 'RECEPTIONIST.REASSESSMENT_SUMMARY.TITLE' | translate }}</div>
+      <div class="stat-value text-blue" aria-live="polite" [attr.aria-busy]="reassessments.loading()">
+        {{ reassessments.loading() ? '—' : (reassessments.count() ?? '—') }}
+      </div>
+      <div class="stat-sub">{{ 'RECEPTIONIST.REASSESSMENT_SUMMARY.OPEN' | translate }}</div>
+      @if(reassessments.error()) {
+        <small class="reassessment-count-error" role="alert">{{ 'RECEPTIONIST.REASSESSMENT_SUMMARY.UNAVAILABLE' | translate }}</small>
+      }
+      <button #reassessmentTrigger appButton="secondary" actionSize="compact" type="button"
+        aria-haspopup="dialog" aria-controls="reassessment-queue-content" [attr.aria-expanded]="reassessmentsOpen()"
+        (click)="openReassessments()">
+        {{ 'RECEPTIONIST.REASSESSMENT_SUMMARY.VIEW' | translate }}
+      </button>
     </div>
     <div class="stat-card border-start-amber">
       <div class="stat-label">{{ 'RECEPTIONIST.PENDING_PAYMENTS' | translate }}</div>
@@ -68,12 +74,14 @@
 
   <!-- Daily Timeline (Bound to receptionistService.todaySessions()) -->
   <div class="table-panel">
+    <div class="table-panel-controls">
     <h4>{{'RECEPTIONIST.TIMELINE_TITLE'|translate}}</h4>
     <app-filter-panel panelId="timeline-advanced-filters" [(open)]="filtersOpen" [activeCount]="filterRoom()?1:0">
       <div filterBasic><label class="search">{{'COMMON.SEARCH'|translate}}<input type="search" [placeholder]="'RECEPTIONIST.SEARCH_PLACEHOLDER'|translate" [ngModel]="searchPatient()" (ngModelChange)="onSearchChange($event)"></label><label>{{'COMMON.DOCTOR'|translate}}<select [ngModel]="filterDoctor()" (ngModelChange)="onDoctorFilterChange($event)"><option value="">{{'RECEPTIONIST.ALL_DOCTORS'|translate}}</option>@for(doc of allDoctors();track doc.id){<option [value]="doc.id">{{doc.name}}</option>}</select></label></div>
       <div filterAdvanced><label>{{'COMMON.ROOM'|translate}}<select [ngModel]="filterRoom()" (ngModelChange)="onRoomFilterChange($event)"><option value="">{{'RECEPTIONIST.ALL_ROOMS'|translate}}</option>@for(room of allRooms();track room.id){<option [value]="room.id">{{room.displayName}}</option>}</select></label></div>
     </app-filter-panel>
     @if(filterRoom()){<div class="chips"><button appButton="secondary" type="button" (click)="onRoomFilterChange('')" [attr.aria-label]="'RECEPTIONIST.UI.RESET_FILTERS'|translate">{{'COMMON.ROOM'|translate}}: @for(room of allRooms();track room.id){@if(room.id===filterRoom()){ {{room.displayName}} }} ×</button></div>}
+    </div>
     <div class="table-scroll-area">
       <div appTableRegion><table appTable="cards" cardSize="medium">
         <thead>
@@ -109,8 +117,8 @@
             <td>
               <span class="badge" [ngClass]="{
                   'badge-success': statusStr === 'Confirmed' || statusStr === 'Completed',
-                  'badge-info': statusStr === 'In Progress' || statusStr === 'Waiting',
-                  'badge-warning': statusStr === 'Pending',
+                  'badge-info': statusStr === 'In Progress',
+                  'badge-warning': statusStr === 'Pending' || statusStr === 'Waiting',
                   'badge-error': statusStr === 'Cancelled' || statusStr === 'NoShow'
                 }">
                 @if(statusStr === 'Confirmed') { {{ 'RECEPTIONIST.CONFIRMED' | translate }} }
@@ -124,7 +132,7 @@
               </span>
             </td>
             <td class="ui-actions">
-              <div class="d-flex gap-1 justify-content-end align-items-center">
+              <div class="ui-row-actions">
                 @if(statusStr === 'Confirmed' || statusStr === 'Pending') {
                 <button appButton="primary" actionSize="compact" type="button" class="btn-action action-primary" [attr.data-tip]="'RECEPTIONIST.CHECK_IN' | translate"
                   [disabled]="workflow.mutation.busy() || !workflow.canTransition('In Progress')" (click)="onCheckInClick(session)" [attr.aria-label]="'RECEPTIONIST.CHECK_IN' | translate">
@@ -161,6 +169,22 @@
     </div>
   </div>
 </div>
+
+<p-dialog [visible]="reassessmentsOpen()" (visibleChange)="reassessmentsOpen.set($event)"
+  [header]="'RECEPTIONIST.REASSESSMENT_SUMMARY.TITLE' | translate"
+  [closeAriaLabel]="'DOCTOR.CLOSE' | translate"
+  [modal]="true" [blockScroll]="true" [focusTrap]="true" [focusOnShow]="true"
+  [closeOnEscape]="true" [dismissableMask]="false" [draggable]="false" [resizable]="false"
+  appendTo="body" styleClass="receptionist-modal reassessment-modal"
+  [style]="{width:'960px',maxWidth:'calc(100vw - 24px)',maxHeight:'calc(100dvh - 32px)'}"
+  [contentStyle]="{overflow:'auto',minHeight:'0'}"
+  (onHide)="restoreReassessmentFocus()">
+  @if(reassessmentsOpen()) {
+    <div id="reassessment-queue-content" [dir]="locale.language === 'ar-EG' ? 'rtl' : 'ltr'">
+      <app-reassessment-queue [embedded]="true" [(includeHistory)]="reassessmentHistory" />
+    </div>
+  }
+</p-dialog>
 
 <!-- Patient Profile Modal -->
 <app-patient-profile

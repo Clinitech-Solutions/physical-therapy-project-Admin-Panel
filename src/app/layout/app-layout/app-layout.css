@@ -14,3 +14,16 @@
   margin: 0.5rem 1rem;
   color: var(--text-secondary);
 }
+
+.app-layout { block-size: 100dvh; min-block-size: 0; overflow: hidden; }
+.main-content { min-block-size: 0; block-size: 100%; overflow: hidden; }
+.main-content, .page-content { min-width: 0; }
+.page-scroll { flex: 1 1 0; min-block-size: 0; min-width: 0; overflow: auto; overscroll-behavior-block: contain; }
+.skip-to-content { position: fixed; inset-block-start: 8px; inset-inline-start: 8px; z-index: 2100; padding: 8px 12px; background: var(--bg-card); color: var(--text-primary); transform: translateY(-160%); }
+.skip-to-content:focus { transform: translateY(0); outline: 2px solid var(--mq-blue); }
+@media print {
+  app-sidebar, app-topbar, .skip-to-content, .navigation-backdrop, .ceo-toast, .live-refresh-status { display: none; }
+  .main-content { margin-inline-start: 0; }
+  .app-layout, .main-content, .page-scroll { block-size: auto; overflow: visible; }
+  .page-scroll { flex: none; }
+}

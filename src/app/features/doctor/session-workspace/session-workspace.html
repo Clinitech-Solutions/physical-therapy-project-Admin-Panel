@@ -33,13 +33,13 @@
     {{'ABSENCE.START_BLOCKED'|translate}}
   </p>
   } @if (w.visit.coveringTreatment) {
-  <span class="clinical-badge">{{'ABSENCE.COVERING_TREATMENT'|translate}}</span>
+  <span class="clinical-badge ui-badge">{{'ABSENCE.COVERING_TREATMENT'|translate}}</span>
   }
   <header class="clinical-card patient-heading">
     <div class="patient-cell">
       <app-patient-avatar [name]="w.visit.patientName" />
       <div>
-        <h1>{{ w.visit.patientName }}</h1>
+        <h2 dir="auto">{{ w.visit.patientName }}</h2>
         <p>
           {{ "DOCTOR.GENDER." + w.visit.gender | translate }} @if
           (w.visit.phone) { &middot; <bdi>{{ w.visit.phone }}</bdi>
@@ -47,7 +47,7 @@
         </p>
       </div>
     </div>
-    <span class="clinical-badge" [attr.data-state]="w.visit.state"
+    <span class="clinical-badge ui-badge" [attr.data-state]="w.visit.state"
       >{{ "DOCTOR.STATES." + w.visit.state | translate }}</span
     >@if (scheduleRoute === '/doctor/dashboard') {<button appButton="secondary" type="button"
       class="btn btn-outline-secondary review-trigger"
@@ -327,7 +327,7 @@
               <p class="note-preview">{{ previous.progressNotes }}</p>
               }
             </div>
-            <span class="clinical-badge"
+            <span class="clinical-badge ui-badge"
               >{{ (previous.treatmentEndedAt ? "DOCTOR.COMPLETED" :
               "DOCTOR.SAVED_RECORD" ) | translate }}</span
             >
@@ -524,7 +524,7 @@
     <div class="review-history">
       @for (r of w.reassessments; track r.id) {
       <article class="previous-note" [class.linked-review]="r.id === linkedReview()">
-        <span class="clinical-badge"
+        <span class="clinical-badge ui-badge"
           >{{ "DOCTOR.REVIEW_STATES." + r.state | translate }}</span
         >
         <app-reassessment-outcome [request]="r" />

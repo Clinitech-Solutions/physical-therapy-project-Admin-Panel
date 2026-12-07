@@ -1,6 +1,5 @@
 <section class="workspace">
-  <header class="heading">
-    <h1>{{ t("Staff") }}</h1>
+  <header class="page-actions">
     <div class="actions app-action-group">
       <a class="button" routerLink="/senior/absence-coverage">{{
         t("Manage absence coverage")
@@ -56,7 +55,7 @@
               </td>
               <td [attr.data-label]="t('Role')">
                 @for (r of row.roles; track r) {
-                  <span class="status">{{ t(r) }}</span>
+                  <span class="status ui-badge ui-badge-secondary">{{ t(r) }}</span>
                 }
               </td>
               <td [attr.data-label]="t('Status')">

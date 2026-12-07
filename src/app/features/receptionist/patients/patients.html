@@ -1,15 +1,12 @@
-<div class="page-content receptionist-page">
-  <div class="page-header">
-    <div>
-      <h2 class="font-clash">{{ 'RECEPTIONIST.PATIENTS_TITLE' | translate }}</h2>
-      <p>{{ 'RECEPTIONIST.PATIENTS_SUB' | translate }}</p>
-    </div>
+<div class="receptionist-page">
+  <div class="page-actions">
     <button appButton="primary" type="button" class="btn btn-primary" (click)="openDrawer()">
       <i class="bi bi-person-plus"></i> {{ 'RECEPTIONIST.ADD_PATIENT' | translate }}
     </button>
   </div>
 
   <div class="table-panel">
+    <div class="table-panel-controls">
     <app-filter-panel panelId="patient-advanced-filters" [(open)]="filtersOpen" [activeCount]="filterCompany()==='All'?0:1">
       <div filterBasic>
         <label class="search">{{'COMMON.SEARCH'|translate}}<input type="search" dir="auto" [placeholder]="'RECEPTIONIST.SEARCH_PLACEHOLDER'|translate" [(ngModel)]="searchQuery"></label>
@@ -28,6 +25,7 @@
     }
     @if (isLoading()) { <app-table-loading /> }
     <!-- Patients Table -->
+    </div>
     <div class="table-scroll-area">
       <div appTableRegion><table appTable="cards" cardSize="narrow">
         <thead>
@@ -52,7 +50,7 @@
                         {{ locale.patientName(patient) }}
                       </button>
                       @if(patient.treatmentPlan) {
-                        <button type="button" appButton="secondary" class="badge badge-warning inline-control" (click)="viewPatient(patient)" style="cursor: pointer; font-size: 0.65rem;" [title]="'RECEPTIONIST.UI.TREATMENT_PLAN' | translate" >
+                        <button type="button" appButton="secondary" class="badge badge-warning inline-control" (click)="viewPatient(patient)" style="cursor: pointer;" [title]="'RECEPTIONIST.UI.TREATMENT_PLAN' | translate" >
                           <i class="bi bi-clock-history"></i> {{ patient.treatmentPlan.totalSessions }} {{ 'RECEPTIONIST.UI.SESSIONS' | translate }}
                         </button>
                       }
@@ -81,11 +79,11 @@
                 </span>
                 @if(patient.paymentType === 'Insurance' && patient.insuranceDetails) {
                   <div class="d-flex align-items-center gap-1 mt-1">
-                    <span class="badge border text-body" style="font-size: 10px;">{{ patient.insuranceDetails.company }}</span>
+                    <span class="badge border text-body">{{ patient.insuranceDetails.company }}</span>
                     @if(patient.insuranceDetails.employer) {
-                      <span class="badge border text-secondary" style="font-size: 10px;" [title]="'RECEPTIONIST.EMPLOYER' | translate">{{ patient.insuranceDetails.employer }}</span>
+                      <span class="badge border text-secondary" [title]="'RECEPTIONIST.EMPLOYER' | translate">{{ patient.insuranceDetails.employer }}</span>
                     }
-                    <span class="badge" [ngClass]="patient.insuranceDetails.status === 'Approved' ? 'badge-success' : 'badge-warning'" style="font-size: 10px;">
+                    <span class="badge" [ngClass]="patient.insuranceDetails.status === 'Approved' ? 'badge-success' : 'badge-warning'">
                       {{ patient.insuranceDetails.status | receptionistText }}
                     </span>
                   </div>

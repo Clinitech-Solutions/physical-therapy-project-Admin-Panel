@@ -59,7 +59,7 @@ html:not(.light) .receptionist-modal {
 .receptionist-page .text-info,
 .receptionist-modal .text-info { color: var(--color-info) !important; }
 
-.receptionist-page :is(.page-header, .table-toolbar, .portal-card-header) {
+.receptionist-page :is(.table-toolbar, .portal-card-header) {
   flex-wrap: wrap;
   gap: 1rem;
 }
@@ -142,7 +142,6 @@ html[dir='rtl'] .receptionist-page .border-start { border-left: 0 !important; bo
   .receptionist-page .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
-  .receptionist-page .page-header { align-items: stretch; }
   .receptionist-page .table-toolbar > .d-flex { width: 100%; }
   .receptionist-page .table-toolbar select { flex: 1 1 140px; }
   .receptionist-modal .modal-form-grid { grid-template-columns: minmax(0, 1fr) !important; }
@@ -263,7 +262,7 @@ html[dir='rtl'] .receptionist-page .border-start { border-left: 0 !important; bo
   .receptionist-page.schedule-page .schedule-heading-copy { min-width: 0; }
   .receptionist-page.schedule-page .schedule-title-row h2 { font-size: 1.35rem; }
   .receptionist-page.schedule-page .header-icon-box { width: 34px; height: 34px; font-size: 1.1rem; }
-  .receptionist-page.schedule-page .date-chip { padding: 0.2rem 0.5rem; font-size: 0.7rem; }
+  .receptionist-page.schedule-page .date-chip { padding: var(--ui-badge-padding-block) var(--ui-badge-padding-inline); font-size: var(--ui-badge-secondary-size); }
 
   .receptionist-page.schedule-page .schedule-header-actions { width: 100%; }
   .receptionist-page.schedule-page .schedule-header-actions > .btn { flex: 1; justify-content: center; min-height: 36px; }

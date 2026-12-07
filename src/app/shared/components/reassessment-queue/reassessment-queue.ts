@@ -1,4 +1,4 @@
-import { watchClinic } from '../../../core/services/live-refresh';
+import { ReassessmentQueueState } from './reassessment-queue-state';
 import { TableEmptyComponent } from '../../table-ui/table-ui';
 import { TableLoadingComponent } from '../../table-ui/table-ui';
 import { ActionButtonDirective } from '../../action-ui/action-button';
@@ -12,16 +12,13 @@ import {
   computed,
   DestroyRef,
   ElementRef,
+  effect,
+  model,
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
-import { TranslateModule, TranslateService } from "@ngx-translate/core";
-import { firstValueFrom } from "rxjs";
+import { TranslateModule } from "@ngx-translate/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import {
-  DoctorWorkspaceService,
-  clinicalError,
-} from "../../../core/services/doctor-workspace.service";
 import { ReassessmentRequest } from "../../../core/models/doctor-workspace.model";
 import { ClinicalLocale } from "../../clinical-locale";
 import { PatientAvatar } from "../../../features/doctor/patient-avatar";
@@ -31,9 +28,9 @@ import { PatientAvatar } from "../../../features/doctor/patient-avatar";
   standalone: true,
   imports: [TableEmptyComponent, TableLoadingComponent, ActionButtonDirective, CommonModule, RouterLink, TranslateModule, PatientAvatar],
   template: `@if (!review()) {
-      <section class="review-queue legacy-queue">
+      <section class="review-queue legacy-queue" [class.embedded]="embedded()">
         <header>
-          <h2>
+          @if (!embedded()) { <h2>
             {{ "DOCTOR.REASSESSMENT_QUEUE" | translate }}
             @if (hasLoaded() && !error()) {
               <span class="queue-count"
@@ -41,7 +38,7 @@ import { PatientAvatar } from "../../../features/doctor/patient-avatar";
                 {{ "DOCTOR.PENDING_REVIEWS" | translate }}</span
               >
             }
-          </h2>
+          </h2> }
           <button appButton="secondary"
             type="button"
             class="btn btn-outline-secondary"
@@ -51,7 +48,7 @@ import { PatientAvatar } from "../../../features/doctor/patient-avatar";
             {{ "DOCTOR.REFRESH" | translate }}
           </button>
         </header>
-        <p>{{ "DOCTOR.REVIEW_NO_FINANCE" | translate }}</p>
+        @if (!embedded()) { <p>{{ "DOCTOR.REVIEW_NO_FINANCE" | translate }}</p> }
         <label class="history-toggle"
           ><input
             type="checkbox"
@@ -69,7 +66,7 @@ import { PatientAvatar } from "../../../features/doctor/patient-avatar";
             <button appButton="secondary"
               type="button"
               class="btn btn-outline-secondary"
-              (click)="load()"
+              (click)="retry()"
             >
               {{ "DOCTOR.RETRY" | translate }}
             </button>
@@ -81,7 +78,7 @@ import { PatientAvatar } from "../../../features/doctor/patient-avatar";
               <app-patient-avatar [name]="r.patientName" />
               <div class="request-context">
                 <strong>{{ r.patientName }}</strong
-                ><span class="request-status" [attr.data-state]="r.state">{{
+                ><span class="request-status ui-badge" [attr.data-state]="r.state">{{
                   "DOCTOR.REVIEW_STATES." + r.state | translate
                 }}</span>
                 <p>
@@ -173,7 +170,7 @@ import { PatientAvatar } from "../../../features/doctor/patient-avatar";
               <div class="request-context">
                 <div class="request-title">
                   <strong>{{ r.patientName }}</strong
-                  ><span class="request-status" [attr.data-state]="r.state">{{
+                  ><span class="request-status ui-badge" [attr.data-state]="r.state">{{
                     "DOCTOR.REVIEW_STATES." + r.state | translate
                   }}</span>
                 </div>
@@ -225,8 +222,7 @@ export class ReassessmentQueue implements OnInit {
   review = input(false);
   embedded = input(false);
   origin = input<"dashboard" | "queue">("queue");
-  private api = inject(DoctorWorkspaceService);
-  private translate = inject(TranslateService);
+  private readonly state = inject(ReassessmentQueueState, { optional: true }) ?? new ReassessmentQueueState();
   private route = inject(ActivatedRoute, { optional: true });
   private router = inject(Router, { optional: true });
   private host = inject<ElementRef<HTMLElement>>(ElementRef, {
@@ -234,12 +230,12 @@ export class ReassessmentQueue implements OnInit {
   });
   private destroy = inject(DestroyRef);
   readonly locale = new ClinicalLocale();
-  readonly loading = signal(false);
-  readonly hasLoaded = signal(false);
-  readonly error = signal("");
-  readonly rows = signal<ReassessmentRequest[]>([]);
+  readonly loading = this.state.loading;
+  readonly hasLoaded = this.state.hasLoaded;
+  readonly error = this.state.error;
+  readonly rows = this.state.rows;
   readonly filter = signal<"open" | "history">("open");
-  readonly includeHistory = signal(false);
+  readonly includeHistory = model(false);
   readonly legacyVisible = computed(() =>
     [...this.rows()]
       .filter(
@@ -255,11 +251,7 @@ export class ReassessmentQueue implements OnInit {
         );
       }),
   );
-  readonly pending = computed(
-    () =>
-      this.rows().filter((r) => ["Requested", "InReview"].includes(r.state))
-        .length,
-  );
+  readonly pending = this.state.pending;
   readonly visible = computed(() =>
     [...this.rows()]
       .filter((r) =>
@@ -279,9 +271,7 @@ export class ReassessmentQueue implements OnInit {
   );
   private focusId = 0;
   private focusRestored = false;
-  private refreshQueued = false;
-  private readonly clinicRefresh = watchClinic(['reassessments'], () => this.load(true),
-    { busy: this.loading, reads: [/^reassessmentrequests$/i] });
+  private readonly countChanges = effect(() => this.pendingCount.emit(this.state.count()));
   ngOnInit() {
     this.route?.queryParamMap
       .pipe(takeUntilDestroyed(this.destroy))
@@ -292,14 +282,7 @@ export class ReassessmentQueue implements OnInit {
         this.focusId = Number(params.get("focusReview")) || 0;
         if (this.rows().length) this.restoreFocus();
       });
-    void this.load();
-    // A local reassessment write invalidates only this queue, not Reception pages.
-    this.api.reassessmentChanged
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe(() => {
-        if (this.loading()) this.refreshQueued = true;
-        else void this.load(true);
-      });
+    if (!this.hasLoaded() && !this.loading() && !this.error()) void this.load();
   }
   selectFilter(value: "open" | "history") {
     this.filter.set(value);
@@ -325,31 +308,12 @@ export class ReassessmentQueue implements OnInit {
     });
   }
   async load(background = false) {
-    if (this.loading() || this.destroy.destroyed) return;
-    this.loading.set(true);
-    this.error.set("");
-    if (!background) this.pendingCount.emit(null);
-    try {
-      const rows = await firstValueFrom(
-        this.api.requests().pipe(takeUntilDestroyed(this.destroy)),
-      );
-      if (this.destroy.destroyed) return;
-      this.rows.set(rows);
-      this.hasLoaded.set(true);
-      this.pendingCount.emit(this.pending());
-    } catch (e) {
-      if (this.destroy.destroyed) return;
-      this.error.set(clinicalError(e, this.translate));
-      this.pendingCount.emit(null);
-    } finally {
-      if (!this.destroy.destroyed) {
-        this.loading.set(false);
-        this.restoreFocus();
-        if (this.refreshQueued) {
-          this.refreshQueued = false;
-          void this.load(true);
-        }
-      }
-    }
+    await this.state.load(background);
+    if (!this.destroy.destroyed) this.restoreFocus();
+  }
+  retry() {
+    // The error (and its focused Retry button) disappears as the read starts.
+    if (this.embedded()) this.host?.nativeElement.querySelector<HTMLInputElement>('.history-toggle input')?.focus();
+    void this.load();
   }
 }

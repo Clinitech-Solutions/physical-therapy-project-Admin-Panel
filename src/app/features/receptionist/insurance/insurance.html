@@ -1,11 +1,4 @@
-<div class="page-content receptionist-page insurance-page fade-in">
-  <div class="page-header">
-    <div>
-      <h2 class="font-clash">{{ 'RECEPTIONIST.INSURANCE_TITLE' | translate }}</h2>
-      <p>{{ 'RECEPTIONIST.INSURANCE_SUB' | translate }}</p>
-    </div>
-  </div>
-
+<div class="receptionist-page insurance-page fade-in">
   @if (insuranceService.loading()) { <app-table-loading /> }
   @if (insuranceService.error()) { <p class="alert alert-warning" role="alert">{{ locale.label(insuranceService.error()) }} <button appButton="secondary" actionSize="compact" type="button" class="btn btn-outline-secondary btn-sm" (click)="insuranceService.getCompanies()">{{ 'RECEPTIONIST.UI.RETRY' | translate }}</button></p> }
   <!-- Business Rule Highlight: Insurance Workflow Gate -->
@@ -34,7 +27,7 @@
             </div>
             <div>
               <h5 class="fw-bold mb-0 text-body">{{ provider.name }}</h5>
-              <span class="badge border text-muted mt-1" style="font-size: 10px;">#{{ provider.id }}</span>
+              <span class="badge border text-muted mt-1">#{{ provider.id }}</span>
             </div>
           </div>
           <span class="portal-provider-status badge badge-success d-inline-flex align-items-center gap-1">

@@ -1,5 +1,6 @@
 <div class="app-layout">
   @if(notices.message()){<div class="ceo-toast" role="alert"><span>{{notices.message()}}</span><button appButton="dismiss" type="button" (click)="notices.message.set('')" [attr.aria-label]="language.currentLang()==='ar'?'إغلاق':'Close'">×</button></div>}
+  <a class="skip-to-content" href="#main-content" (click)="$event.preventDefault(); mainContent.focus()">{{ 'NAVIGATION.SKIP_TO_CONTENT' | translate }}</a>
   <app-sidebar #sidebar></app-sidebar>
   @if (sidebar.isMobileOpen()) {
     <button type="button" class="navigation-backdrop" (click)="sidebar.isMobileOpen.set(false)"
@@ -7,7 +8,9 @@
   }
   <div class="main-content">
     <app-topbar [menuOpen]="sidebar.isMobileOpen()" (menuToggle)="sidebar.isMobileOpen.set(!sidebar.isMobileOpen())"></app-topbar>
-    <div class="page-content">
+    <div class="page-scroll">
+    <main #mainContent class="page-content" id="main-content" tabindex="-1" aria-labelledby="app-page-title">
+      <h1 id="app-page-title" class="visually-hidden">{{ page.title() }}</h1>
       @if (connection.stale()) {
         <div class="live-refresh-status">
           <small role="status">{{ 'REALTIME.UNAVAILABLE' | translate }}</small>
@@ -15,6 +18,7 @@
         </div>
       }
       <router-outlet></router-outlet>
+    </main>
     </div>
   </div>
 </div>

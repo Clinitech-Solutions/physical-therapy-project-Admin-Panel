@@ -1,7 +1,7 @@
 :host { display:inline-flex; flex-shrink:0; --inbox-accent:#73dfd0; --inbox-tint:color-mix(in srgb,var(--inbox-accent) 12%,transparent); }
 :host-context(.light) { --inbox-accent:#087d75; }
 .inbox-bell { position:relative; min-inline-size:42px; min-block-size:42px; font-size:1.22rem; }
-.inbox-badge { position:absolute; inset-block-start:0; inset-inline-end:0; min-inline-size:1.1rem; padding:0 .23rem; border-radius:1rem; background:#087d75; color:#fff; font-size:.65rem; line-height:1.1rem; }
+.inbox-badge { position:absolute; inset-block-start:0; inset-inline-end:0; min-inline-size:22px; padding:0 4px; border-radius:1rem; background:#087d75; color:#fff; font-size:12px; line-height:22px; }
 .inbox-overlay { position:fixed; inset:auto; top:var(--inbox-y,70px); left:var(--inbox-x,12px); margin:0; padding:0; inline-size:min(420px,calc(100vw - 24px)); max-block-size:min(620px,calc(100dvh - var(--inbox-y,70px) - 12px)); overflow:hidden; color:var(--text-primary); background:var(--bg-card); border:1px solid var(--border-color); border-radius:14px; box-shadow:0 12px 36px #06132c42; }
 .inbox-overlay[open] { display:flex; flex-direction:column; }
 .inbox-overlay:popover-open { display:flex; flex-direction:column; }

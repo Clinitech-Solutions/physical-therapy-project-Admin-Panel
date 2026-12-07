@@ -37,7 +37,7 @@
   flex: 1;
   min-width: 0;
 }
-.review-identity h1 {
+.review-identity h2 {
   margin: 0 0 4px;
   font-size: 20px;
   font-weight: 700;
@@ -51,24 +51,20 @@
   line-height: 1.5;
 }
 .review-status {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.5;
-  border-radius: 6px;
-  padding: 4px 8px;
-  color: var(--text-primary);
-  background: color-mix(in srgb, #147cff 10%, var(--bg-card));
-  white-space: nowrap;
+  color: var(--badge-warning-ink);
+  background: var(--badge-warning-bg);
 }
 .review-status[data-state="Completed"] {
-  background: color-mix(in srgb, var(--mq-teal) 13%, var(--bg-card));
+  background: var(--badge-success-bg);
+  color: var(--badge-success-ink);
 }
 .review-status[data-state="InReview"] {
-  background: color-mix(in srgb, #e8a01e 14%, var(--bg-card));
+  background: var(--badge-info-bg);
+  color: var(--badge-info-ink);
 }
 .review-status[data-state="Cancelled"] {
   background: var(--bg-elevated);
+  color: var(--text-secondary);
 }
 .internal-note {
   display: flex;
@@ -84,7 +80,7 @@
 .review-layout {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 18px;
+  gap: var(--ui-section-gap);
   align-items: start;
 }
 .review-main,
@@ -95,7 +91,7 @@
   align-content: start;
 }
 .review-card {
-  padding: 20px;
+  padding: var(--ui-card-padding);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: 12px;

@@ -1,4 +1,4 @@
-<div class="page-content receptionist-page fade-in schedule-page">
+<div class="receptionist-page fade-in schedule-page">
   @if (actionError()) {
     <div class="alert alert-warning" role="alert">{{ locale.label(actionError()) }}
       <button appButton="secondary" actionSize="compact" type="button" class="btn btn-outline-secondary btn-sm" (click)="onSearchOrFilterChange()">{{ 'RECEPTIONIST.UI.RETRY' | translate }}</button>
@@ -31,26 +31,10 @@
   @if (receptionistService.mapStatusToString(0) === 'Unknown' || receptionistService.mapStatusToString(4) === 'Unknown') {
     <p class="text-muted small">{{ 'RECEPTIONIST.UI.STATUS_CONFIGURATION_NOTICE' | translate }}</p>
   }
-  <!-- Modern Page Header -->
-  <div class="schedule-hero-header">
-    <div class="schedule-header-layout d-flex flex-wrap justify-content-between align-items-center gap-3">
-      <div class="schedule-heading d-flex align-items-center gap-3">
-        <div class="header-icon-box">
-          <i class="bi bi-calendar-event"></i>
-        </div>
-        <div class="schedule-heading-copy">
-          <div class="schedule-title-row d-flex flex-wrap align-items-center gap-2">
-            <h2 class="font-clash mb-0">{{ 'SIDEBAR.TODAYS_SCHEDULE' | translate }}</h2>
-            <span class="date-chip">
-              <i class="bi bi-calendar3 me-1"></i>{{ locale.date(todayDate) }}
-            </span>
-          </div>
-          <p class="text-muted small mb-0 mt-1">
-            {{ 'RECEPTIONIST.UI.REAL_TIME_HOURLY_CLINIC_TIMELINE_PATIENT_CHECK_INS_AND_SESSION_STATUS_TRACKING' | translate }}
-          </p>
-        </div>
-      </div>
-
+  <div class="page-actions schedule-actions">
+    <span class="date-chip ui-badge ui-badge-secondary">
+      <i class="bi bi-calendar3 me-1" aria-hidden="true"></i>{{ locale.date(todayDate) }}
+    </span>
       <div class="schedule-header-actions d-flex align-items-center gap-2 flex-wrap app-action-group">
         <button appButton="secondary" actionSize="compact" type="button" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2 px-3 py-2"
           (click)="onSearchOrFilterChange()" [disabled]="isLoading()">
@@ -62,7 +46,6 @@
           <span>{{ 'RECEPTIONIST.BOOK_SESSION' | translate }}</span>
         </a>
       </div>
-    </div>
   </div>
 
   <app-absence-recovery [scheduleDate]="scheduleDay" (changed)="onSearchOrFilterChange()" />
@@ -166,7 +149,7 @@
           <div class="time-badge-col">
             <span class="time-text">{{ locale.hour(slot.time) }}</span>
             @if (slot.sessions.length > 0) {
-              <span class="slot-count-pill">{{ slot.sessions.length }} {{ (slot.sessions.length === 1 ? 'Session' : 'Sessions') | receptionistText }}</span>
+              <span class="slot-count-pill ui-badge ui-badge-secondary">{{ slot.sessions.length }} {{ (slot.sessions.length === 1 ? 'Session' : 'Sessions') | receptionistText }}</span>
             }
           </div>
 
@@ -206,11 +189,10 @@
                     <button appButton="secondary" type="button" class="badge badge-warning" style="min-height:44px;border:0" (click)="absenceRecovery?.resolveAppointment(session.id)">{{'ABSENCE.NEEDS_ATTENTION'|translate}}</button>
                   }
                   <span class="badge session-status-badge" [ngClass]="{
-                    'badge-warning': statusStr === 'Confirmed',
-                    'badge-info': statusStr === 'In Progress' || statusStr === 'Waiting',
-                    'badge-success': statusStr === 'Completed',
-                    'badge-neutral': statusStr === 'Pending',
-                    'badge-error': statusStr === 'Cancelled'
+                    'badge-warning': statusStr === 'Pending' || statusStr === 'Waiting',
+                    'badge-info': statusStr === 'In Progress',
+                    'badge-success': statusStr === 'Confirmed' || statusStr === 'Completed',
+                    'badge-error': statusStr === 'Cancelled' || statusStr === 'NoShow'
                   }">
                     {{ statusStr | receptionistText }}
                   </span>
@@ -218,11 +200,11 @@
 
                 <!-- Card Middle: Doctor & Room Pills -->
                 <div class="session-meta-row">
-                  <div class="meta-chip" [title]="'RECEPTIONIST.UI.ASSIGNED_DOCTOR' | translate">
+                  <div class="meta-chip ui-badge ui-badge-secondary" [title]="'RECEPTIONIST.UI.ASSIGNED_DOCTOR' | translate">
                     <i class="bi bi-person-badge text-teal"></i>
                     <span class="text-truncate">{{ getDoctorName(session) }}</span>
                   </div>
-                  <div class="meta-chip" [title]="'RECEPTIONIST.UI.ASSIGNED_ROOM' | translate">
+                  <div class="meta-chip ui-badge ui-badge-secondary" [title]="'RECEPTIONIST.UI.ASSIGNED_ROOM' | translate">
                     <i class="bi bi-door-open text-blue"></i>
                     <span class="text-truncate">{{ getRoomName(session) }}</span>
                   </div>
@@ -231,7 +213,7 @@
                 <!-- Card Footer: Type, Time & Actions -->
                 <div class="session-card-footer">
                   <div class="d-flex align-items-center gap-2">
-                    <span class="type-pill" [class.type-assessment]="(session.appointmentType || session.type) === 'Assessment'">
+                    <span class="type-pill ui-badge ui-badge-secondary" [class.type-assessment]="(session.appointmentType || session.type) === 'Assessment'">
                       {{ (session.appointmentType || session.type || 'Session') | receptionistText }}
                     </span>
                     @if(session.appointmentType==='Assessment' && session.actualCheckOut && !session.assessmentCompleted){<span class="badge badge-warning">{{'SENIOR.DEPARTED_UNSIGNED'|translate}}</span>}

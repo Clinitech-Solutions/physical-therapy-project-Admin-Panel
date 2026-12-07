@@ -1,11 +1,4 @@
-<div class="page-content receptionist-page">
-  <div class="page-header">
-    <div>
-      <h2 class="font-clash">{{ billingText('Patient billing') }}</h2>
-      <p>{{ billingText('Patient payments and balances') }}</p>
-    </div>
-  </div>
-
+<div class="receptionist-page">
   @if (billingService.loading()) { <app-table-loading /> }
   @if (billingService.error()) {
     <div class="alert alert-warning" role="alert">{{ locale.label(billingService.error()) }}

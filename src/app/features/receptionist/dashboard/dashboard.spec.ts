@@ -12,6 +12,7 @@ import { ReceptionistService } from '../../../core/services/receptionist.service
 import { BillingService } from '../../../core/services/billing.service';
 import { MessageService } from 'primeng/api';
 import { LanguageService } from '../../../core/services/language';
+import { ReassessmentQueueState } from '../../../shared/components/reassessment-queue/reassessment-queue-state';
 
 describe('Receptionist DashboardComponent & ReceptionistService Suite', () => {
   let dashboard: Dashboard;
@@ -33,6 +34,7 @@ describe('Receptionist DashboardComponent & ReceptionistService Suite', () => {
 
     TestBed.configureTestingModule({
       providers: [
+        { provide: ReassessmentQueueState, useValue: {loading:signal(false),count:signal(null),error:signal(''),load:vi.fn()} },
         { provide: ClinicStateService, useValue: clinicState },
         { provide: RoomService, useValue: {rooms:signal([])} },
         { provide: ClinicianService, useValue: {clinicians:signal([])} },

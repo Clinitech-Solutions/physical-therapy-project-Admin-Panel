@@ -79,7 +79,7 @@ button:focus-visible {
     grid-template-columns: 1fr;
   }
   .review-card {
-    padding: 18px;
+    padding: var(--ui-card-padding);
   }
 }
 @media (max-width: 600px) {
@@ -94,7 +94,7 @@ button:focus-visible {
   .review-header > .review-status {
     margin-inline-start: 54px;
   }
-  .review-identity h1 {
+  .review-identity h2 {
     font-size: 19px;
   }
   .review-identity p {

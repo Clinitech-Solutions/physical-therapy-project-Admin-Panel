@@ -1,10 +1,5 @@
 <div class="receptionist-page rooms-container fade-in">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-      <h4 class="fw-bold mb-0 text-primary">
-        {{ 'SIDEBAR.ROOMS' | translate }}
-      </h4>
-    </div>
+  <div class="page-actions">
     <button appButton="primary" actionSize="compact" type="button"
       class="btn btn-primary btn-sm d-flex align-items-center gap-2"
       (click)="openAddRoomModal()"
@@ -87,13 +82,13 @@
         </div>
       </div>
       <div class="room-meta">
-        <span class="capacity-badge"
+        <span class="capacity-badge ui-badge ui-badge-secondary"
           ><i class="bi bi-people" aria-hidden="true"></i>{{
           'RECEPTIONIST.CAPACITY' | translate }}
           <strong>{{ room.capacity }}</strong></span
         >
         <span
-          class="room-status"
+          class="room-status ui-badge"
           [class.is-active]="room.status === 'Available' || ((!room.status || room.status === 'Unknown') && room.isActive)"
           [class.is-occupied]="room.status === 'Occupied'"
           [title]="'RECEPTIONIST.UI.ROOM_AVAILABILITY_NOTICE' | translate"

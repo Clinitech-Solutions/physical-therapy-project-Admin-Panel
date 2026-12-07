@@ -4,7 +4,7 @@
 .clinical-page {
   max-width: 1480px;
   margin: auto;
-  padding: 22px;
+  padding: 0;
   color: var(--text-primary);
 }
 .clinical-heading {
@@ -12,12 +12,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 18px;
-}
-.clinical-heading h1 {
-  font-size: 24px;
-  font-weight: 700;
-  margin: 0 0 4px;
+  margin-bottom: var(--ui-section-gap);
 }
 .clinical-heading p,
 .clinical-page p {
@@ -63,7 +58,7 @@
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: 12px;
-  margin-bottom: 18px;
+  margin-bottom: var(--ui-section-gap);
 }
 .clinical-summary > div {
   display: grid;
@@ -81,7 +76,7 @@
   border: 1px solid var(--border-color);
   border-radius: 12px;
   background: var(--bg-card);
-  padding: 18px;
+  padding: var(--ui-card-padding);
   margin-bottom: 16px;
 }
 .clinical-page h2 {
@@ -132,16 +127,12 @@
   text-align: end;
 }
 .clinical-badge {
-  display: inline-block;
-  border-radius: 6px;
-  padding: 4px 8px;
-  font-size: 12px;
   background: var(--bg-elevated);
   color: var(--text-secondary);
 }
 .clinical-badge.is-active {
-  background: rgba(0, 180, 170, 0.15);
-  color: var(--mq-teal);
+  background: var(--badge-success-bg);
+  color: var(--badge-success-ink);
 }
 .clinical-alert {
   padding: 12px 16px;
@@ -201,7 +192,7 @@
 }
 @media (max-width: 700px) {
   .clinical-page {
-    padding: 14px;
+    padding: 0;
   }
   .clinical-heading {
     align-items: start;
@@ -240,9 +231,6 @@
 .clinical-visit p {
   font-size: 13px;
   line-height: 1.35;
-}
-.clinical-visit .clinical-badge {
-  padding: 3px 7px;
 }
 
 .history-entry,.review-link { transform:none; animation:none; transition:none; min-width:0; overflow-wrap:anywhere; }

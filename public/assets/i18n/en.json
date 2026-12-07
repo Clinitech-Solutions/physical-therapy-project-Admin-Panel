@@ -1,4 +1,13 @@
 {
+  "NAVIGATION": {
+      "BREADCRUMB": "Breadcrumb",
+      "RECEPTION": "Reception",
+      "PATIENT_BILLING": "Patient billing",
+      "INSURANCE_FINANCE": "Insurance finance",
+      "LEGACY_RECOVERY": "Earlier operation recovery",
+      "COMPANY_ACCOUNT": "Company account",
+      "SKIP_TO_CONTENT": "Skip to main content"
+  },
   "INBOX": {
     "TITLE": "Notifications",
     "BELL": "Notifications, {{count}} unread",
@@ -200,6 +209,12 @@
     "NOTIFICATIONS": "Notifications"
   },
   "RECEPTIONIST": {
+    "REASSESSMENT_SUMMARY": {
+      "TITLE": "Reassessments",
+      "OPEN": "Open requests",
+      "VIEW": "View requests",
+      "UNAVAILABLE": "Request count unavailable"
+    },
     "DASHBOARD_TITLE": "Receptionist Dashboard",
     "DASHBOARD_SUB": "Overview of today's clinic activity",
     "PATIENTS_TITLE": "Patient Directory",

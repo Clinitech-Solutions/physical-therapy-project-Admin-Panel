@@ -77,8 +77,8 @@ describe.each(["Senior", "Admin", "SuperAdmin", "Ceo"])(
       const taskGrid = host.querySelector(".senior-task-grid")!;
       expect(summaries.children.length).toBe(3);
       expect(
-        summaries.previousElementSibling?.classList.contains("page-header"),
-      ).toBe(true);
+        host.querySelector(".page-header"),
+      ).toBeNull();
       expect(summaries.nextElementSibling).toBe(taskGrid);
       expect(host.querySelectorAll("app-reassessment-queue").length).toBe(1);
       expect(

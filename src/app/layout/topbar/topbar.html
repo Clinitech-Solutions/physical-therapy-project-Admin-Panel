@@ -1,5 +1,4 @@
 <div class="topbar w-full">
-  @if(clinic.identity();as identity){<span class="clinic-identity text-sm fw-bold text-truncate" style="max-width:32vw" [title]="identity.name">{{identity.name}}</span>}
   <!-- Mobile toggle -->
   <button appButton="secondary" actionAppearance="utility" actionSize="compact" type="button" class="btn btn-ghost btn-icon mobile-menu-toggle" (click)="menuToggle.emit()"
     aria-controls="main-navigation" [attr.aria-expanded]="menuOpen"
@@ -7,7 +6,25 @@
     <i class="bi bi-list"></i>
   </button>
 
-  <div class="ms-auto flex items-center gap-4">
+  <nav class="page-breadcrumb" [class.has-ancestors]="page.crumbs().length > 1" [attr.aria-label]="'NAVIGATION.BREADCRUMB' | translate">
+    <ol>
+      @if (clinic.identity(); as identity) {
+        <li class="clinic-crumb"><bdi [title]="identity.name">{{ identity.name }}</bdi></li>
+      }
+      @for (crumb of page.crumbs(); track $index) {
+        <li [class.current-crumb]="crumb.current" [class.ancestor-crumb]="!crumb.current"
+          [class.near-parent]="$index === page.crumbs().length - 2">
+          @if (crumb.destination) {
+            <a [routerLink]="crumb.destination" [title]="crumb.label"><bdi>{{ crumb.label }}</bdi></a>
+          } @else {
+            <span [attr.aria-current]="crumb.current ? 'page' : null" [title]="crumb.label"><bdi>{{ crumb.label }}</bdi></span>
+          }
+        </li>
+      }
+    </ol>
+  </nav>
+
+  <div class="topbar-utilities">
     <!-- Language & Theme Toggles -->
     <app-language-selector></app-language-selector>
     <app-theme-toggle></app-theme-toggle>
@@ -15,10 +32,10 @@
     @if (showInbox()) { <app-inbox-bell /> }
 
     <!-- Avatar & Role -->
-    <div class="flex items-center gap-3">
+    <div class="topbar-account">
       <div class="flex-col items-end d-none d-md-flex">
         <span class="text-sm fw-bold">{{ authService.currentUser()?.userName || 'User' }}</span>
-        <span class="badge badge-info">{{ getRoleKey(authService.currentRole()) | translate }}</span>
+        <span class="badge badge-info badge-secondary">{{ getRoleKey(authService.currentRole()) | translate }}</span>
       </div>
       <div class="avatar avatar-sm">{{ (authService.currentUser()?.userName?.charAt(0) || 'U') | uppercase }}</div>
     </div>

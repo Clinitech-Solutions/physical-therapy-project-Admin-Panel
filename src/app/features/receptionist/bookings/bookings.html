@@ -1,9 +1,8 @@
-<div class="page-content receptionist-page bookings-page booking-editor">
+<div class="receptionist-page bookings-page booking-editor">
   @let context = bookingContext();
   @let quote = summaryQuote;
   @let finance = summaryFinancial;
-  <header class="booking-title">
-    <div><h2>{{ 'RECEPTIONIST.BOOKINGS_TITLE' | translate }}</h2><p>{{ 'RECEPTIONIST.UI.BOOKING_VISITS_SUBTITLE' | translate }}</p></div>
+  <header class="page-actions booking-actions">
     <a routerLink="/receptionist/schedule" class="btn btn-outline-primary"><i class="bi bi-calendar-event" aria-hidden="true"></i>{{ 'SIDEBAR.TODAYS_SCHEDULE' | translate }}</a>
   </header>
   @if (bookingError()) { <p class="alert alert-warning booking-alert" role="alert">{{ locale.label(bookingError()) }}
@@ -19,9 +18,9 @@
     <strong>{{ 'RECEPTIONIST.UI.BOOKING_COMMITTED' | translate }}</strong>
     <p>{{ 'RECEPTIONIST.UI.BOOKED_SESSIONS' | translate }}: {{ receipt.appointments.length }} · {{ 'RECEPTIONIST.UI.ACTUAL_AMOUNT_PAID' | translate }}: {{ receipt.paidAmount | number:'1.2-2' }} · {{ 'RECEPTIONIST.UI.PATIENT_BALANCE' | translate }}: {{ receipt.remainingAmount | number:'1.2-2' }}</p>
   </div> }
+  @if (bookingChanged() || availabilityChanged()) { <p class="alert alert-info py-2" role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
   <div class="booking-columns">
-    @if (bookingChanged() || availabilityChanged()) { <p class="alert alert-info py-2" role="status">{{ 'REALTIME.SAVED_DATA_CHANGED' | translate }}</p> }
-    <main class="booking-sections" [attr.aria-busy]="bookingBusy() || contextLoading()">
+    <section class="booking-sections" [attr.aria-busy]="bookingBusy() || contextLoading()">
       <section class="booking-card" aria-labelledby="patient-section-title" data-booking-section="patient">
         <div class="booking-section-heading"><h3 id="patient-section-title"><span class="section-number">1</span>{{ 'RECEPTIONIST.UI.BOOKING_PATIENT_PLAN' | translate }}</h3>
           <button appButton="secondary" type="button" class="register-patient" (click)="openQuickAddModal()" [disabled]="bookingBusy() || hasUnresolvedBooking"><i class="bi bi-plus" aria-hidden="true"></i>{{ 'RECEPTIONIST.UI.FINANCE_REGISTER_PATIENT' | translate }}</button>
@@ -33,7 +32,7 @@
               <ng-template pTemplate="selectedItem" let-patient><span class="selected-control-value"><i class="bi bi-person" aria-hidden="true"></i>{{ locale.patientName(patient) }}</span></ng-template>
             </p-select>
             @if (directoryError()) { <p class="booking-inline-error" role="alert">{{ 'RECEPTIONIST.UI.PATIENTS_LOAD' | translate }}: {{ locale.label(directoryError()) }} <button appButton="secondary" type="button" class="btn btn-link" (click)="refreshPatients()">{{ 'RECEPTIONIST.UI.RETRY' | translate }}</button></p> }
-            @if (context) { <div class="patient-tags"><span class="patient-tag"><i class="bi bi-person-fill" aria-hidden="true"></i>{{ (context.isInsurance ? 'RECEPTIONIST.UI.FINANCE_INSURANCE' : 'RECEPTIONIST.UI.FINANCE_SELF_PAY') | translate }}</span><span class="patient-tag" [class.assessment-complete]="context.hasCompletedAssessment"><i [class]="context.hasCompletedAssessment ? 'bi bi-check-circle-fill' : 'bi bi-clipboard-pulse'" aria-hidden="true"></i>{{ (context.hasCompletedAssessment ? 'RECEPTIONIST.UI.BOOKING_ASSESSMENT_COMPLETE' : 'RECEPTIONIST.UI.BOOKING_INITIAL_ASSESSMENT') | translate }}</span></div> }
+            @if (context) { <div class="patient-tags"><span class="patient-tag ui-badge ui-badge-secondary"><i class="bi bi-person-fill" aria-hidden="true"></i>{{ (context.isInsurance ? 'RECEPTIONIST.UI.FINANCE_INSURANCE' : 'RECEPTIONIST.UI.FINANCE_SELF_PAY') | translate }}</span><span class="patient-tag ui-badge ui-badge-secondary" [class.assessment-complete]="context.hasCompletedAssessment"><i [class]="context.hasCompletedAssessment ? 'bi bi-check-circle-fill' : 'bi bi-clipboard-pulse'" aria-hidden="true"></i>{{ (context.hasCompletedAssessment ? 'RECEPTIONIST.UI.BOOKING_ASSESSMENT_COMPLETE' : 'RECEPTIONIST.UI.BOOKING_INITIAL_ASSESSMENT') | translate }}</span></div> }
           </div>
           <dl class="plan-stats" data-plan-counts><div><dt>{{ 'RECEPTIONIST.UI.PLANNED_SESSIONS' | translate }}</dt><dd>{{ chosenPlan?.plannedSessions ?? '—' }}</dd></div><div><dt>{{ 'RECEPTIONIST.UI.BOOKED_SESSIONS' | translate }}</dt><dd>{{ chosenPlan?.bookedSessions ?? '—' }}</dd></div><div><dt>{{ 'RECEPTIONIST.COMPLETED_SESSIONS' | translate }}</dt><dd>{{ chosenPlan?.completedSessions ?? '—' }}</dd></div></dl>
         </div>
@@ -74,7 +73,7 @@
         @if (context && bookingDates.length) {
           <div class="appointment-preview" data-appointment-preview><div class="preview-caption">{{ 'RECEPTIONIST.UI.BOOKING_GENERATED_APPOINTMENTS' | translate }} ({{ appointmentRows.length }})</div>
             <div class="appointment-table-scroll" tabindex="0" role="region" [attr.aria-label]="'RECEPTIONIST.UI.BOOKING_GENERATED_APPOINTMENTS' | translate"><div appTableRegion><table appTable="cards" cardSize="medium" class="appointment-table"><thead><tr><th class="ui-count">#</th><th>{{ 'COMMON.DATE' | translate }}</th><th>{{ 'RECEPTIONIST.UI.BOOKING_DAY' | translate }}</th><th>{{ 'COMMON.TIME' | translate }}</th><th>{{ 'RECEPTIONIST.UI.BOOKING_DURATION' | translate }}</th><th>{{ 'COMMON.DOCTOR' | translate }}</th><th>{{ 'COMMON.ROOM' | translate }}</th><th class="ui-status">{{ 'COMMON.STATUS' | translate }}</th></tr></thead><tbody>
-              @for (slot of appointmentRows; track $index) { <tr><td>{{ $index + 1 }}</td><td>{{ locale.date(slot.startTime) }}</td><td>{{ formatWeekday(slot.startTime) }}</td><td class="appointment-time">{{ formatTime(slot.startTime) }} – {{ formatTime(slot.endTime) }}</td><td>{{ 'RECEPTIONIST.UI.BOOKING_60_MINUTES' | translate }}</td><td>{{ selectedDoctorName || '—' }}</td><td>{{ selectedRoomName || '—' }}</td><td><span class="slot-status" [class.available]="quote?.canSave" [class.conflict]="quote && !quote.canSave">{{ (quote ? quote.canSave ? 'RECEPTIONIST.UI.BOOKING_SLOT_AVAILABLE' : 'RECEPTIONIST.UI.BOOKING_REVIEW_REQUIRED' : 'RECEPTIONIST.UI.BOOKING_PENDING_PREVIEW') | translate }}</span>@for (conflict of slot.conflicts ?? []; track conflict) { <small class="booking-inline-error">{{ bookingRuleLabel(conflict) }}</small> }</td></tr> }
+              @for (slot of appointmentRows; track $index) { <tr><td>{{ $index + 1 }}</td><td>{{ locale.date(slot.startTime) }}</td><td>{{ formatWeekday(slot.startTime) }}</td><td class="appointment-time">{{ formatTime(slot.startTime) }} – {{ formatTime(slot.endTime) }}</td><td>{{ 'RECEPTIONIST.UI.BOOKING_60_MINUTES' | translate }}</td><td>{{ selectedDoctorName || '—' }}</td><td>{{ selectedRoomName || '—' }}</td><td><span class="slot-status ui-badge" [class.available]="quote?.canSave" [class.conflict]="quote && !quote.canSave">{{ (quote ? quote.canSave ? 'RECEPTIONIST.UI.BOOKING_SLOT_AVAILABLE' : 'RECEPTIONIST.UI.BOOKING_REVIEW_REQUIRED' : 'RECEPTIONIST.UI.BOOKING_PENDING_PREVIEW') | translate }}</span>@for (conflict of slot.conflicts ?? []; track conflict) { <small class="booking-inline-error">{{ bookingRuleLabel(conflict) }}</small> }</td></tr> }
             </tbody></table></div></div>
           </div>
         }
@@ -106,9 +105,9 @@
           }
         </fieldset>
       </section>
-    </main>
+    </section>
 
-    <aside class="booking-financial" aria-labelledby="booking-summary-title" data-booking-summary>
+    <aside class="booking-financial" aria-labelledby="booking-summary-title" tabindex="0" data-booking-summary>
       <h3 id="booking-summary-title"><span class="summary-document"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span>{{ 'RECEPTIONIST.UI.BOOKING_SUMMARY' | translate }}</h3>
       <dl class="financial-lines summary-context"><div><dt>{{ 'RECEPTIONIST.UI.PATIENT' | translate }}</dt><dd>{{ context?.patientName || ('RECEPTIONIST.UI.NOT_SELECTED' | translate) }}</dd></div><div><dt>{{ (context?.isInsurance && context?.hasCompletedAssessment ? 'RECEPTIONIST.UI.BOOKING_COVERED_COURSE' : 'RECEPTIONIST.UI.BOOKING_TREATMENT_COURSE') | translate }}</dt><dd>@if (isNewPatient) { {{ 'RECEPTIONIST.UI.BOOKING_INITIAL_ASSESSMENT' | translate }} } @else { {{ context?.isInsurance ? (finance?.coveredSessions ?? '—') : (chosenPlan?.plannedSessions ?? '—') }} {{ 'RECEPTIONIST.UI.BOOKING_SESSIONS' | translate }} }</dd></div><div><dt>{{ 'RECEPTIONIST.UI.BOOKING_BOOKING' | translate }}</dt><dd>{{ context ? bookingDates.length : 0 }} {{ 'RECEPTIONIST.UI.BOOKING_APPOINTMENTS' | translate }}</dd></div></dl>
       <dl class="financial-lines financial-charges"><div><dt>{{ (isNewPatient ? 'RECEPTIONIST.UI.ASSESSMENT_CHARGE' : 'RECEPTIONIST.UI.BOOKING_COURSE_TOTAL') | translate }}</dt><dd>{{ finance ? 'EGP ' + (finance.grossAmount | number:'1.2-2') : quote ? 'EGP ' + ((quote.totalAmount + (quote.discountAmount ?? 0)) | number:'1.2-2') : '—' }}</dd></div><div class="discount-line"><dt>{{ 'RECEPTIONIST.UI.BOOKING_DISCOUNT' | translate }} @if (discountType === 'Percent') { ({{ discountValue }}%) }</dt><dd>{{ quote || finance ? '− EGP ' + ((quote?.discountAmount ?? finance?.discountAmount ?? 0) | number:'1.2-2') : '—' }}</dd></div><div class="financial-net"><dt>{{ (isNewPatient ? 'RECEPTIONIST.UI.BOOKING_AGREED_TOTAL' : 'RECEPTIONIST.UI.BOOKING_NET_TOTAL') | translate }}</dt><dd>{{ quote || finance ? 'EGP ' + ((quote?.totalAmount ?? finance?.totalAmount ?? 0) | number:'1.2-2') : '—' }}</dd></div>
@@ -140,7 +139,7 @@
         <ng-template pTemplate="item" let-doc>
           <div class="d-flex justify-content-between align-items-center w-100">
             <span>{{ doc.name }}</span>
-            <span class="badge bg-secondary bg-opacity-10 text-secondary" style="font-size: 0.65rem;">{{ doc.gender | receptionistText }}</span>
+            <span class="badge bg-secondary bg-opacity-10 text-secondary">{{ doc.gender | receptionistText }}</span>
           </div>
         </ng-template>
       </p-select>
@@ -152,7 +151,7 @@
           {{ 'RECEPTIONIST.UI.COVERING_SENIOR' | translate }} <span class="text-danger">*</span>
         </label>
         @if (absentDoctorId && getDoctorGender(absentDoctorId)) {
-          <span class="badge bg-primary bg-opacity-10 text-primary" style="font-size: 0.65rem;">
+          <span class="badge bg-primary bg-opacity-10 text-primary">
             {{ 'RECEPTIONIST.UI.SAME_GENDER_' | translate }} {{ getDoctorGender(absentDoctorId) | receptionistText }}
           </span>
         }
@@ -164,7 +163,7 @@
         <ng-template pTemplate="item" let-doc>
           <div class="d-flex justify-content-between align-items-center w-100">
             <span>{{ doc.name }}</span>
-            <span class="badge bg-secondary bg-opacity-10 text-secondary" style="font-size: 0.65rem;">{{ doc.gender | receptionistText }}</span>
+            <span class="badge bg-secondary bg-opacity-10 text-secondary">{{ doc.gender | receptionistText }}</span>
           </div>
         </ng-template>
       </p-select>

@@ -5,12 +5,13 @@ import { TableEmptyComponent } from '../../../shared/table-ui/table-ui';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
 import { TablePresentationDirective, TableRegionDirective } from '../../../shared/table-ui/table-ui';
 import {ReassessmentQueue} from '../../../shared/components/reassessment-queue/reassessment-queue';
+import { ReassessmentQueueState } from '../../../shared/components/reassessment-queue/reassessment-queue-state';
 import { RoomService } from '../../../core/services/room.service';
 import { ClinicianService } from '../../../core/services/clinician.service';
 import { AppointmentWorkflowService } from '../../../core/services/appointment-workflow.service';
 import { apiError, ReceptionError } from '../../../core/services/reception-api';
 import { ReceptionistLocale } from '../../../shared/receptionist-locale';
-import { Component, inject, signal, computed, OnInit } from "@angular/core";
+import { Component, inject, signal, computed, OnInit, ViewChild, ElementRef } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { LanguageService } from "../../../core/services/language";
 import { TranslateModule } from '@ngx-translate/core';
@@ -30,11 +31,18 @@ import { PatientProfileComponent } from '../../../shared/components/patient-prof
 @Component({
   selector: "app-receptionist-dashboard",
   standalone: true,
+  providers: [ReassessmentQueueState],
   imports: [FilterPanelComponent, TableLoadingComponent, TableEmptyComponent, ActionButtonDirective, TablePresentationDirective, TableRegionDirective, ReassessmentQueue,CommonModule, TranslateModule, FormsModule, ButtonModule, TooltipModule, DialogModule, InputNumberModule, PatientProfileComponent],
   templateUrl: "./dashboard.html",
   styleUrl: "./dashboard.css",
 })
 export class Dashboard implements OnInit {
+  readonly reassessments = inject(ReassessmentQueueState);
+  readonly reassessmentsOpen = signal(false);
+  reassessmentHistory = false;
+  @ViewChild('reassessmentTrigger') private reassessmentTrigger?: ElementRef<HTMLButtonElement>;
+  openReassessments() { this.reassessmentsOpen.set(true); }
+  restoreReassessmentFocus() { this.reassessmentTrigger?.nativeElement.focus(); }
   readonly locale = new ReceptionistLocale();
   langService = inject(LanguageService);
   receptionistService = inject(ReceptionistService, { optional: true }) ?? new ReceptionistService();
@@ -88,6 +96,7 @@ export class Dashboard implements OnInit {
   }
 
   ngOnInit(): void {
+    void this.reassessments.load();
     this.receptionistService.getDashboardStats();
     this.receptionistService.getTodaySessions();
     this.refreshPatientLookup();
