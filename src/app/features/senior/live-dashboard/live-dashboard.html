@@ -128,7 +128,6 @@
                   <span class="task-meta-divider">·</span>
                   <span
                     class="badge badge-info"
-                    style="font-size: 9px; padding: 1px 6px"
                     >{{ task.sessionBadge }}</span
                   >
                   }
@@ -192,7 +191,7 @@
             <div class="load-bar-fill"></div>
           </div>
           @if (doctor.roomId) {
-          <div class="doctor-room-tag">
+          <div class="doctor-room-tag ui-badge ui-badge-secondary">
             <i class="bi bi-door-open"></i> {{ 'COMMON.ROOM' | translate }} {{
             doctor.roomId }}
           </div>

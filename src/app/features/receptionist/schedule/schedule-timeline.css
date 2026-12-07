@@ -50,7 +50,7 @@
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 .status-pill-btn:hover {
@@ -106,7 +106,7 @@
   padding: 0.3rem 0.75rem;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .view-btn.active {
@@ -158,12 +158,8 @@
 }
 
 .slot-count-pill {
-  font-size: 0.65rem;
-  font-weight: 600;
-  padding: 1px 7px;
-  border-radius: 999px;
   background: var(--mq-teal-dim);
-  color: var(--mq-teal);
+  color: var(--badge-success-ink);
 }
 
 .slot-sessions-container {

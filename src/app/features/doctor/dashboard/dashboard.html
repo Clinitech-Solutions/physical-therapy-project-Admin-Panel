@@ -89,7 +89,7 @@
         <small>{{ locale.date(r.requestedAt, true) }}</small>
         <app-reassessment-outcome [request]="r" />
       </div>
-      <span class="clinical-badge"
+      <span class="clinical-badge ui-badge"
         >{{ "DOCTOR.REVIEW_STATES." + r.state | translate }}</span
       >
       @if (r.relatedAppointmentId) {
@@ -262,7 +262,7 @@
       <section class="clinical-card">
         <div class="rail-heading">
           <h2>{{ "DOCTOR.ACTIVE_SHORT" | translate }}</h2>
-          <span class="clinical-badge" dir="ltr"
+          <span class="clinical-badge ui-badge" dir="ltr"
             >{{ counts().treating }} / 2</span
           >
         </div>
@@ -304,7 +304,7 @@
             ><small
               >{{ locale.time(a.plannedStart) }} &middot; {{ a.roomName
               }}</small
-            ><span class="clinical-badge" [attr.data-state]="a.state"
+            ><span class="clinical-badge ui-badge" [attr.data-state]="a.state"
               >{{ "DOCTOR.STATES." + a.state | translate }}</span
             >
           </div></a
@@ -349,7 +349,7 @@
   </nav>
 </section>
 <ng-template #status let-a
-  ><span class="clinical-badge" [attr.data-state]="a.state"
+  ><span class="clinical-badge ui-badge" [attr.data-state]="a.state"
     >{{ "DOCTOR.STATES." + a.state | translate }}</span
   >
   @if (a.state === "Treating" && a.treatmentStartedAt) {

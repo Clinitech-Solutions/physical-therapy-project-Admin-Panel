@@ -45,7 +45,7 @@
                     t("TITLE", "Patient profile")
                 }}
               </h2>
-              <span class="profile-badge"
+              <span class="profile-badge ui-badge ui-badge-secondary"
                 >{{ t("PATIENT", "Patient") }} #{{
                   patientId || currentPatient?.id
                 }}</span
@@ -56,7 +56,7 @@
                 ><i class="bi bi-telephone" aria-hidden="true"></i>
                 {{ currentPatient?.phone || "—" }}</span
               ><span>{{ currentPatient?.gender | receptionistText }}</span
-              ><span class="profile-badge teal">{{
+              ><span class="profile-badge teal ui-badge ui-badge-secondary">{{
                 isInsurancePatient
                   ? t("INSURANCE", "Insurance")
                   : t("SELF_PAY", "Self-pay")
@@ -443,7 +443,7 @@
                     </td>
                     <td>
                       <span
-                        class="profile-badge"
+                        class="profile-badge ui-badge ui-badge-secondary"
                         [class.teal]="
                           ['Covered', 'Paid', 'NoPatientCharge'].includes(
                             row.patientCoverage
@@ -455,7 +455,7 @@
                     </td>
                     <td>
                       <span
-                        class="profile-badge"
+                        class="profile-badge ui-badge ui-badge-secondary"
                         [class.teal]="row.status === 'Completed'"
                         >{{ label(row.status) }}</span
                       >
@@ -513,7 +513,7 @@
 
 
                               }}',{number:row.sessionNumber}) }}</strong
-                            ><span class="profile-badge teal">{{
+                            ><span class="profile-badge teal ui-badge ui-badge-secondary">{{
                               t("ONLY", "This session only")
                             }}</span>
                           </div>

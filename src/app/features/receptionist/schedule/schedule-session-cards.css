@@ -49,19 +49,19 @@
 .progress-mini-badge {
   display: inline-flex;
   align-items: center;
-  font-size: 0.66rem;
+  font-size: var(--ui-badge-font-size);
   font-weight: 600;
-  color: var(--color-warning);
+  color: var(--badge-warning-ink);
   background: var(--color-warning-bg);
-  padding: 1px 7px;
+  padding: var(--ui-badge-padding-block) var(--ui-badge-padding-inline);
   border-radius: 999px;
   margin-top: 2px;
   cursor: pointer;
 }
 
 .session-status-badge {
-  font-size: 0.66rem;
-  padding: 2px 8px;
+  font-size: var(--ui-badge-font-size);
+  padding: var(--ui-badge-padding-block) var(--ui-badge-padding-inline);
 }
 
 .session-meta-row {
@@ -76,10 +76,6 @@
 }
 
 .meta-chip {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.74rem;
   color: var(--text-secondary);
   min-width: 0;
 }
@@ -94,17 +90,13 @@
 }
 
 .type-pill {
-  font-size: 0.68rem;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 6px;
   background: var(--color-info-bg);
-  color: var(--color-info);
+  color: var(--badge-info-ink);
 }
 
 .type-pill.type-assessment {
   background: var(--mq-teal-dim);
-  color: var(--mq-teal);
+  color: var(--badge-success-ink);
 }
 
 .session-time {
@@ -116,7 +108,7 @@
 .session-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .btn-session-action {
@@ -128,7 +120,7 @@
   font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
   border: 1px solid transparent;
 }
 
@@ -165,7 +157,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .btn-absent-icon:hover {

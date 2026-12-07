@@ -13,7 +13,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: var(--ui-section-gap);
   flex-wrap: wrap;
 }
 h1 {
@@ -86,7 +86,7 @@ select {
 }
 label {
   display: grid;
-  gap: 5px;
+  gap: var(--ui-label-gap);
   font-size: 14px;
   min-width: 0;
 }
@@ -104,7 +104,7 @@ input[type="checkbox"] {
   background: var(--bg-card, #fff);
   border: 1px solid var(--border-color, #dce5e8);
   border-radius: 12px;
-  padding: 18px;
+  padding: var(--ui-card-padding);
   margin-bottom: 16px;
   min-width: 0;
 }
@@ -135,7 +135,7 @@ input[type="checkbox"] {
   border: 1px solid var(--border-color, #dce5e8);
   border-radius: 12px;
   overflow: hidden;
-  margin-bottom: 18px;
+  margin-bottom: var(--ui-section-gap);
 }
 .metric {
   padding: 16px;
@@ -222,11 +222,7 @@ td:first-child {
   margin-top: 16px;
 }
 .status {
-  display: inline-block;
-  border-radius: 20px;
-  padding: 4px 9px;
   background: var(--bg-elevated, #edf5f6);
-  font-size: 13px;
 }
 .split {
   display: grid;
@@ -297,7 +293,7 @@ td:first-child {
   overflow: auto;
   background: var(--bg-card, #fff);
   border-radius: 12px;
-  padding: 22px;
+  padding: var(--ui-card-padding);
 }
 .dialog header {
   display: flex;

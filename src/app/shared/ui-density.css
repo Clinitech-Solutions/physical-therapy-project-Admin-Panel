@@ -1,0 +1,61 @@
+/* Shared screen density. Containers opt in; no blanket padding on nested cards. */
+:root {
+  --ui-card-padding: var(--space-5, 20px);
+  --ui-section-gap: var(--space-4, 16px);
+  --ui-control-gap: var(--space-3, 12px);
+  --ui-label-gap: 6px;
+  --ui-badge-font-size: 13px;
+  --ui-badge-secondary-size: 12px;
+  --ui-badge-line-height: 1.35;
+  --ui-badge-min-height: 28px;
+  --ui-badge-padding-block: 4px;
+  --ui-badge-padding-inline: 9px;
+  --ui-badge-gap: 6px;
+  --badge-success-ink: #67e4ce;
+  --badge-warning-ink: #ffd384;
+  --badge-info-ink: #a7c8ff;
+  --badge-danger-ink: #ffb3bb;
+  --badge-neutral-ink: var(--text-secondary);
+  --badge-success-bg: color-mix(in srgb, var(--color-success) 12%, var(--bg-card));
+  --badge-warning-bg: color-mix(in srgb, var(--color-warning) 12%, var(--bg-card));
+  --badge-info-bg: color-mix(in srgb, var(--color-info) 12%, var(--bg-card));
+  --badge-danger-bg: color-mix(in srgb, var(--color-danger) 12%, var(--bg-card));
+}
+html.light {
+  --badge-success-ink: #006953;
+  --badge-warning-ink: #805100;
+  --badge-info-ink: #254fb6;
+  --badge-danger-ink: #aa2638;
+}
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-badge-gap);
+  min-height: var(--ui-badge-min-height);
+  width: fit-content;
+  flex-shrink: 0;
+  max-width: 100%;
+  padding: var(--ui-badge-padding-block) var(--ui-badge-padding-inline);
+  border-radius: var(--radius-pill, 20px);
+  font-size: var(--ui-badge-font-size);
+  line-height: var(--ui-badge-line-height);
+  font-weight: 600;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  vertical-align: middle;
+}
+.ui-badge-secondary { font-size: var(--ui-badge-secondary-size); font-weight: 500; }
+.ui-badge > i, .badge > i { font-size: 13px; line-height: 1; flex-shrink: 0; }
+@media screen and (max-width: 600px) {
+  :root { --ui-card-padding: var(--space-4, 16px); }
+}
+@media print {
+  :root {
+    --ui-badge-min-height: 0;
+    --ui-badge-font-size: 10pt;
+    --ui-badge-secondary-size: 9pt;
+    --ui-badge-padding-block: 1px;
+    --ui-badge-padding-inline: 4px;
+  }
+}

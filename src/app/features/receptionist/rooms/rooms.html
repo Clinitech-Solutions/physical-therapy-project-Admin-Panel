@@ -87,13 +87,13 @@
         </div>
       </div>
       <div class="room-meta">
-        <span class="capacity-badge"
+        <span class="capacity-badge ui-badge ui-badge-secondary"
           ><i class="bi bi-people" aria-hidden="true"></i>{{
           'RECEPTIONIST.CAPACITY' | translate }}
           <strong>{{ room.capacity }}</strong></span
         >
         <span
-          class="room-status"
+          class="room-status ui-badge"
           [class.is-active]="room.status === 'Available' || ((!room.status || room.status === 'Unknown') && room.isActive)"
           [class.is-occupied]="room.status === 'Occupied'"
           [title]="'RECEPTIONIST.UI.ROOM_AVAILABILITY_NOTICE' | translate"

@@ -1,4 +1,5 @@
 @import './app/shared/action-ui/action-ui.css';
+@import './app/shared/ui-density.css';
 @import './app/shared/table-ui/table-ui.css';
 @import './app/shared/table-ui/filter-ui.css';
 @import './app/shared/components/patient-profile/patient-profile-dialog.css';
@@ -115,6 +116,7 @@
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
   --space-12: 48px;
@@ -263,6 +265,8 @@ body {
 }
 
 .page-header {
+  flex-wrap: wrap;
+  gap: var(--ui-control-gap);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -346,7 +350,7 @@ html[dir="rtl"] h4 {
 }
 
 .card-body {
-  padding: var(--space-5, 20px);
+  padding: var(--ui-card-padding);
 }
 
 .card:hover {
@@ -651,78 +655,94 @@ html[dir="rtl"] h4 {
 
 /* ── STATUS BADGES ────────────────────────────────────────── */
 .badge {
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: 3px 10px;
+  gap: var(--ui-badge-gap);
+  min-height: var(--ui-badge-min-height);
+  width: fit-content;
+  flex-shrink: 0;
+  max-width: 100%;
+  padding: var(--ui-badge-padding-block) var(--ui-badge-padding-inline);
   border-radius: var(--radius-pill);
-  font-size: var(--text-xs);
+  font-size: var(--ui-badge-font-size);
   font-weight: var(--font-semibold);
-  white-space: nowrap;
+  line-height: var(--ui-badge-line-height);
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  text-align: start;
+  vertical-align: middle;
 }
 
 .badge::before {
   content: '';
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
   border-radius: 50%;
   background: currentColor;
 }
 
 .badge-success {
-  background: var(--color-success-bg);
-  color: var(--color-success);
+  background: var(--badge-success-bg);
+  color: var(--badge-success-ink);
 }
 
 .badge-warning {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
+  background: var(--badge-warning-bg);
+  color: var(--badge-warning-ink);
 }
 
 .badge-danger {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
+  background: var(--badge-danger-bg);
+  color: var(--badge-danger-ink);
 }
 
 .badge-info {
-  background: var(--color-info-bg);
-  color: var(--color-info);
+  background: var(--badge-info-bg);
+  color: var(--badge-info-ink);
 }
 
 .badge-neutral {
-  background: var(--color-neutral-bg);
-  color: var(--color-neutral);
+  background: var(--bg-elevated);
+  color: var(--badge-neutral-ink);
+  font-size: var(--ui-badge-secondary-size);
 }
+.badge-secondary { font-size: var(--ui-badge-secondary-size); }
+.badge-secondary::before,
+.badge:has(> i)::before { content: none; }
 
 /* Role badges */
 .badge-senior {
   background: var(--role-senior-bg);
-  color: var(--role-senior);
+  color: color-mix(in srgb, var(--role-senior) 50%, var(--text-primary));
 }
 
 .badge-doctor {
   background: var(--role-doctor-bg);
-  color: var(--role-doctor);
+  color: color-mix(in srgb, var(--role-doctor) 50%, var(--text-primary));
 }
 
 .badge-recep {
   background: var(--role-recep-bg);
-  color: var(--role-recep);
+  color: color-mix(in srgb, var(--role-recep) 50%, var(--text-primary));
 }
 
 .badge-patient {
   background: var(--role-patient-bg);
-  color: var(--role-patient);
+  color: color-mix(in srgb, var(--role-patient) 50%, var(--text-primary));
 }
 
 .badge-ceo {
   background: var(--role-ceo-bg);
-  color: var(--role-ceo);
+  color: color-mix(in srgb, var(--role-ceo) 50%, var(--text-primary));
 }
 
 .badge-insurance {
   background: var(--role-insurance-bg);
-  color: var(--role-insurance);
+  color: color-mix(in srgb, var(--role-insurance) 50%, var(--text-primary));
 }
 
 /* ── TABLE PANEL (unified card + toolbar + scrollable table) ── */
@@ -745,7 +765,7 @@ html[dir="rtl"] h4 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--ui-control-gap) var(--ui-card-padding);
   background: var(--bg-card);
   position: sticky;
   top: 0;
@@ -764,8 +784,15 @@ html[dir="rtl"] h4 {
   /* Smooth inertia scroll on touch/trackpad */
   -webkit-overflow-scrolling: touch;
   scroll-behavior: smooth;
-  padding:0 20px 10px;
+  padding: 0 var(--ui-card-padding) var(--ui-control-gap);
 }
+
+/* Heading/filter groups share the table inset; the table retains its own wrapper. */
+.table-panel-controls { padding: var(--ui-card-padding); padding-block-end: var(--ui-control-gap); }
+.table-panel-controls > :is(h2,h3,h4) { margin: 0 0 var(--ui-control-gap); }
+.table-panel-controls > app-filter-panel { margin-block: 0; }
+.table-panel-controls > .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: var(--ui-control-gap); }
+.table-panel-controls > :is(.alert,p):last-child { margin-block-end: 0; }
 
 .table-scroll-area:hover {
   scrollbar-color: var(--mq-teal) transparent;
@@ -1496,8 +1523,8 @@ html[dir="rtl"] .me-auto {
 
 /* Badge aliases — keep danger and error both working */
 .badge-error {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
+  background: var(--badge-danger-bg);
+  color: var(--badge-danger-ink);
 }
 
 /* Typography */
@@ -1980,20 +2007,19 @@ html.light .clean-modal .btn-outline-secondary:hover {
   border-radius: var(--radius-lg, 16px);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  transition: all var(--transition-normal, 0.25s ease);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
 .portal-card:hover {
-  transform: translateY(-4px);
   box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.18);
   border-color: var(--primary, #0d9488);
 }
 
 .portal-card-header {
-  padding: 1.25rem 1.5rem;
+  padding: var(--ui-control-gap) var(--ui-card-padding);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2001,15 +2027,15 @@ html.light .clean-modal .btn-outline-secondary:hover {
 }
 
 .portal-card-body {
-  padding: 1.5rem;
+  padding: var(--ui-card-padding);
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--ui-section-gap);
 }
 
 .portal-card-footer {
-  padding: 0.5rem 1.5rem 1.5rem 1.5rem;
+  padding: 0 var(--ui-card-padding) var(--ui-card-padding);
 }
 
 .portal-brand-avatar {

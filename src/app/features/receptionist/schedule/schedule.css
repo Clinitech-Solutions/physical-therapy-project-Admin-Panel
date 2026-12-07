@@ -39,7 +39,7 @@
   font-size: 0.75rem;
   font-weight: 600;
   background: var(--mq-teal-dim);
-  color: var(--mq-teal);
+  color: var(--badge-success-ink);
   border: 1px solid rgba(0, 201, 167, 0.25);
 }
 

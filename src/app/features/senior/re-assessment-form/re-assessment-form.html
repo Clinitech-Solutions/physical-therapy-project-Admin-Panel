@@ -35,7 +35,7 @@
         >
       </p>
     </div>
-    <span class="review-status" [attr.data-state]="r.state"
+    <span class="review-status ui-badge" [attr.data-state]="r.state"
       >{{ 'DOCTOR.REVIEW_STATES.'+r.state | translate }}</span
     >
   </header>
@@ -276,7 +276,7 @@
               >}
             </div>
             @if(note.treatmentEndedAt){<span
-              class="review-status"
+              class="review-status ui-badge"
               data-state="Completed"
               >{{ 'DOCTOR.REVIEW_STATES.Completed' | translate }}</span
             >}<i class="bi bi-chevron-down" aria-hidden="true"></i>

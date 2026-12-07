@@ -133,7 +133,7 @@ small {
 }
 .candidate-row i,
 .coverage-badge {
-  color: var(--mq-teal);
+  color: var(--badge-success-ink);
 }
 .coverage-badge {
   font-weight: 500;

@@ -18,7 +18,7 @@
 .booking-field > .form-control,
 .booking-field > .form-select,
 .booking-field > .input-shell {
-  margin-top: 5px;
+  margin-top: 0;
 }
 .booking-editor .form-control,
 .booking-editor .form-select {

@@ -81,7 +81,7 @@ import { PatientAvatar } from "../../../features/doctor/patient-avatar";
               <app-patient-avatar [name]="r.patientName" />
               <div class="request-context">
                 <strong>{{ r.patientName }}</strong
-                ><span class="request-status" [attr.data-state]="r.state">{{
+                ><span class="request-status ui-badge" [attr.data-state]="r.state">{{
                   "DOCTOR.REVIEW_STATES." + r.state | translate
                 }}</span>
                 <p>
@@ -173,7 +173,7 @@ import { PatientAvatar } from "../../../features/doctor/patient-avatar";
               <div class="request-context">
                 <div class="request-title">
                   <strong>{{ r.patientName }}</strong
-                  ><span class="request-status" [attr.data-state]="r.state">{{
+                  ><span class="request-status ui-badge" [attr.data-state]="r.state">{{
                     "DOCTOR.REVIEW_STATES." + r.state | translate
                   }}</span>
                 </div>
