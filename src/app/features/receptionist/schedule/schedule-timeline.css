@@ -4,12 +4,16 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .schedule-toolbar {
+  position:sticky;
+  inset-block-start:0;
+  z-index:10;
+  border-radius:var(--radius-lg) var(--radius-lg) 0 0;
   display:grid;
-  grid-template-columns:minmax(200px,1fr) minmax(120px,145px) minmax(140px,180px) minmax(120px,160px) auto;
+  grid-template-columns:minmax(180px,1fr) minmax(110px,135px) minmax(130px,165px) minmax(110px,145px) auto;
   align-items:end;
   gap:12px;
   padding:16px;
@@ -48,13 +52,13 @@
 }
 
 .timeline-scroll-area {
-  max-height: 680px;
-  overflow-y: auto;
+  max-height: none;
+  overflow: visible;
 }
 
 .calendar-slot-row {
   display: flex;
-  min-height: 82px;
+  min-height: 48px;
   border-bottom: 1px solid var(--border-color);
   transition: background-color 0.15s ease;
 }

@@ -121,6 +121,49 @@ describe('ScheduleComponent API Unit Tests', () => {
     expect(component.getStatusClass(4)).toBe('status-unknown');
   });
 
+  it('starts with a chronological agenda and hides unused timeline hours', () => {
+    expect(component.viewMode()).toBe('Agenda');
+    expect(component.filteredSessions.map(session => session.id)).toEqual([103, 101, 102]);
+    expect(component.filteredSchedule.every(slot => slot.sessions.length > 0)).toBe(true);
+    component.showEmptyHours = true;
+    expect(component.filteredSchedule.some(slot => slot.sessions.length === 0)).toBe(true);
+    expect(component.filteredSchedule.flatMap(slot => slot.sessions).map(session => session.id)).toEqual([103, 101, 102]);
+  });
+
+  it('sorts out-of-hours sessions in Cairo time without losing sessions with missing times', () => {
+    const session = receptionistService.todaySessions()[0];
+    receptionistService.todaySessions.set([
+      {...session, id: 1, startTime: '2026-12-18T18:00:00Z'},
+      {...session, id: 2, startTime: '2026-12-18T03:00:00Z'},
+      {...session, id: 3, startTime: ''}
+    ]);
+    expect(component.filteredSessions.map(s => s.id)).toEqual([2, 1, 3]);
+    expect(component.filteredSchedule.map(slot => slot.time)).toEqual(['05:00 AM', '08:00 PM', '-']);
+    expect(component.filteredSchedule.flatMap(slot => slot.sessions)).toHaveLength(3);
+  });
+
+  it('uses the same combined filters for agenda and timeline, with no empty results rows', () => {
+    component.selectedFilter = 'Upcoming';
+    component.selectedDoctorFilter = '11';
+    component.selectedRoomFilter = '2';
+    component.searchQuery = 'Mona';
+    expect(component.hasActiveFilters).toBe(true);
+    expect(component.filteredSessions.map(s => s.id)).toEqual([102]);
+    expect(component.filteredSchedule.flatMap(slot => slot.sessions).map(s => s.id)).toEqual([102]);
+    component.searchQuery = 'No matching patient';
+    expect(component.filteredSessions).toEqual([]);
+    expect(component.filteredSchedule).toEqual([]);
+  });
+
+  it('keeps a single session expanded and allows closing it', () => {
+    component.toggleSessionDetails(101);
+    expect(component.expandedSessionId()).toBe(101);
+    component.toggleSessionDetails(102);
+    expect(component.expandedSessionId()).toBe(102);
+    component.toggleSessionDetails(102);
+    expect(component.expandedSessionId()).toBeNull();
+  });
+
   it('delegates check-in and check-out to the same workflow as the dashboard', async () => {
     await component.checkInSession(102);
     expect(component.workflow.transition).toHaveBeenCalledWith(102,'In Progress');

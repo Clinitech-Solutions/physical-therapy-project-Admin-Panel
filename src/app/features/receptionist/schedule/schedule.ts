@@ -59,7 +59,7 @@ export interface ScheduleRoomOption {
     PatientProfileComponent
   ],
   templateUrl: './schedule.html',
-  styleUrls: ['./schedule.css', './schedule-timeline.css', './schedule-session-cards.css']
+  styleUrls: ['./schedule.css', './schedule-timeline.css', './schedule-session-cards.css', './schedule-agenda.css']
 })
 export class ScheduleComponent implements OnInit {
   readonly absenceRecovery = viewChild(AbsenceRecovery);
@@ -133,7 +133,13 @@ export class ScheduleComponent implements OnInit {
     return [0,'Pending','Upcoming','Confirmed'].includes(a.status) && !a.actualCheckIn && !a.actualCheckOut && !a.treatmentStartedAt && !a.treatmentEndedAt;
   }
 
-  viewMode = signal<'Week' | 'Day'>('Day');
+  viewMode = signal<'Agenda' | 'Timeline'>('Agenda');
+  showEmptyHours = false;
+  expandedSessionId = signal<number | null>(null);
+
+  toggleSessionDetails(id: number) {
+    this.expandedSessionId.update(current => current === id ? null : id);
+  }
   isLoading = this.receptionistService.loading;
 
   // Real Backend State Signals
@@ -242,14 +248,14 @@ export class ScheduleComponent implements OnInit {
   }
 
   formatHourBucket(isoString?: string): string {
-    if (!isoString) return '08:00 AM';
+    if (!isoString) return '-';
     try {
       const d = new Date(isoString);
-      if (isNaN(d.getTime())) return '08:00 AM';
+      if (isNaN(d.getTime())) return '-';
       const parts = new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',hour:'2-digit',hour12:true}).formatToParts(d);
       return `${parts.find(p=>p.type==='hour')!.value}:00 ${parts.find(p=>p.type==='dayPeriod')!.value}`;
     } catch {
-      return '08:00 AM';
+      return '-';
     }
   }
 
@@ -293,7 +299,11 @@ export class ScheduleComponent implements OnInit {
    * Schedule Filter:
    * Filters today's sessions from ReceptionistService based on selectedFilter, searchQuery, doctor, and room.
    */
-  get filteredSchedule(): { time: string; sessions: TodaySession[] }[] {
+  get hasActiveFilters(): boolean {
+    return !!(this.searchQuery.trim() || this.selectedDoctorFilter || this.selectedRoomFilter || this.selectedFilter !== 'All');
+  }
+
+  get filteredSessions(): TodaySession[] {
     let filtered = [...this.todaySessions];
 
     if (this.selectedFilter === 'Upcoming') {
@@ -340,6 +350,18 @@ export class ScheduleComponent implements OnInit {
       });
     }
 
+    return filtered.sort((a, b) => {
+      const startA = Date.parse(a.startTime);
+      const startB = Date.parse(b.startTime);
+      const validA = Number.isFinite(startA);
+      const validB = Number.isFinite(startB);
+      if (!validA || !validB) return validA ? -1 : validB ? 1 : a.id - b.id;
+      return startA - startB || a.id - b.id;
+    });
+  }
+
+  get filteredSchedule(): { time: string; sessions: TodaySession[] }[] {
+    const filtered = this.filteredSessions;
     const slotList = [...this.baseTimeSlots];
     filtered.forEach((session) => {
       const bucket = this.formatHourBucket(session.startTime);
@@ -348,16 +370,22 @@ export class ScheduleComponent implements OnInit {
       }
     });
 
+    // Sort the clock labels numerically, including sessions outside the base hours.
+    slotList.sort((a, b) => {
+      const minutes = (time: string) => {
+        if (time === '-') return Infinity;
+        const [clock, period] = time.split(' ');
+        const [hour, minute] = clock.split(':').map(Number);
+        return (hour % 12 + (period === 'PM' ? 12 : 0)) * 60 + minute;
+      };
+      return minutes(a) - minutes(b);
+    });
     const grid: { time: string; sessions: TodaySession[] }[] = slotList.map((t) => ({
       time: t,
       sessions: []
     }));
 
     filtered.forEach((session) => {
-      if (!session.startTime) {
-        grid[0]?.sessions.push(session);
-        return;
-      }
       const exactSlot = grid.find(
         (g) => g.time === this.formatTime(session.startTime)
       );
@@ -369,7 +397,7 @@ export class ScheduleComponent implements OnInit {
       }
     });
 
-    return grid;
+    return this.showEmptyHours ? grid : grid.filter(slot => slot.sessions.length > 0);
   }
 
   resetFilters() {

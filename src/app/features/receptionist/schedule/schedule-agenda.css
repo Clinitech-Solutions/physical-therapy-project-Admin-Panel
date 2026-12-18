@@ -1,0 +1,54 @@
+.schedule-view-summary { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 16px;color:var(--text-secondary);font-size:12px;border-bottom:1px solid var(--border-color); }
+.empty-hours-toggle { display:flex;align-items:center;gap:8px;cursor:pointer; }
+.empty-hours-toggle input { width:16px;height:16px;accent-color:var(--brand-accent); }
+.agenda-columns, .agenda-row { display:grid;grid-template-columns:105px minmax(130px,1.3fr) minmax(110px,1fr) minmax(80px,.7fr) minmax(105px,.8fr) 170px;gap:14px;align-items:center; }
+.agenda-columns { padding:10px 16px;background:var(--bg-elevated);color:var(--text-secondary);font-size:11px;font-weight:600; }
+.agenda-session { border-bottom:1px solid var(--border-color);border-inline-start:3px solid transparent; }
+.agenda-session:last-child { border-bottom:0;border-end-start-radius:var(--radius-lg);border-end-end-radius:var(--radius-lg); }
+.agenda-session.status-in-progress { border-inline-start-color:var(--color-info); }
+.agenda-row { min-height:68px;padding:10px 16px 10px 13px; }
+.agenda-row:hover { background:var(--brand-tint); }
+.agenda-time { font-size:13px;font-weight:600;font-variant-numeric:tabular-nums; }
+.agenda-time small { display:block;margin-block-start:3px;color:var(--text-secondary);font-size:11px;font-weight:400; }
+.agenda-doctor, .agenda-room { display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary);min-width:0;overflow-wrap:anywhere; }
+.agenda-doctor i, .agenda-room i { flex-shrink:0; }
+.agenda-status { display:flex;align-items:flex-start;flex-direction:column;gap:5px;min-width:0; }
+.agenda-status .badge { white-space:normal;line-height:1.4; }
+.agenda-warning { color:var(--badge-warning-ink);font-size:11px; }
+.agenda-actions { justify-content:flex-end;flex-wrap:wrap;gap:6px; }
+.schedule-page .agenda-patient.app-button { font-size:13px;text-align:start;justify-content:flex-start;white-space:normal;overflow-wrap:anywhere;min-width:0; }
+.schedule-page .agenda-expand.app-button[data-action-variant] { width:34px;min-width:34px;height:34px;min-height:34px;padding:6px; }
+.schedule-page .agenda-actions .btn-session-action.app-button[data-action-variant] { font-size:12px;padding:7px 10px;min-height:34px; }
+.agenda-details { padding:0 16px 14px; }
+.agenda-details .session-card { opacity:1; }
+.schedule-state { display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:40px 20px;color:var(--text-secondary); }
+.schedule-state > i { font-size:28px;color:var(--brand-accent); }
+.schedule-state h3 { font-size:16px;margin:0;color:var(--text-primary); }
+.schedule-state p { margin:0;max-width:460px;font-size:13px; }
+@media (max-width:1200px) {
+  .agenda-columns, .agenda-row { grid-template-columns:90px minmax(120px,1.3fr) minmax(100px,1fr) 85px minmax(90px,.8fr) 150px;gap:10px; }
+}
+@media (max-width:1000px) {
+  .agenda-columns { display:none; }
+  .agenda-row { grid-template-columns:95px minmax(0,1fr) auto;gap:8px 12px; }
+  .agenda-time { grid-column:1;grid-row:1 / 3; }
+  .agenda-patient { grid-column:2;grid-row:1; }
+  .agenda-doctor { grid-column:2;grid-row:2; }
+  .agenda-room { grid-column:2;grid-row:3; }
+  .agenda-status { grid-column:3;grid-row:1;align-items:flex-end; }
+  .agenda-actions { grid-column:3;grid-row:2 / 4; }
+}
+@media (max-width:700px) {
+  .schedule-toolbar { position:static; }
+  .agenda-row { grid-template-columns:82px minmax(0,1fr);padding:12px;gap:8px; }
+  .agenda-time { grid-column:1;grid-row:1 / 3; }
+  .agenda-patient { grid-column:2;grid-row:1; }
+  .agenda-doctor { grid-column:2;grid-row:2; }
+  .agenda-room { grid-column:2;grid-row:3; }
+  .agenda-status { grid-column:1;grid-row:3 / 5;align-items:flex-start; }
+  .agenda-actions { grid-column:2;grid-row:4;justify-content:flex-start; }
+}
+@media (pointer:coarse) {
+  .schedule-page .agenda-expand.app-button[data-action-variant] { width:44px;min-width:44px;height:44px;min-height:44px; }
+  .schedule-page .agenda-actions .btn-session-action.app-button[data-action-variant], .empty-hours-toggle { min-height:44px; }
+}
