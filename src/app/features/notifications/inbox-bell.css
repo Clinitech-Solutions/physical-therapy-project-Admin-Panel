@@ -8,10 +8,15 @@
 .inbox-overlay app-inbox-feed { flex:1 1 auto; min-block-size:0; }
 .inbox-header,.inbox-footer { flex-shrink:0; padding:.8rem 1rem; }
 .inbox-header { display:flex; justify-content:space-between; align-items:start; gap:.75rem; }
-.inbox-header h2 { margin:0; font-size:1.2rem; font-weight:750; }
-.inbox-header p { margin:.15rem 0 0; font-size:.82rem; color:var(--text-secondary); }
+.inbox-header > div:first-child { flex-shrink:0; }
+.inbox-header h2 { margin:0; font-size:16px; font-weight:700; }
+.inbox-header p { margin:.15rem 0 0; font-size:12px; color:var(--text-secondary); }
+.inbox-header-actions { display:flex; align-items:center; gap:6px; min-inline-size:0; }
+.inbox-header-actions button.app-button[data-action-variant] { font-size:12px; gap:6px; padding:6px 8px; }
+.inbox-mark-all { min-inline-size:0; }
+.inbox-close { flex-shrink:0; }
 .inbox-footer { display:flex; justify-content:center; border-block-start:1px solid var(--border-color); }
-.inbox-footer a { display:flex; align-items:center; justify-content:center; gap:.45rem; }
+.inbox-footer a { display:flex; align-items:center; justify-content:center; gap:.45rem; font-size:13px; }
 :host-context([dir="rtl"]) .inbox-footer i { transform:scaleX(-1); }
 .sheet { inset:auto 0 0; inline-size:100%; max-inline-size:none; max-block-size:94dvh; border-radius:18px 18px 0 0; }
 .sheet::before { content:""; inline-size:2rem; block-size:4px; border-radius:4px; background:var(--text-secondary); opacity:.5; align-self:center; margin-block-start:7px; flex-shrink:0; }

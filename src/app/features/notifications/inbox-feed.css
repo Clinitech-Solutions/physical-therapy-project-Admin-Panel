@@ -1,6 +1,8 @@
 :host { display:flex; flex-direction:column; min-block-size:0; color:var(--text-primary); }
 .inbox-toolbar { padding-inline:1rem; }
-.preview .inbox-actions { justify-content:flex-end; }
+:host(.inbox-preview) { font-size:13px; --table-empty-title-size:13px; }
+:host(.inbox-preview) .inbox-tabs button { font-size:13px; }
+:host(.inbox-preview) .item-content p { font-size:12px; }
 .inbox-tabs { display:flex; border-block-end:1px solid var(--border-color); }
 .inbox-tabs button { flex:1; min-block-size:44px; border:0; border-block-end:3px solid transparent; background:transparent; color:inherit; font-weight:600; }
 .inbox-tabs button[aria-pressed="true"] { color:var(--inbox-accent,var(--brand-action-bg)); border-block-end-color:currentColor; }
@@ -24,7 +26,6 @@
 .inbox-pager { display:flex; justify-content:end; gap:.5rem; margin-block-start:.75rem; }
 .inbox-error { color:var(--color-warning,#a65a00); margin:.5rem 0; }
 @media (max-width:620px), (max-height:500px) {
-  .preview .inbox-actions button { inline-size:100%; }
   .item-content a,.mark-one,.inbox-actions button { min-block-size:44px; }
   .mark-one { min-inline-size:44px; }
 }

@@ -15,9 +15,15 @@
       <h2 #heading tabindex="-1" id="employee-inbox-heading">{{ 'INBOX.TITLE' | translate }}</h2>
       @if (!inbox.badgeFailed()) { <p>{{ 'INBOX.COUNT' | translate:{count: inbox.badge().unread} }}</p> }
     </div>
-    <button appButton="dismiss" actionSize="compact" type="button" class="inbox-close" [attr.aria-label]="'INBOX.CLOSE' | translate" (click)="close()">
-      <i class="bi bi-x-lg" aria-hidden="true"></i>
-    </button>
+    <div class="inbox-header-actions">
+      <button appButton="secondary" actionSize="compact" type="button" class="inbox-mark-all"
+        (click)="feed()?.markAll()" [disabled]="!feed()?.page()?.badge?.unread || feed()?.writing()">
+        <i class="bi bi-check2-all" aria-hidden="true"></i> {{ 'INBOX.MARK_ALL' | translate }}
+      </button>
+      <button appButton="dismiss" actionSize="compact" type="button" class="inbox-close" [attr.aria-label]="'INBOX.CLOSE' | translate" (click)="close()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
   </header>
   @if (open()) {
     <app-inbox-feed [preview]="true" (opened)="close(false)" />

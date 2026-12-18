@@ -1,18 +1,18 @@
 <div class="inbox-toolbar" [class.preview]="preview()">
-  <div class="inbox-actions">
-    @if (!preview()) {
+  @if (!preview()) {
+    <div class="inbox-actions">
       <label>{{ 'INBOX.CATEGORY' | translate }}
         <select class="form-select" [value]="category()" (change)="selectCategory($any($event.target).value)">
           <option value="">{{ 'INBOX.ALL_CATEGORIES' | translate }}</option>
           @for (kind of categories(); track kind) { <option [value]="kind">{{ ('INBOX.CATEGORIES.' + kind) | translate }}</option> }
         </select>
       </label>
-    }
-    <button appButton="secondary" actionSize="compact" type="button" (click)="markAll()"
-      [disabled]="!page()?.badge?.unread || writing()">
-      <i class="bi bi-check2-all" aria-hidden="true"></i> {{ 'INBOX.MARK_ALL' | translate }}
-    </button>
-  </div>
+      <button appButton="secondary" actionSize="compact" type="button" (click)="markAll()"
+        [disabled]="!page()?.badge?.unread || writing()">
+        <i class="bi bi-check2-all" aria-hidden="true"></i> {{ 'INBOX.MARK_ALL' | translate }}
+      </button>
+    </div>
+  }
   <div role="group" class="inbox-tabs" [attr.aria-label]="'INBOX.FILTER' | translate">
     <button type="button" [attr.aria-pressed]="!unread()" (click)="filter(false)">{{ 'INBOX.ALL' | translate }}</button>
     <button type="button" [attr.aria-pressed]="unread()" (click)="filter(true)">

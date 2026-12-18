@@ -18,6 +18,7 @@ export class InboxBell {
   readonly inbox = inject(NotificationInbox);
   readonly open = signal(false);
   readonly modal = signal(false);
+  readonly feed = viewChild(InboxFeed);
   private readonly document = inject(DOCUMENT);
   private readonly button = viewChild.required<ElementRef<HTMLButtonElement>>('bell');
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('panel');

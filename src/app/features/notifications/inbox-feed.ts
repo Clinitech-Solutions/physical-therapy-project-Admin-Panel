@@ -24,6 +24,7 @@ const icons: Record<string, string> = {
   imports: [ActionButtonDirective, RouterLink, TableEmptyComponent, TableLoadingComponent, TranslateModule],
   templateUrl: './inbox-feed.html',
   styleUrl: './inbox-feed.css',
+  host: { '[class.inbox-preview]': 'preview()' },
 })
 export class InboxFeed {
   readonly preview = input(false);
