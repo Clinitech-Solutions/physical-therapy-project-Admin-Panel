@@ -48,7 +48,7 @@
   </form>
   @if (optionsError()) { <p class="error" role="alert">{{ locale.label(optionsError()) }} <button appButton="secondary" type="button" (click)="loadOptions()">{{ t('Retry') }}</button></p> }
   <div class="chips">@for (chip of chips; track chip.key+chip.value) { <button appButton="secondary" type="button" (click)="remove(chip.key,chip.value)" [attr.aria-label]="t('Remove filter')+': '+chip.label">{{ chip.label }} <span aria-hidden="true">×</span></button> }</div>
-  <p class="scope-note"><strong>{{ t('Filtered patient totals') }}</strong> / {{ t(applied.dateBasis) }} / Africa/Cairo @if (applied.dateBasis==='Collection') { <span> / {{ t('Period receipts shown separately') }}</span> }</p>
+  <!-- <p class="scope-note"><strong>{{ t('Filtered patient totals') }}</strong> / {{ t(applied.dateBasis) }} / Africa/Cairo @if (applied.dateBasis==='Collection') { <span> / {{ t('Period receipts shown separately') }}</span> }</p> -->
   @if (error()) { <div class="error" role="alert">{{ locale.label(error()) }} <button appButton="secondary" type="button" (click)="refresh()">{{ t('Retry') }}</button></div> }
   @if (loading() && !result()) { <app-table-loading /> }
   @if (result(); as data) {
