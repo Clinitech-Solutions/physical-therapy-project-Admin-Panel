@@ -34,6 +34,7 @@
 .absence-indicators {
   margin-block: 10px;
 }
+.absence-indicators:empty { margin-block: 0; }
 .absence-indicator {
   border: 1px solid var(--border-color);
   border-inline-start: 3px solid var(--color-warning);

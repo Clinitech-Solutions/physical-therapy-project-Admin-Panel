@@ -1,3 +1,4 @@
+@if (showToolbar) {
 <div class="absence-toolbar">
   <button appButton="primary"
     class="btn btn-outline-primary"
@@ -29,6 +30,7 @@
     <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
   </button>
 </div>
+}
 @if (error()) {
 <p role="alert" class="absence-error">{{error()}}</p>
 } @if (success()) {

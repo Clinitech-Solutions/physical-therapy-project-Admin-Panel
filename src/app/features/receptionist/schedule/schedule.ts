@@ -1,4 +1,3 @@
-import { FilterPanelComponent } from '../../../shared/table-ui/filter-panel';
 import { watchClinic } from '../../../core/services/live-refresh';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
 import { ReceptionWarnings } from '../../../core/services/reception-warnings';
@@ -9,7 +8,7 @@ import { ClinicianService } from '../../../core/services/clinician.service';
 import { AppointmentWorkflowService } from '../../../core/services/appointment-workflow.service';
 import { apiError, ReceptionError } from '../../../core/services/reception-api';
 import { ReceptionistLocale, ReceptionistTextPipe } from '../../../shared/receptionist-locale';
-import { Component, signal, computed, inject, OnInit, ViewChild } from '@angular/core';
+import { Component, signal, computed, inject, OnInit, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
@@ -46,7 +45,7 @@ export interface ScheduleRoomOption {
 @Component({
   selector: 'app-receptionist-schedule',
   standalone: true,
-  imports: [FilterPanelComponent, ActionButtonDirective, ReceptionistTextPipe, AbsenceRecovery,
+  imports: [ ActionButtonDirective, ReceptionistTextPipe, AbsenceRecovery,
     CommonModule,
     RouterModule,
     TranslateModule,
@@ -63,8 +62,7 @@ export interface ScheduleRoomOption {
   styleUrls: ['./schedule.css', './schedule-timeline.css', './schedule-session-cards.css']
 })
 export class ScheduleComponent implements OnInit {
-  @ViewChild(AbsenceRecovery) absenceRecovery?: AbsenceRecovery;
-  filtersOpen = false;
+  readonly absenceRecovery = viewChild(AbsenceRecovery);
   readonly scheduleDay = clinicDay(new Date());
   private warnings=inject(ReceptionWarnings,{optional:true}) ?? new ReceptionWarnings();
   readonly locale = new ReceptionistLocale();
@@ -190,6 +188,16 @@ export class ScheduleComponent implements OnInit {
     this.refreshPatientLookup();
     this.clinicianService.load();
     this.roomService.load();
+  }
+
+  refreshSchedule() {
+    this.onSearchOrFilterChange();
+    this.receptionistService.getDashboardStats();
+    void this.absenceRecovery()?.refresh();
+  }
+
+  toggleAttention() {
+    this.absenceRecovery()?.queueOpen.update(open => !open);
   }
 
   onSearchOrFilterChange() {

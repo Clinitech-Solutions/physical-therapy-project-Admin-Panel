@@ -5,6 +5,7 @@ import { signal } from '@angular/core';
 import '@angular/compiler';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { ScheduleComponent } from './schedule';
+import { AbsenceRecovery } from '../../../shared/components/absence-recovery/absence-recovery';
 import { ReceptionistService } from '../../../core/services/receptionist.service';
 import { BillingService } from '../../../core/services/billing.service';
 import { MessageService } from 'primeng/api';
@@ -143,6 +144,21 @@ describe('ScheduleComponent API Unit Tests', () => {
     expect(component.selectedDoctorFilter).toBe('');
     expect(component.selectedRoomFilter).toBe('');
     expect(component.selectedFilter).toBe('All');
+  });
+  it('refreshes the filtered schedule, summary and absence queue together', () => {
+    const sessions = vi.spyOn(receptionistService, 'getTodaySessions').mockImplementation(() => {});
+    const stats = vi.spyOn(receptionistService, 'getDashboardStats').mockImplementation(() => {});
+    const refresh = vi.fn(async () => {});
+    vi.spyOn(component, 'absenceRecovery').mockReturnValue({ refresh } as unknown as AbsenceRecovery);
+    component.searchQuery = 'Ahmed';
+    component.selectedDoctorFilter = '10';
+    component.selectedRoomFilter = '1';
+
+    component.refreshSchedule();
+
+    expect(sessions).toHaveBeenCalledWith({ search: 'Ahmed', doctorId: '10', roomId: '1' });
+    expect(stats).toHaveBeenCalledOnce();
+    expect(refresh).toHaveBeenCalledOnce();
   });
   it('uses Cairo dates for arrival and waits for end before exposing no-show', () => {
     vi.useFakeTimers();

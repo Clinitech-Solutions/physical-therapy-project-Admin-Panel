@@ -46,6 +46,7 @@ export class AbsenceRecovery implements OnInit {
   readonly directory = inject(ClinicianService);
   readonly translate = inject(TranslateService);
   private destroy = inject(DestroyRef);
+  @Input() showToolbar = true;
   @Input() scheduleDate = clinicDay(new Date());
   readonly changed = output<void>();
   @ViewChild("absenceDialog") absenceDialog!: ElementRef<HTMLDialogElement>;

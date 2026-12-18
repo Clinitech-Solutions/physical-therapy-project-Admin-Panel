@@ -31,24 +31,32 @@
   @if (receptionistService.mapStatusToString(0) === 'Unknown' || receptionistService.mapStatusToString(4) === 'Unknown') {
     <p class="text-muted small">{{ 'RECEPTIONIST.UI.STATUS_CONFIGURATION_NOTICE' | translate }}</p>
   }
-  <div class="page-actions schedule-actions">
-    <span class="date-chip ui-badge ui-badge-secondary">
-      <i class="bi bi-calendar3 me-1" aria-hidden="true"></i>{{ locale.date(todayDate) }}
-    </span>
-      <div class="schedule-header-actions d-flex align-items-center gap-2 flex-wrap app-action-group">
-        <button appButton="secondary" actionSize="compact" type="button" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2 px-3 py-2"
-          (click)="onSearchOrFilterChange()" [disabled]="isLoading()">
-          <i class="bi bi-arrow-clockwise" [class.spin]="isLoading()"></i>
-          <span>{{ 'RECEPTIONIST.UI.REFRESH' | translate }}</span>
-        </button>
-        <a routerLink="/receptionist/bookings" class="btn btn-primary btn-sm d-flex align-items-center gap-2 px-3 py-2">
-          <i class="bi bi-calendar2-plus"></i>
-          <span>{{ 'RECEPTIONIST.BOOK_SESSION' | translate }}</span>
-        </a>
-      </div>
-  </div>
+  @let recovery = absenceRecovery();
+  <header class="schedule-header">
+    <h2>{{ 'SIDEBAR.TODAYS_SCHEDULE' | translate }}</h2>
+    <div class="schedule-header-actions">
+      <button appButton="secondary" type="button" class="schedule-action" data-record-absence
+        [disabled]="!recovery" (click)="recovery?.openRecord()">
+        <i class="bi bi-calendar-x" aria-hidden="true"></i>{{ 'ABSENCE.RECORD' | translate }}
+      </button>
+      <button appButton="secondary" type="button" class="schedule-action schedule-attention" data-schedule-attention
+        [disabled]="!recovery" [attr.aria-expanded]="recovery?.queueOpen() || false"
+        (click)="toggleAttention()">
+        {{ 'ABSENCE.NEEDS_ATTENTION' | translate }}
+        <span class="attention-count">{{ !recovery || recovery.cases() === null || recovery.error() ? '—' : recovery.cases()!.length }}</span>
+      </button>
+      <button appButton="secondary" type="button" class="schedule-action" data-schedule-refresh
+        (click)="refreshSchedule()" [disabled]="isLoading() || recovery?.loading()">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true" [class.spin]="isLoading() || recovery?.loading()"></i>
+        {{ 'RECEPTIONIST.UI.REFRESH' | translate }}
+      </button>
+      <a routerLink="/receptionist/bookings" class="btn btn-primary schedule-action schedule-book">
+        <i class="bi bi-calendar2-plus" aria-hidden="true"></i>{{ 'RECEPTIONIST.BOOK_SESSION' | translate }}
+      </a>
+    </div>
+  </header>
 
-  <app-absence-recovery [scheduleDate]="scheduleDay" (changed)="onSearchOrFilterChange()" />
+  <app-absence-recovery [showToolbar]="false" [scheduleDate]="scheduleDay" (changed)="onSearchOrFilterChange()" />
 
   <!-- Interactive Summary KPI Strip (Bound to ReceptionistService API) -->
   <div class="schedule-kpi-grid">
@@ -97,47 +105,47 @@
 
   <!-- Main Schedule Panel -->
   <div class="schedule-panel">
-    <!-- Refined Filter & Search Toolbar (Queries /api/Receptionist/today-sessions) -->
     <div class="schedule-toolbar">
-      <div class="schedule-status-filters">
-        <!-- Segmented Status Pills -->
-        <div class="status-pill-group">
-          @for (opt of filterOptions; track opt.value) {
-            <button appButton="secondary" type="button" class="status-pill-btn"
-              [class.active]="selectedFilter === opt.value"
-              [attr.aria-pressed]="selectedFilter === opt.value"
-              (click)="selectedFilter = $any(opt.value)">
-              <i [class]="opt.icon"></i>
-              <span>{{ opt.label | receptionistText }}</span>
-            </button>
-          }
+      <label class="schedule-field schedule-query" for="schedule-search">
+        <span>{{ 'COMMON.SEARCH' | translate }}</span>
+        <span class="schedule-search-box">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input id="schedule-search" type="search" dir="auto" [(ngModel)]="searchQuery"
+            (ngModelChange)="onSearchOrFilterChange()" [placeholder]="'RECEPTIONIST.SEARCH_PLACEHOLDER' | translate">
+        </span>
+      </label>
+      <label class="schedule-field" for="schedule-status">
+        <span>{{ 'COMMON.STATUS' | translate }}</span>
+        <select id="schedule-status" [(ngModel)]="selectedFilter">
+          @for (opt of filterOptions; track opt.value) { <option [value]="opt.value">{{ opt.label | receptionistText }}</option> }
+        </select>
+      </label>
+      <label class="schedule-field" for="schedule-doctor">
+        <span>{{ 'COMMON.DOCTOR' | translate }}</span>
+        <select id="schedule-doctor" [(ngModel)]="selectedDoctorFilter" (ngModelChange)="onSearchOrFilterChange()">
+          <option value="">{{ 'RECEPTIONIST.ALL_DOCTORS' | translate }}</option>
+          @for (doc of allDoctors(); track doc.id) { <option [value]="doc.id">{{ doc.name }}</option> }
+        </select>
+      </label>
+      <label class="schedule-field schedule-room" for="schedule-room">
+        <span>{{ 'COMMON.ROOM' | translate }}</span>
+        <select id="schedule-room" [(ngModel)]="selectedRoomFilter" (ngModelChange)="onSearchOrFilterChange()">
+          <option value="">{{ 'RECEPTIONIST.ALL_ROOMS' | translate }}</option>
+          @for (room of allRooms(); track room.id) { <option [value]="room.id">{{ room.displayName }}</option> }
+        </select>
+      </label>
+      <div class="schedule-toolbar-actions">
+        <div class="view-mode-toggle" role="group" [attr.aria-label]="locale.language === 'ar-EG' ? 'عرض الجدول' : 'Schedule view'">
+          <button appButton="secondary" type="button" class="view-btn" [class.active]="viewMode() === 'Day'"
+            [attr.aria-pressed]="viewMode() === 'Day'" (click)="viewMode.set('Day')">{{ 'RECEPTIONIST.DAY' | translate }}</button>
+          <button appButton="secondary" type="button" class="view-btn" [class.active]="viewMode() === 'Week'"
+            [attr.aria-pressed]="viewMode() === 'Week'" (click)="viewMode.set('Week')">{{ 'RECEPTIONIST.WEEK' | translate }}</button>
         </div>
-      </div>
-
-      <div class="schedule-filter-tools">
-        <app-filter-panel panelId="schedule-advanced-filters" [(open)]="filtersOpen" [activeCount]="selectedRoomFilter?1:0">
-          <div filterBasic><label class="search">{{'COMMON.SEARCH'|translate}}<input type="search" [(ngModel)]="searchQuery" (ngModelChange)="onSearchOrFilterChange()" [placeholder]="'RECEPTIONIST.SEARCH_PLACEHOLDER'|translate"></label><label>{{'COMMON.DOCTOR'|translate}}<select [(ngModel)]="selectedDoctorFilter" (ngModelChange)="onSearchOrFilterChange()"><option value="">{{'RECEPTIONIST.ALL_DOCTORS'|translate}}</option>@for(doc of allDoctors();track doc.id){<option [value]="doc.id">{{doc.name}}</option>}</select></label></div>
-          <div filterAdvanced><label>{{'COMMON.ROOM'|translate}}<select [(ngModel)]="selectedRoomFilter" (ngModelChange)="onSearchOrFilterChange()"><option value="">{{'RECEPTIONIST.ALL_ROOMS'|translate}}</option>@for(room of allRooms();track room.id){<option [value]="room.id">{{room.displayName}}</option>}</select></label></div>
-        </app-filter-panel>
-        @if(selectedRoomFilter){<div class="chips"><button appButton="secondary" type="button" (click)="selectedRoomFilter='';onSearchOrFilterChange()" [attr.aria-label]="'RECEPTIONIST.UI.RESET_FILTERS'|translate">{{'COMMON.ROOM'|translate}}: @for(room of allRooms();track room.id){@if(room.id===selectedRoomFilter){ {{room.displayName}} }} ×</button></div>}
-        <div class="schedule-view-controls">
-          @if (searchQuery || selectedDoctorFilter || selectedRoomFilter || selectedFilter !== 'All') {
-            <button appButton="secondary" actionSize="compact" type="button" class="btn btn-outline-secondary btn-sm px-2 py-1" (click)="resetFilters()"
-              [attr.aria-label]="'RECEPTIONIST.UI.RESET_FILTERS' | translate" [title]="'RECEPTIONIST.UI.RESET_FILTERS' | translate">
-              <i class="bi bi-arrow-counterclockwise"></i>
-            </button>
-          }
-
-          <!-- View Mode Toggle -->
-          <div class="view-mode-toggle">
-            <button appButton="secondary" type="button" class="view-btn" [class.active]="viewMode() === 'Day'" [attr.aria-pressed]="viewMode() === 'Day'" (click)="viewMode.set('Day')">
-              {{ 'RECEPTIONIST.DAY' | translate }}
-            </button>
-            <button appButton="secondary" type="button" class="view-btn" [class.active]="viewMode() === 'Week'" [attr.aria-pressed]="viewMode() === 'Week'" (click)="viewMode.set('Week')">
-              {{ 'RECEPTIONIST.WEEK' | translate }}
-            </button>
-          </div>
-        </div>
+        <button appButton="secondary" type="button" class="schedule-reset" (click)="resetFilters()"
+          [disabled]="!searchQuery && !selectedDoctorFilter && !selectedRoomFilter && selectedFilter === 'All'"
+          [attr.aria-label]="'RECEPTIONIST.UI.RESET_FILTERS' | translate" [title]="'RECEPTIONIST.UI.RESET_FILTERS' | translate">
+          <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+        </button>
       </div>
     </div>
 
@@ -185,8 +193,8 @@
                     </div>
                   </div>
 
-                  @if (absenceRecovery?.needsAttention(session.id)) {
-                    <button appButton="secondary" type="button" class="badge badge-warning" style="min-height:44px;border:0" (click)="absenceRecovery?.resolveAppointment(session.id)">{{'ABSENCE.NEEDS_ATTENTION'|translate}}</button>
+                  @if (absenceRecovery()?.needsAttention(session.id)) {
+                    <button appButton="secondary" type="button" class="badge badge-warning" style="min-height:44px;border:0" (click)="absenceRecovery()?.resolveAppointment(session.id)">{{'ABSENCE.NEEDS_ATTENTION'|translate}}</button>
                   }
                   <span class="badge session-status-badge" [ngClass]="{
                     'badge-warning': statusStr === 'Pending' || statusStr === 'Waiting',
