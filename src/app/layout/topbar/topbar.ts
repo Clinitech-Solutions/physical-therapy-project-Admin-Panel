@@ -2,7 +2,7 @@ import { RouterLink } from '@angular/router';
 import { PageContext } from '../../core/services/page-context';
 import { watchClinic } from '../../core/services/live-refresh';
 import { ActionButtonDirective } from '../../shared/action-ui/action-button';
-import { Component, computed, inject, Input, Output, EventEmitter } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, inject, Input, Output, EventEmitter, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ThemeService } from '../../core/services/theme';
 import { LanguageService } from '../../core/services/language';
@@ -24,12 +24,43 @@ export class Topbar {
   readonly clinic = inject(CeoWorkspaceService);
   readonly page = inject(PageContext);
   private readonly identityRefresh = watchClinic(['settings'], () => this.clinic.loadIdentity());
-  constructor(){ this.clinic.loadIdentity(); }
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly now = signal(Date.now());
+  constructor() {
+    this.clinic.loadIdentity();
+    afterNextRender(() => {
+      this.now.set(Date.now());
+      const timer = setInterval(() => this.now.set(Date.now()), 1000);
+      this.destroyRef.onDestroy(() => clearInterval(timer));
+    });
+  }
   @Input() menuOpen = false;
   @Output() menuToggle = new EventEmitter<void>();
   themeService = inject(ThemeService);
   langService = inject(LanguageService);
   authService = inject(AuthService);
+  private readonly clockFormatters = computed(() => {
+    const locale = this.langService.currentLang() === 'ar' ? 'ar-EG' : 'en-GB';
+    const timeZone = 'Africa/Cairo';
+    return {
+      time: new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h12' }),
+      date: new Intl.DateTimeFormat(locale, { timeZone, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),
+      shortDate: new Intl.DateTimeFormat(locale, { timeZone, day: '2-digit', month: '2-digit', year: 'numeric' }),
+      full: new Intl.DateTimeFormat(locale, { timeZone, dateStyle: 'full', timeStyle: 'long' })
+    };
+  });
+  readonly clock = computed(() => {
+    const now = this.now();
+    const format = this.clockFormatters();
+    return {
+      iso: new Date(now).toISOString(),
+      time: format.time.format(now),
+      date: format.date.format(now),
+      shortDate: format.shortDate.format(now),
+      label: format.full.format(now),
+      zone: this.langService.currentLang() === 'ar' ? 'القاهرة' : 'Cairo'
+    };
+  });
   readonly showInbox = computed(() => ['Receptionist', 'Senior', 'Doctor', 'Ceo', 'Admin', 'Owner']
     .some(role => this.authService.hasRole(role)));
 
