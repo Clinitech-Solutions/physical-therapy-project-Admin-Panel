@@ -116,8 +116,10 @@
       <dl class="financial-lines financial-payment">@if (finance && finance.paidAmount > 0) { <div><dt>{{ 'RECEPTIONIST.UI.ACTUAL_AMOUNT_PAID' | translate }}</dt><dd>EGP {{ finance.paidAmount | number:'1.2-2' }}</dd></div> }<div class="paying-now"><dt>{{ 'RECEPTIONIST.UI.BOOKING_PAYING_NOW_SHORT' | translate }}</dt><dd>EGP {{ (isWaivedAssessment ? 0 : deposit) | number:'1.2-2' }}</dd></div><div><dt>{{ 'RECEPTIONIST.UI.BOOKING_REMAINING' | translate }}</dt><dd>{{ quote || finance ? 'EGP ' + ((quote?.remainingAmount ?? finance?.remainingAmount ?? 0) | number:'1.2-2') : '—' }}</dd></div></dl>
       @if (quote) { @for (error of quote.errors; track error) { <p class="booking-inline-error" role="alert">{{ bookingRuleLabel(error) }}</p> } }
       <div class="summary-notice" role="status"><i class="bi bi-info-circle" aria-hidden="true"></i><p>{{ (quote ? 'RECEPTIONIST.UI.BOOKING_PAYMENT_COVERAGE_NOTE' : 'RECEPTIONIST.UI.BOOKING_PREVIEW_NOTICE') | translate }}</p></div>
-      <button appButton="primary" type="button" class="btn btn-primary booking-confirm" (click)="submitBooking()" [disabled]="!canConfirm" data-booking-confirm><i class="bi bi-check-circle-fill" aria-hidden="true"></i>{{ (bookingBusy() ? 'RECEPTIONIST.PROCESSING' : 'RECEPTIONIST.UI.BOOKING_CONFIRM') | translate }}</button>
-      <button appButton="dismiss" type="button" class="booking-cancel" (click)="resetBookingForm()" [disabled]="bookingBusy() || !!bookingApi.uncertainKey()">{{ 'COMMON.CANCEL' | translate }}</button>
+      <div class="booking-submit-actions">
+        <button appButton="primary" type="button" class="btn btn-primary booking-confirm" (click)="submitBooking()" [disabled]="!canConfirm" data-booking-confirm><i class="bi bi-check-circle-fill" aria-hidden="true"></i>{{ (bookingBusy() ? 'RECEPTIONIST.PROCESSING' : 'RECEPTIONIST.UI.BOOKING_CONFIRM') | translate }}</button>
+        <button appButton="dismiss" type="button" class="booking-cancel" (click)="resetBookingForm()" [disabled]="bookingBusy() || !!bookingApi.uncertainKey()">{{ 'COMMON.CANCEL' | translate }}</button>
+      </div>
       <p class="summary-terms"><i class="bi bi-info-circle" aria-hidden="true"></i>{{ (isWaivedAssessment ? 'RECEPTIONIST.UI.BOOKING_FREE_ASSESSMENT_NOTE' : pricingMode === 'Package' && !isNewPatient ? 'RECEPTIONIST.UI.BOOKING_FULL_COURSE_NOTE' : 'RECEPTIONIST.UI.FINANCE_PER_SESSION_NOTICE') | translate }}</p>
     </aside>
   </div>

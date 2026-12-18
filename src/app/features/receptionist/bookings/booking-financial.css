@@ -1,4 +1,5 @@
 /* The content scroller starts below the topbar, so sticky needs only the gap. */
+.booking-submit-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
 .booking-financial {
   --booking-summary-gap: var(--space-4, 16px);
   position: sticky;
