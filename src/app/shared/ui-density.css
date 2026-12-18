@@ -13,7 +13,7 @@
   --ui-badge-gap: 6px;
   --badge-success-ink: #67e4ce;
   --badge-warning-ink: #ffd384;
-  --badge-info-ink: #a7c8ff;
+  --badge-info-ink: var(--brand-accent);
   --badge-danger-ink: #ffb3bb;
   --badge-neutral-ink: var(--text-secondary);
   --badge-success-bg: color-mix(in srgb, var(--color-success) 12%, var(--bg-card));
@@ -24,7 +24,7 @@
 html.light {
   --badge-success-ink: #006953;
   --badge-warning-ink: #805100;
-  --badge-info-ink: #254fb6;
+  --badge-info-ink: var(--brand-accent);
   --badge-danger-ink: #aa2638;
 }
 .ui-badge {

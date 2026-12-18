@@ -25,7 +25,7 @@
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: var(--mq-gradient);
+  background: var(--brand-action-gradient);
   color: #ffffff;
   font-weight: 700;
   font-size: 0.85rem;
@@ -56,7 +56,7 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: var(--mq-gradient);
+  background: var(--brand-action-gradient);
   color: #ffffff;
   font-weight: 700;
   font-size: 0.85rem;
@@ -148,7 +148,7 @@
   padding: 0.85rem 1.1rem;
   border-radius: 10px;
   background: var(--color-info-bg);
-  border: 1px solid rgba(27, 79, 255, 0.3);
+  border: 1px solid rgba(var(--brand-primary-rgb), 0.3);
 }
 
 .financial-plan-strip {
@@ -167,5 +167,5 @@
 
 .plan-strip-ok {
   background: var(--color-success-bg);
-  border: 1px solid rgba(0, 201, 167, 0.35);
+  border: 1px solid rgba(var(--brand-secondary-rgb), 0.35);
 }

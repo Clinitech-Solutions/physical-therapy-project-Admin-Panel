@@ -177,8 +177,8 @@
   margin-bottom: 16px;
 }
 .mobile-filter .selected {
-  background: var(--mq-teal);
-  color: white;
+  background: var(--brand-action-bg);
+  color: var(--brand-action-text);
 }
 .doctor-bottom-nav button {
   border: 0;

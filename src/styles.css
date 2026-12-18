@@ -10,95 +10,110 @@
    ============================================================ */
 
 /* ── FONTS ────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+@import './fonts.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-/* Clash Display & Bebas Neue — load via your font host or CDN */
-/* @font-face { font-family: 'Clash Display'; src: url('/fonts/ClashDisplay-Bold.woff2'); } */
-/* @font-face { font-family: 'Bebas Neue'; src: url('/fonts/BebasNeue-Regular.woff2'); } */
 
 /* ── VARIABLES — DARK MODE (default / brand standard) ─────── */
+/* Exact brand swatches stay stable; foreground tokens adapt to the surface. */
 :root {
-  /* ── Brand Colors ── */
-  --mq-teal: #00C9A7;
-  --mq-teal-dim: rgba(0, 201, 167, 0.15);
-  --mq-teal-glow: rgba(0, 201, 167, 0.25);
-  --mq-blue: #1B4FFF;
-  --mq-blue-dim: rgba(27, 79, 255, 0.15);
-  --mq-gradient: linear-gradient(135deg, #00C9A7 0%, #1B4FFF 100%);
-  --mq-gradient-subtle: linear-gradient(135deg, rgba(0, 201, 167, 0.08) 0%, rgba(27, 79, 255, 0.08) 100%);
+  color-scheme: dark;
+  --brand-primary: #005EBE;
+  --brand-secondary: #59B2EF;
+  --brand-navy: #061A33;
+  --brand-mist: #F2F4F4;
+  --brand-primary-rgb: 0, 94, 190;
+  --brand-secondary-rgb: 89, 178, 239;
+  --bs-primary-rgb: var(--brand-primary-rgb);
+  --bs-body-color: var(--text-primary);
+  --bs-body-bg: var(--bg-page);
+  --bs-secondary-color: var(--text-secondary);
+  --bs-border-color: var(--border-color);
+  --brand-accent: var(--brand-secondary);
+  --brand-action-bg: var(--brand-primary);
+  --brand-action-hover: #004E9E;
+  --brand-action-text: #FFFFFF;
+  --brand-action-gradient: linear-gradient(135deg, #005EBE 0%, #004E9E 100%);
+  --brand-tint: rgba(var(--brand-secondary-rgb), 0.12);
+  --brand-text-gradient: linear-gradient(135deg, #59B2EF 0%, #B8DFFC 100%);
+  /* Compatibility aliases for existing page components. */
+  --mq-teal: var(--brand-accent);
+  --mq-teal-dim: var(--brand-tint);
+  --mq-teal-glow: rgba(var(--brand-secondary-rgb), 0.22);
+  --mq-blue: var(--brand-accent);
+  --mq-blue-dim: var(--brand-tint);
+  --primary: var(--brand-accent);
+  --color-primary: var(--brand-accent);
+  --mq-gradient: linear-gradient(135deg, #005EBE 0%, #59B2EF 100%);
+  --mq-gradient-subtle: linear-gradient(135deg, rgba(var(--brand-primary-rgb), 0.08), rgba(var(--brand-secondary-rgb), 0.08));
 
-  /* ── Backgrounds (Dark default) ── */
-  --bg-page: #0A1628;
-  --bg-card: #0F2040;
-  --bg-elevated: #162A50;
-  --bg-overlay: rgba(0, 0, 0, 0.65);
-  --bg-glass: rgba(15, 32, 64, 0.8);
+  --bg-page: var(--brand-navy);
+  --bg-card: #0D2542;
+  --bg-elevated: #163352;
+  --bg-overlay: rgba(2, 12, 26, 0.72);
+  --bg-glass: rgba(13, 37, 66, 0.92);
+  --text-primary: var(--brand-mist);
+  --text-secondary: #B6C9DC;
+  --text-muted: #94ABC3;
+  --text-inverse: var(--brand-navy);
+  --text-on-brand: var(--brand-action-text);
+  --border-color: #2A4563;
+  --border-color-strong: #52718F;
+  --border-color-subtle: #203B58;
+  --border-brand: rgba(var(--brand-secondary-rgb), 0.4);
 
-  /* ── Text ── */
-  --text-primary: #E8EFFF;
-  --text-secondary: #8FA3CC;
-  --text-muted: #4A6080;
-  --text-inverse: #0A1628;
-  --text-on-brand: #FFFFFF;
-
-  /* ── Borders ── */
-  --border-color: #1E3560;
-  --border-color-strong: #2A4A80;
-  --border-color-subtle: #132040;
-  --border-brand: rgba(0, 201, 167, 0.3);
-
-  /* ── Status ── */
-  --color-success: #00C9A7;
-  --color-success-bg: rgba(0, 201, 167, 0.12);
-  --color-warning: #F59E0B;
+  --color-success: #67E4AE;
+  --color-success-bg: rgba(52, 211, 153, 0.12);
+  --color-success-fill: #087D52;
+  --color-warning: #FFD384;
   --color-warning-bg: rgba(245, 158, 11, 0.12);
-  --color-danger: #EF4444;
+  --color-danger: #FF9AA8;
+  --color-danger-fill: #BC2D43;
   --color-danger-bg: rgba(239, 68, 68, 0.12);
-  --color-info: #1B4FFF;
-  --color-info-bg: rgba(27, 79, 255, 0.12);
-  --color-neutral: #94A3B8;
+  --color-info: var(--brand-accent);
+  --color-info-bg: var(--brand-tint);
+  --color-neutral: var(--text-secondary);
   --color-neutral-bg: rgba(148, 163, 184, 0.12);
-
-  /* ── Role Colors ── */
-  --role-senior: #00C9A7;
-  --role-senior-bg: rgba(0, 201, 167, 0.12);
-  --role-doctor: #1B4FFF;
-  --role-doctor-bg: rgba(27, 79, 255, 0.12);
-  --role-recep: #F59E0B;
-  --role-recep-bg: rgba(245, 158, 11, 0.12);
+  --role-senior: var(--brand-accent);
+  --role-senior-bg: var(--brand-tint);
+  --role-doctor: var(--brand-accent);
+  --role-doctor-bg: var(--brand-tint);
+  --role-recep: var(--color-warning);
+  --role-recep-bg: var(--color-warning-bg);
   --role-patient: #A78BFA;
   --role-patient-bg: rgba(167, 139, 250, 0.12);
   --role-ceo: #F472B6;
   --role-ceo-bg: rgba(244, 114, 182, 0.12);
-  --role-insurance: #34D399;
-  --role-insurance-bg: rgba(52, 211, 153, 0.12);
+  --role-insurance: var(--color-success);
+  --role-insurance-bg: var(--color-success-bg);
 
-  /* ── Sidebar ── */
-  --sidebar-bg: #071020;
+  --sidebar-bg: var(--brand-navy);
   --sidebar-width: 240px;
   --sidebar-collapsed: 64px;
-  --sidebar-border: #0F1E38;
-  --sidebar-text: #4A6080;
-  --sidebar-text-hover: #8FA3CC;
-  --sidebar-text-active: #E8EFFF;
-  --sidebar-active-bg: rgba(0, 201, 167, 0.1);
-  --sidebar-active-border: #00C9A7;
-
-  /* ── Topbar ── */
-  --topbar-bg: rgba(10, 22, 40, 0.8);
-  --topbar-border: #1E3560;
+  --sidebar-border: var(--border-color-subtle);
+  --sidebar-text: var(--text-muted);
+  --sidebar-text-hover: var(--text-primary);
+  --sidebar-text-active: var(--brand-accent);
+  --sidebar-active-bg: var(--brand-tint);
+  --sidebar-active-border: var(--brand-accent);
+  --topbar-bg: rgba(6, 26, 51, 0.94);
+  --topbar-border: var(--border-color);
   --topbar-height: 64px;
+  --table-page-active: var(--brand-action-bg);
 
-  /* ── Typography ── */
-  --font-display: 'Clash Display', 'Inter', sans-serif;
-  --font-stats: 'Bebas Neue', 'Inter', sans-serif;
-  --font-body: 'Inter', system-ui, sans-serif;
-  --font-arabic: 'IBM Plex Sans Arabic', 'Inter', sans-serif;
-
-  --text-xs: 11px;
-  --text-sm: 13px;
+  --font-latin: 'Inter', 'Noto Sans Arabic', system-ui, sans-serif;
+  --font-arabic: 'Noto Sans Arabic', 'Inter', Tahoma, sans-serif;
+  --font-body: var(--font-latin);
+  --font-display: var(--font-body);
+  --font-stats: var(--font-body);
+  --shadow-card: 0 1px 8px rgba(2, 12, 26, 0.24);
+  --shadow-elevated: 0 4px 24px rgba(2, 12, 26, 0.36);
+  --shadow-overlay: 0 8px 48px rgba(2, 12, 26, 0.5);
+  --shadow-teal: 0 0 20px rgba(var(--brand-secondary-rgb), 0.12);
+  --shadow-blue: var(--shadow-teal);
+  --text-xs: 12px;
+  --text-sm: 14px;
   --text-base: 15px;
   --text-md: 18px;
   --text-lg: 22px;
@@ -130,11 +145,6 @@
   --radius-pill: 9999px;
 
   /* ── Shadows ── */
-  --shadow-card: 0 1px 8px rgba(0, 0, 0, 0.4);
-  --shadow-elevated: 0 4px 24px rgba(0, 0, 0, 0.5);
-  --shadow-overlay: 0 8px 48px rgba(0, 0, 0, 0.7);
-  --shadow-teal: 0 0 20px rgba(0, 201, 167, 0.15);
-  --shadow-blue: 0 0 20px rgba(27, 79, 255, 0.15);
 
   /* ── Transitions ── */
   --transition-fast: 150ms ease;
@@ -142,43 +152,42 @@
   --transition-slow: 380ms ease;
 }
 
-/* ── LIGHT MODE ───────────────────────────────────────────── */
+/* More specific than PrimeNG's injected :root color-scheme declaration. */
+html:not(.light) { color-scheme: dark; }
+
 html.light {
-  --bg-page: #F5F8FF;
+  color-scheme: light;
+  --brand-accent: var(--brand-primary);
+  --brand-tint: rgba(var(--brand-primary-rgb), 0.08);
+  --brand-text-gradient: linear-gradient(135deg, #005EBE 0%, #004A96 100%);
+  --bg-page: var(--brand-mist);
   --bg-card: #FFFFFF;
-  --bg-elevated: #EEF3FF;
-  --bg-overlay: rgba(0, 0, 0, 0.4);
-  --bg-glass: rgba(255, 255, 255, 0.85);
-
-  --text-primary: #0A1628;
-  --text-secondary: #2A4060;
-  --text-muted: #7A90B0;
+  --bg-elevated: #E9F1F8;
+  --bg-overlay: rgba(6, 26, 51, 0.42);
+  --bg-glass: rgba(255, 255, 255, 0.94);
+  --text-primary: var(--brand-navy);
+  --text-secondary: #3F5871;
+  --text-muted: #526A80;
   --text-inverse: #FFFFFF;
-
-  --border-color: #D0DCFF;
-  --border-color-strong: #A0B4E0;
-  --border-color-subtle: #E8EEFF;
-  --border-brand: rgba(0, 201, 167, 0.4);
-
+  --border-color: #CEDAE5;
+  --border-color-strong: #7E95AC;
+  --border-color-subtle: #E2E9EF;
+  --border-brand: rgba(var(--brand-primary-rgb), 0.35);
+  --color-success: #087D52;
+  --color-warning: #855300;
+  --color-danger: #BC2D43;
   --sidebar-bg: #FFFFFF;
-  --sidebar-border: #D0DCFF;
-  --sidebar-text: #7A90B0;
-  --sidebar-text-hover: #1B4FFF;
-  --sidebar-text-active: #0A1628;
-  --sidebar-active-bg: rgba(0, 201, 167, 0.08);
-
-  --topbar-bg: rgba(255, 255, 255, 0.85);
-  --topbar-border: #D0DCFF;
-
-  --shadow-card: 0 1px 6px rgba(10, 22, 40, 0.08);
-  --shadow-elevated: 0 4px 20px rgba(10, 22, 40, 0.12);
-  --shadow-overlay: 0 8px 40px rgba(10, 22, 40, 0.2);
-  --shadow-teal: 0 0 20px rgba(0, 201, 167, 0.12);
+  --topbar-bg: rgba(255, 255, 255, 0.94);
+  --shadow-card: 0 1px 6px rgba(6, 26, 51, 0.06);
+  --shadow-elevated: 0 4px 20px rgba(6, 26, 51, 0.1);
+  --shadow-overlay: 0 8px 40px rgba(6, 26, 51, 0.18);
+  --shadow-teal: 0 0 20px rgba(var(--brand-primary-rgb), 0.08);
 }
 
 /* ── RTL SUPPORT ──────────────────────────────────────────── */
 /* ── RTL SUPPORT ──────────────────────────────────────────── */
 html[dir="rtl"] {
+  --font-body: var(--font-arabic);
   font-family: var(--font-arabic);
 }
 
@@ -207,6 +216,21 @@ body {
   min-height: 100vh;
   transition: background var(--transition-base), color var(--transition-base);
 }
+
+/* Keep bilingual text consistent in native controls and body-mounted overlays. */
+input, select, textarea, button {
+  font-family: var(--font-body);
+}
+
+input[type="checkbox"], input[type="radio"], progress {
+  accent-color: var(--brand-action-bg);
+}
+
+html[dir="rtl"] body { line-height: 1.7; }
+html[dir="rtl"] :is(h1, h2, h3, h4) { line-height: 1.5; }
+html[dir="rtl"] :is(.section-label, .font-bebas, .stat-number) { letter-spacing: normal; }
+html[dir="rtl"] table.ui-data-table[data-ui-table] { line-height: 1.65; }
+html[dir="rtl"] button.app-button.app-button[data-action-variant] { line-height: 1.6; }
 
 /* ── LAYOUT ───────────────────────────────────────────────── */
 /* Authenticated pages scroll inside the shell; public pages retain document scrolling. */
@@ -316,7 +340,7 @@ h4 {
 }
 
 .text-gradient {
-  background: var(--mq-gradient);
+  background: var(--brand-text-gradient);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -384,14 +408,14 @@ html[dir="rtl"] h4 {
 
 /* Primary: brand gradient */
 .btn-primary {
-  background: var(--mq-gradient);
+  background: var(--brand-action-gradient);
   color: #FFFFFF;
   border-color: transparent;
-  box-shadow: 0 2px 12px rgba(0, 201, 167, 0.25);
+  box-shadow: 0 2px 12px rgba(var(--brand-secondary-rgb), 0.25);
 }
 
 .btn-primary:hover:not(:disabled) {
-  box-shadow: 0 4px 20px rgba(0, 201, 167, 0.4);
+  box-shadow: 0 4px 20px rgba(var(--brand-secondary-rgb), 0.4);
   transform: translateY(-1px);
 }
 
@@ -420,21 +444,21 @@ html[dir="rtl"] h4 {
 
 /* Danger */
 .btn-danger {
-  background: var(--color-danger);
+  background: var(--color-danger-fill);
   color: #fff;
-  border-color: var(--color-danger);
+  border-color: var(--color-danger-fill);
 }
 
 /* Success — themed, no Bootstrap dependency */
 .btn-success {
-  background: var(--color-success);
-  color: #0A1628;
+  background: var(--color-success-fill);
+  color: #FFFFFF;
   border-color: transparent;
-  box-shadow: 0 2px 10px rgba(0, 201, 167, 0.2);
+  box-shadow: 0 2px 10px rgba(var(--brand-secondary-rgb), 0.2);
 }
 
 .btn-success:hover:not(:disabled) {
-  box-shadow: 0 4px 16px rgba(0, 201, 167, 0.35);
+  box-shadow: 0 4px 16px rgba(var(--brand-secondary-rgb), 0.35);
   transform: translateY(-1px);
 }
 
@@ -807,7 +831,7 @@ html[dir="rtl"] h4 {
 
 .table-scroll-area:hover::-webkit-scrollbar-thumb {
   background: var(--mq-teal);
-  box-shadow: 0 0 6px rgba(0, 201, 167, 0.4);
+  box-shadow: 0 0 6px rgba(var(--brand-secondary-rgb), 0.4);
 }
 
 /* Table inside scroll-area fills full width */
@@ -899,7 +923,7 @@ tbody tr:hover {
   font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: var(--font-bold);
-  background: var(--mq-gradient);
+  background: var(--brand-text-gradient);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -956,7 +980,7 @@ tbody tr:hover {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  opacity: 0.6;
+  opacity: 1;
 }
 
 .sidebar-item:hover .sidebar-item-icon {
@@ -1262,7 +1286,7 @@ html[dir="rtl"] .alert {
 
 /* ── GRADIENT HERO BANNER ─────────────────────────────────── */
 .hero-banner {
-  background: var(--mq-gradient);
+  background: var(--brand-action-gradient);
   border-radius: var(--radius-xl);
   padding: var(--space-8) var(--space-12);
   position: relative;
@@ -1654,6 +1678,21 @@ html[dir="rtl"] .me-auto {
 }
 
 /* Theme overrides for Bootstrap base elements */
+.text-primary, .text-info { color: var(--brand-accent) !important; }
+.text-secondary { color: var(--text-secondary) !important; }
+.text-success { color: var(--color-success) !important; }
+.text-danger { color: var(--color-danger) !important; }
+.text-warning { color: var(--color-warning) !important; }
+.bg-primary-subtle, .bg-info-subtle { background-color: var(--brand-tint) !important; }
+.btn-outline-primary {
+  --bs-btn-color: var(--brand-accent);
+  --bs-btn-border-color: var(--brand-accent);
+  --bs-btn-hover-bg: var(--brand-action-bg);
+  --bs-btn-hover-border-color: var(--brand-action-bg);
+  --bs-btn-active-bg: var(--brand-action-bg);
+  --bs-btn-active-border-color: var(--brand-action-bg);
+}
+
 .bg-light {
   background-color: var(--bg-elevated) !important;
 }
@@ -1960,9 +1999,9 @@ html.light .clean-modal .btn-outline-secondary:hover {
 /* Filled Primary Action Button */
 .clean-modal .btn-primary,
 .clean-modal .p-button.p-button-primary:not(.p-button-outlined):not(.p-button-text) {
-  background: var(--mq-teal) !important;
-  border-color: var(--mq-teal) !important;
-  color: #0A1628 !important;
+  background: var(--brand-action-bg) !important;
+  border-color: var(--brand-action-bg) !important;
+  color: var(--brand-action-text) !important;
   border-radius: var(--radius-sm);
   font-weight: 600;
   font-size: 0.875rem;
@@ -2005,7 +2044,7 @@ html.light .clean-modal .btn-outline-secondary:hover {
 
 .portal-card:hover {
   box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.18);
-  border-color: var(--primary, #0d9488);
+  border-color: var(--primary, #005EBE);
 }
 
 .portal-card-header {

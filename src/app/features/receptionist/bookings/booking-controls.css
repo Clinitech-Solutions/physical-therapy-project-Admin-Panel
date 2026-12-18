@@ -152,8 +152,8 @@
   margin: 0;
 }
 .weekday-pill.selected {
-  background: #1260d2;
-  border-color: #1260d2;
+  background: var(--brand-action-bg);
+  border-color: var(--brand-action-bg);
   color: white;
 }
 .booking-preview {

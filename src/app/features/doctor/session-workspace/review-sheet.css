@@ -40,7 +40,7 @@
   padding: 16px 0;
 }
 .previous-note.linked-review {
-  border-inline-start: 3px solid var(--primary, #0d9488);
+  border-inline-start: 3px solid var(--primary, #005EBE);
 }
 .previous-note p {
   font-size: 13px;
@@ -107,7 +107,7 @@
   width: 100%;
 }
 .review-dialog .btn-primary {
-  background: #007f83;
+  background: var(--brand-action-bg);
   color: white;
 }
 .review-dialog .rail-heading h2 {

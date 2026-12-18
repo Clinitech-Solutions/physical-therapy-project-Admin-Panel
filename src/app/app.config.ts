@@ -12,7 +12,7 @@ import { TranslateHttpLoader } from '@ngx-translate/http-loader';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
-import Aura from '@primeuix/themes/aura';
+import { MediQovaPreset } from './core/mediqova-preset';
 
 registerLocaleData(arabicLocale, 'ar-EG');
 
@@ -27,7 +27,7 @@ export const appConfig: ApplicationConfig = {
     provideAnimations(),
     providePrimeNG({
       theme: {
-        preset: Aura,
+        preset: MediQovaPreset,
         options: { darkModeSelector: ':root:not(.light)' }
       },
       overlayAppendTo: 'body'

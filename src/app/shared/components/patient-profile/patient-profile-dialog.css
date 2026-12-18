@@ -108,7 +108,7 @@
   font-size: 12px;
 }
 .patient-profile-modal .profile-stats article > i {
-  color: var(--color-primary, #2474e9);
+  color: var(--color-primary, #005EBE);
   width: 24px;
   flex-shrink: 0;
   font-size: 20px;
@@ -256,8 +256,8 @@
   align-items: center;
 }
 .patient-profile-modal .profile-tabs .active {
-  color: #0565ed;
-  border-color: #0565ed;
+  color: var(--brand-accent);
+  border-color: var(--brand-accent);
   font-weight: 600;
 }
 .patient-profile-modal .profile-scroll {
@@ -355,9 +355,9 @@
   cursor: pointer;
 }
 .patient-profile-modal .primary {
-  background: #009f99;
+  background: var(--brand-action-bg);
   color: white;
-  border-color: #009f99;
+  border-color: var(--brand-action-bg);
   font-weight: 600;
 }
 .patient-profile-modal .profile-control {
@@ -440,7 +440,7 @@
   cursor: pointer;
 }
 .patient-profile-modal .slot-option input {
-  accent-color: #009d94;
+  accent-color: var(--brand-action-bg);
   margin-top: 4px;
 }
 .patient-profile-modal .slot-option strong {
@@ -448,7 +448,7 @@
   display: block;
 }
 .patient-profile-modal .slot-option.selected {
-  border-color: #009d94;
+  border-color: var(--brand-action-bg);
   background: color-mix(in srgb, var(--bg-card) 85%, #59dbcc);
 }
 .patient-profile-modal .editor-help {
@@ -605,7 +605,7 @@
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--bg-elevated);
-  color: var(--color-primary, #2474e9);
+  color: var(--color-primary, #005EBE);
 }
 .patient-profile-modal .activity-event-content {
   flex: 1;

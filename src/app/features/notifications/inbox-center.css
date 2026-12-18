@@ -1,5 +1,5 @@
-:host { --inbox-accent:#73dfd0; --inbox-tint:color-mix(in srgb,var(--inbox-accent) 12%,transparent); }
-:host-context(.light) { --inbox-accent:#087d75; }
+:host { --inbox-accent:var(--brand-accent); --inbox-tint:color-mix(in srgb,var(--inbox-accent) 12%,transparent); }
+:host-context(.light) { --inbox-accent:var(--brand-action-bg); }
 .inbox-workspace { max-inline-size:840px; margin:auto; padding:clamp(.8rem,3vw,1.75rem); color:var(--text-primary); }
 .inbox-workspace header { margin-block-end:1rem; }
 h2 { font-size:1.2rem; }

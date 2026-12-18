@@ -39,9 +39,9 @@
     p-button.app-button.app-button[data-action-variant="primary"]
       > button.p-button
   ) {
-    --action-bg: var(--mq-teal);
-    --action-fg: #0a1628;
-    --action-border: var(--mq-teal);
+    --action-bg: var(--brand-action-bg);
+    --action-fg: var(--brand-action-text);
+    --action-border: var(--brand-action-bg);
   }
   :is(
     button.app-button.app-button[data-action-variant="dismiss"],

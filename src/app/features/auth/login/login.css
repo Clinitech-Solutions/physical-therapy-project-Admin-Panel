@@ -110,3 +110,13 @@
 
 
 
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-block-end: var(--space-5);
+  color: var(--text-primary);
+  font: 700 22px/1.4 var(--font-latin);
+}

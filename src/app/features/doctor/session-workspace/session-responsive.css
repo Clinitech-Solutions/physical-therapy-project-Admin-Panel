@@ -22,7 +22,7 @@
   margin-top: 4px;
 }
 .end-treatment {
-  background: #007f83 !important;
+  background: var(--brand-action-bg) !important;
   color: white !important;
   min-width: 140px;
 }

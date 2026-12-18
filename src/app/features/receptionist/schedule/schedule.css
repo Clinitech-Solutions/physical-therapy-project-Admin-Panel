@@ -17,7 +17,7 @@
   font-weight: 600;
   background: var(--mq-teal-dim);
   color: var(--badge-success-ink);
-  border: 1px solid rgba(0, 201, 167, 0.25);
+  border: 1px solid rgba(var(--brand-secondary-rgb), 0.25);
 }
 
 /* ── KPI Summary Strip ── */
@@ -55,7 +55,7 @@
 .schedule-kpi-card.active-kpi {
   border-color: var(--mq-teal);
   box-shadow: var(--shadow-card), 0 0 0 2px var(--mq-teal-dim);
-  background: linear-gradient(135deg, rgba(0, 201, 167, 0.06) 0%, transparent 100%);
+  background: linear-gradient(135deg, rgba(var(--brand-secondary-rgb), 0.06) 0%, transparent 100%);
 }
 
 .kpi-icon-wrap {

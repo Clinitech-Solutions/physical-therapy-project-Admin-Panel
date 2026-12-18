@@ -40,8 +40,8 @@ import { TranslateModule } from '@ngx-translate/core';
       box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
     }
     .switch-track.is-dark {
-      background: #1B4FFF;
-      border-color: #1B4FFF;
+      background: var(--brand-primary);
+      border-color: var(--brand-primary);
     }
     .switch-thumb {
       position: absolute;
@@ -67,7 +67,7 @@ import { TranslateModule } from '@ngx-translate/core';
       transition: color 0.3s;
     }
     .switch-track.is-dark .switch-thumb i {
-      color: #1B4FFF; /* Moon color */
+      color: var(--brand-primary); /* Moon color */
     }
   `]
 })

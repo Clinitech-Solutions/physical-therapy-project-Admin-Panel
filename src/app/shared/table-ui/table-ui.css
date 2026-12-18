@@ -323,7 +323,7 @@
 }
 
 @media screen {
-  html.light { --table-header-bg:#edf2fa; --table-page-active:#087f83; }
+  html.light { --table-header-bg:#edf2fa; --table-page-active:var(--brand-action-bg); }
   table.ui-data-table[data-ui-table] { --table-cell-x:14px; }
   table.ui-data-table[data-ui-table][aria-busy="true"] { opacity:.65; }
   table.ui-data-table[data-ui-table] > :is(thead,tbody) > tr > :is(th,td) { padding-inline:var(--table-cell-x); }

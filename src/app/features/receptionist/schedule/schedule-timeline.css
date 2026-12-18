@@ -58,9 +58,9 @@
 }
 
 .status-pill-btn.active {
-  background: var(--mq-gradient);
+  background: var(--brand-action-gradient);
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(0, 201, 167, 0.25);
+  box-shadow: 0 2px 8px rgba(var(--brand-secondary-rgb), 0.25);
 }
 
 .schedule-search {
@@ -133,7 +133,7 @@
 }
 
 .calendar-slot-row:hover {
-  background-color: rgba(0, 201, 167, 0.02);
+  background-color: rgba(var(--brand-secondary-rgb), 0.02);
 }
 
 .time-badge-col {
