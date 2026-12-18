@@ -1,6 +1,16 @@
 <section class="billing-workspace" [attr.dir]="locale.language === 'ar-EG' ? 'rtl' : 'ltr'" aria-labelledby="app-page-title">
-  <header class="page-actions">
-    <div class="export app-action-group"><label class="sr-only" for="billing-export">{{ t('Export') }}</label><select id="billing-export" [(ngModel)]="exportKind"><option value="patients">{{ t('Patient summaries') }}</option><option value="invoices">{{ t('Invoice detail') }}</option></select><button appButton="secondary" type="button" (click)="export()" [disabled]="exporting || loading()">{{ t('Export') }} <i class="bi bi-download" aria-hidden="true"></i></button><app-print-button [prepare]="preparePrint" [disabled]="loading()||!result()" /></div>
+  <header class="page-actions billing-export-toolbar">
+    <div class="export-choice">
+      <label class="sr-only" for="billing-export">{{ t('Export') }}</label>
+      <select id="billing-export" [(ngModel)]="exportKind">
+        <option value="patients">{{ t('Patient summaries') }}</option>
+        <option value="invoices">{{ t('Invoice detail') }}</option>
+      </select>
+    </div>
+    <div class="export app-action-group">
+      <button appButton="secondary" type="button" (click)="export()" [disabled]="exporting || loading()">{{ t('Export') }} <i class="bi bi-download" aria-hidden="true"></i></button>
+      <app-print-button [prepare]="preparePrint" [disabled]="loading()||!result()" />
+    </div>
   </header>
   @if (result(); as data) {
     <dl class="summary-strip">
