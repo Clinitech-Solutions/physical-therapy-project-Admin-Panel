@@ -1,9 +1,10 @@
 <div class="receptionist-page">
-  <div class="page-actions">
+  <header class="page-actions reception-page-header">
+    <h2 class="reception-page-title">{{ 'RECEPTIONIST.PATIENTS_TITLE' | translate }}</h2>
     <button appButton="primary" type="button" class="btn btn-primary" (click)="openDrawer()">
       <i class="bi bi-person-plus"></i> {{ 'RECEPTIONIST.ADD_PATIENT' | translate }}
     </button>
-  </div>
+  </header>
 
   <div class="table-panel">
     <div class="table-panel-controls">

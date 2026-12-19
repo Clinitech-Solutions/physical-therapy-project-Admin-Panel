@@ -2,7 +2,8 @@
   @let context = bookingContext();
   @let quote = summaryQuote;
   @let finance = summaryFinancial;
-  <header class="page-actions booking-actions">
+  <header class="page-actions booking-actions reception-page-header">
+    <h2 class="reception-page-title">{{ 'RECEPTIONIST.BOOKINGS_TITLE' | translate }}</h2>
     <a routerLink="/receptionist/schedule" class="btn btn-outline-primary"><i class="bi bi-calendar-event" aria-hidden="true"></i>{{ 'SIDEBAR.TODAYS_SCHEDULE' | translate }}</a>
   </header>
   @if (bookingError()) { <p class="alert alert-warning booking-alert" role="alert">{{ locale.label(bookingError()) }}

@@ -25,6 +25,8 @@ html:not(.light) .receptionist-modal {
 }
 
 .page-content.receptionist-page { padding: 0; }
+.receptionist-page .reception-page-header { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; }
+.reception-page-title { margin:0; min-width:0; color:var(--text-primary); font-size:20px; line-height:1.4; font-weight:700; }
 .receptionist-page .row > *,
 .receptionist-page .d-flex > *,
 .receptionist-modal .d-flex > * { min-width: 0; }
