@@ -55,6 +55,10 @@ describe('Bookings backend workflow presentation',()=>{
     expect(component.todaySessions).toEqual([]);
     expect(component.getSessionBadge({id:1} as never)).toBe('');
   });
+  it('formats the generated time range and weekday in Cairo time',()=>{
+    expect(component.formatTime('2026-12-19T12:22:00Z').replace(/\s/g,'')).toBe('02:22PM');
+    expect(component.formatWeekday('2026-12-18T22:30:00Z')).toBe('Sat');
+  });
   it('allows direct time entry without discarding the selected day when the field is cleared',()=>{
     component.scheduledDate=new Date(2030,1,4,18,30);
     component.onTimeInputChange('');

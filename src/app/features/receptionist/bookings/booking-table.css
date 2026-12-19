@@ -27,7 +27,7 @@
 @media screen and (max-width:900px) {
   .appointment-table > colgroup { display:none; }
   .booking-editor table.appointment-table.ui-data-table[data-ui-table] { min-width:0; }
-  .booking-editor .appointment-table.ui-data-table[data-ui-table] > tbody > tr > td { padding:8px 2px;border:0;text-align:start; }
+  .booking-editor .appointment-table.ui-data-table[data-ui-table] > tbody > tr > :is(td,.ui-count,.appointment-day,.appointment-duration,.ui-status) { padding:8px 2px;border:0;text-align:start; }
   .slot-status.ui-badge { justify-self:start;white-space:normal; }
   .appointment-table-scroll { max-height:420px; }
 }

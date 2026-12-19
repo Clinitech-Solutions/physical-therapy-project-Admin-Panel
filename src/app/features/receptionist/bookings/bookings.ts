@@ -183,7 +183,7 @@ export class BookingsComponent implements OnInit {
   get appointmentRows() {
     return this.summaryQuote?.appointments ?? this.bookingDates.map(date => ({startTime: date.toISOString(), endTime: new Date(date.getTime() + 3600000).toISOString(), conflicts: null}));
   }
-  formatWeekday(value: string) { return new Date(value).toLocaleDateString(this.locale.language, {weekday: 'short'}); }
+  formatWeekday(value: string) { return new Date(value).toLocaleDateString(this.locale.language, {timeZone:'Africa/Cairo',weekday:'short'}); }
   syncAgreement() {
     const agreement = this.agreement;
     this.pricingMode = agreement?.pricingMode ?? (this.bookingContext()?.isInsurance ? 'Package' : 'PerSession');
@@ -725,6 +725,7 @@ export class BookingsComponent implements OnInit {
   formatTime(value?: string) {
     return value
       ? new Date(value).toLocaleTimeString(this.locale.language, {
+          timeZone: 'Africa/Cairo',
           hour: "2-digit",
           minute: "2-digit",
         })
