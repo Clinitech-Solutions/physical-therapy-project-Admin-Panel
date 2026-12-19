@@ -49,6 +49,7 @@
   --mq-gradient-subtle: linear-gradient(135deg, rgba(var(--brand-primary-rgb), 0.08), rgba(var(--brand-secondary-rgb), 0.08));
 
   --bg-page: var(--brand-navy);
+  --bg-app-content: var(--bg-page);
   --bg-card: #0D2542;
   --bg-elevated: #163352;
   --bg-overlay: rgba(2, 12, 26, 0.72);
@@ -161,6 +162,10 @@ html.light {
   --brand-tint: rgba(var(--brand-primary-rgb), 0.08);
   --brand-text-gradient: linear-gradient(135deg, #005EBE 0%, #004A96 100%);
   --bg-page: var(--brand-mist);
+  --bg-app-content:
+    radial-gradient(ellipse at top right, rgba(var(--brand-secondary-rgb), 0.12), transparent 55%),
+    radial-gradient(ellipse at bottom left, rgba(var(--brand-primary-rgb), 0.05), transparent 50%),
+    #F5F9FF;
   --bg-card: #FFFFFF;
   --bg-elevated: #E9F1F8;
   --bg-overlay: rgba(6, 26, 51, 0.42);
