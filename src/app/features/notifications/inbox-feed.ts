@@ -10,6 +10,7 @@ import { TableEmptyComponent, TableLoadingComponent } from '../../shared/table-u
 import { ClinicalClock } from '../doctor/clinical-clock';
 
 const icons: Record<string, string> = {
+  AssessmentClosureRequired: 'clipboard2-exclamation',
   AssessmentArrived: 'person-check', TreatmentArrived: 'person-check',
   PlanReady: 'clipboard2-check', ReviewRequested: 'file-earmark-medical',
   ReviewCompleted: 'file-earmark-check', ReviewCancelled: 'file-earmark-x',

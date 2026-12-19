@@ -1,0 +1,6 @@
+.open-assessment-alert{display:grid;gap:12px;padding:18px;margin-block:16px 4px;border:1px solid var(--border-color);border-inline-start:4px solid var(--mq-primary,#005ebe);border-radius:12px;background:var(--bg-elevated);color:var(--text-primary)}
+.open-assessment-alert>strong{display:flex;align-items:center;gap:10px;font-size:15px}
+.open-assessment-alert p{margin:0;font-size:14px;line-height:1.6}
+.open-assessment-detail{display:grid;gap:5px;padding-block:10px;border-block-start:1px solid var(--border-color);font-size:14px}
+.open-assessment-detail small{color:var(--text-secondary);line-height:1.5}
+.open-assessment-alert button{justify-self:start}

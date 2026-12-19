@@ -1,4 +1,5 @@
 import { watchClinic } from '../../../core/services/live-refresh';
+import { CheckoutReviewComponent } from '../../../shared/components/checkout-review/checkout-review';
 import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
 import { ReceptionWarnings } from '../../../core/services/reception-warnings';
 import { AbsenceRecovery } from '../../../shared/components/absence-recovery/absence-recovery';
@@ -45,7 +46,7 @@ export interface ScheduleRoomOption {
 @Component({
   selector: 'app-receptionist-schedule',
   standalone: true,
-  imports: [ ActionButtonDirective, ReceptionistTextPipe, AbsenceRecovery,
+  imports: [ ActionButtonDirective, ReceptionistTextPipe, AbsenceRecovery, CheckoutReviewComponent,
     CommonModule,
     RouterModule,
     TranslateModule,

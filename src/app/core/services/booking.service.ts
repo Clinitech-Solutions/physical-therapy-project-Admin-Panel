@@ -2,7 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { catchError, defer, map, tap, throwError, shareReplay, Observable, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { BookingAccount, BookingClinician, BookingContext, BookingPlan, BookingPreview, BookingReceipt, BookingRequest, BookingPaymentMethod } from '../models/booking.model';
+import { BookingAccount, BookingClinician, BookingContext, BookingPlan, BookingPreview, BookingReceipt, BookingRequest, BookingPaymentMethod, OpenAssessment, CheckoutReview } from '../models/booking.model';
 import { numericId, ReceptionEvents, unknownOutcome, ReceptionError } from './reception-api';
 import { pagedRecords } from './reception-pagination';
 import { Patient } from '../models/patient.model';
@@ -104,6 +104,11 @@ export class BookingService {
     });
   }
   workload() { return this.http.get<BookingClinician[]>(`${this.url}/clinicians/workload`); }
+  followUpAssessment(id: number) {
+    return this.http.post<OpenAssessment[]>(`${this.url}/patients/${numericId(id)}/assessment-follow-up`, {}).pipe(tap(() => this.invalidatePatient(id)));
+  }
+  checkoutReview() { return this.http.get<CheckoutReview>(`${this.url}/checkout-review`); }
+  completeCheckoutReview() { return this.http.post<CheckoutReview>(`${this.url}/checkout-review/complete`, {}); }
   accounts() { return this.http.get<BookingAccount[]>(`${this.url}/accounts`); }
   collectAccount(accountKey: string, amount: number, method: BookingPaymentMethod, expectedAllocationHash?: string) {
     return defer(() => {
