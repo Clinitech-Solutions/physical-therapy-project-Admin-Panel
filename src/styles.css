@@ -163,8 +163,8 @@ html.light {
   --brand-text-gradient: linear-gradient(135deg, #005EBE 0%, #004A96 100%);
   --bg-page: var(--brand-mist);
   --bg-app-content:
-    radial-gradient(ellipse at top right, rgba(var(--brand-secondary-rgb), 0.12), transparent 55%),
-    radial-gradient(ellipse at bottom left, rgba(var(--brand-primary-rgb), 0.05), transparent 50%),
+    radial-gradient(ellipse at 95% 0%, rgba(var(--brand-secondary-rgb), 0.24) 0%, rgba(var(--brand-secondary-rgb), 0.09) 35%, transparent 65%),
+    radial-gradient(ellipse at 0% 100%, rgba(var(--brand-secondary-rgb), 0.18) 0%, rgba(var(--brand-primary-rgb), 0.04) 40%, transparent 65%),
     #F5F9FF;
   --bg-card: #FFFFFF;
   --bg-elevated: #E9F1F8;
