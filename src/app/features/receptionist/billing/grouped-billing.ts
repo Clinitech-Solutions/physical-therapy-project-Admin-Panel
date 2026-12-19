@@ -7,7 +7,7 @@ import { TableEmptyComponent, TablePagerComponent, TablePresentationDirective } 
 import { PrintService } from '../../../shared/printing/print.service';
 import { PrintButtonComponent } from '../../../shared/printing/print-button.component';
 import { firstValueFrom as printValue } from 'rxjs';
-import { Component, OnDestroy, OnInit, Output, EventEmitter, Input, computed, inject, signal, ElementRef } from '@angular/core';
+import { Component, OnDestroy, OnInit, Output, EventEmitter, Input, computed, inject, signal, ElementRef, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -19,7 +19,7 @@ import { AuthService } from '../../../core/services/auth';
 import { apiError } from '../../../core/services/reception-api';
 import { billingArabic } from './billing-text';
 
-@Component({ selector: 'app-grouped-billing', standalone: true, imports: [FilterPanelComponent, TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, CommonModule, FormsModule, PrintButtonComponent], templateUrl: './grouped-billing.html', styleUrls: ['./grouped-billing.css', './grouped-billing-filters.css', './grouped-billing-table.css', './grouped-billing-responsive.css'] })
+@Component({ selector: 'app-grouped-billing', standalone: true, imports: [FilterPanelComponent, TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, CommonModule, FormsModule, PrintButtonComponent], templateUrl: './grouped-billing.html', styleUrls: ['./grouped-billing.css', './grouped-billing-filters.css', './grouped-billing-table.css', './grouped-billing-responsive.css', './grouped-billing-dialog.css'] })
 export class GroupedBillingComponent implements OnInit, OnDestroy {
   readonly printer = inject(PrintService);
   readonly preparePrint = async () => {
@@ -38,7 +38,10 @@ export class GroupedBillingComponent implements OnInit, OnDestroy {
   readonly result = signal<BillingPage<BillingPatient> | null>(null); readonly error = signal(''); readonly loading = signal(false);
   readonly options = signal<BillingOptions>({ companies: [], plans: [], clinicians: [] }); readonly optionsError = signal('');
   readonly expansions = signal<Record<number, { loading: boolean; error: string; data?: BillingPage<BillingInvoice> }>>({});
-  expanded = new Set<number>(); private requests = new Map<number, Subscription>(); private request?: Subscription; private optionRequest?: Subscription; private routeRequest?: Subscription; private exportRequest?: Subscription;
+  readonly invoiceDialog = viewChild<ElementRef<HTMLDialogElement>>('invoiceDialog');
+  readonly selectedPatientId = signal<number | null>(null);
+  readonly selectedPatient = computed(() => this.result()?.items.find(patient => patient.patientId === this.selectedPatientId()) ?? null);
+  private requests = new Map<number, Subscription>(); private request?: Subscription; private optionRequest?: Subscription; private routeRequest?: Subscription; private exportRequest?: Subscription;
   private resultScope = ''; private routeScope = ''; private previousDataScope=''; private routePage=1; private correctedPage='';
   private defaults(): BillingFilters { return {dateBasis:'Invoice',companyIds:[],search:'',funding:'',patientStatus:'',type:'',pricingMode:'',status:'',appointmentStatus:'',sessionStatus:'',planId:'',clinicianId:'',method:'',claimStatus:''}; }
   draft: BillingFilters = this.defaults(); applied: BillingFilters = { ...this.draft }; page = 1; advanced = false; filtersOpen = false; exporting = false; exportKind = 'patients';
@@ -70,7 +73,7 @@ export class GroupedBillingComponent implements OnInit, OnDestroy {
       this.routeScope=scope;this.routePage=nextPage;this.applied=filters;this.page=nextPage;this.refresh(reset,scope===this.previousDataScope);this.previousDataScope=scope;
     }); else this.refresh();
   }
-  ngOnDestroy() { this.request?.unsubscribe();this.optionRequest?.unsubscribe();this.routeRequest?.unsubscribe();this.exportRequest?.unsubscribe();for(const request of this.requests.values()) request.unsubscribe(); }
+  ngOnDestroy() { this.closeInvoices();this.request?.unsubscribe();this.optionRequest?.unsubscribe();this.routeRequest?.unsubscribe();this.exportRequest?.unsubscribe();for(const request of this.requests.values()) request.unsubscribe(); }
   loadOptions() { this.optionRequest?.unsubscribe();this.optionsError.set('');this.optionRequest=this.api.options().subscribe({next:options=>this.options.set(options),error:e=>this.optionsError.set(apiError(e))}); }
   apply() { if(this.loading() && filterScope(this.draft)===filterScope(this.applied))return; if(this.draft.from && this.draft.to && this.draft.from>this.draft.to) {this.error.set(this.t('From')+' ≤ '+this.t('To'));return;} this.applied=structuredClone(this.draft);this.page=1;this.closeAdvanced();this.element.nativeElement.querySelectorAll<HTMLDetailsElement>('.company-picker details').forEach(el=>el.open=false);this.navigate(); }
   clear() { this.draft=this.defaults();this.apply(); }
@@ -78,19 +81,39 @@ export class GroupedBillingComponent implements OnInit, OnDestroy {
   refresh(reset=false,keepData=false) {
     const background=!reset && !!this.result();
     this.request?.unsubscribe();for(const request of this.requests.values()) request.unsubscribe();this.requests.clear();
-    if(reset){this.expanded.clear();this.expansions.set({});if(!keepData)this.result.set(null);}
+    if(reset){this.closeInvoices();this.expansions.set({});if(!keepData)this.result.set(null);}
     this.loading.set(!background);this.backgroundLoading.set(background);this.error.set('');
     const done=()=>{this.loading.set(false);this.backgroundLoading.set(false);};
     this.request=this.api.patients(this.applied,this.page).subscribe({next:data=>{
       const last=lastResultPage(data.matchingPatients,data.pageSize);
       if(this.page>last){const key=this.routeScope+':'+this.page+':'+data.matchingPatients;if(this.correctedPage!==key){this.correctedPage=key;done();this.page=last;this.navigate();return;}}
       this.resultScope=filterScope(this.applied);this.result.set(data);done();
-      if(!reset){for(const patient of [...this.expanded]){if(data.items.some(row=>row.patientId===patient))this.loadInvoices(patient,this.expansions()[patient]?.data?.page??1);else this.expanded.delete(patient);}}
+      if(!reset){const patient=this.selectedPatientId();if(patient!==null){if(data.items.some(row=>row.patientId===patient))this.loadInvoices(patient,this.expansions()[patient]?.data?.page??1);else this.closeInvoices();}}
     },error:e=>{this.error.set(apiError(e));done();}});
   }
   turn(page: number) { if(this.loading())return; if(page===this.page){if(this.error())this.refresh();return;} this.page=page;this.navigate(); }
-  toggle(patientId: number) { if(this.expanded.has(patientId))this.expanded.delete(patientId);else {this.expanded.add(patientId);if(!this.expansions()[patientId])this.loadInvoices(patientId);} }
-  chooseInvoice(patientId: number) { this.expanded.add(patientId);if(!this.expansions()[patientId])this.loadInvoices(patientId); }
+  openInvoices(patientId: number) {
+    if (!this.result()?.items.some(patient => patient.patientId === patientId)) return;
+    this.selectedPatientId.set(patientId);
+    const dialog = this.invoiceDialog()?.nativeElement;
+    if (dialog && !dialog.open) dialog.showModal();
+    const cached = this.expansions()[patientId];
+    if (!cached || cached.error || cached.loading) this.loadInvoices(patientId, cached?.data?.page ?? 1);
+  }
+  closeInvoices() {
+    const dialog = this.invoiceDialog()?.nativeElement;
+    if (dialog?.open) dialog.close();
+    this.selectedPatientId.set(null);
+  }
+  invoiceDialogClosed() {
+    if (!this.invoiceDialog()?.nativeElement.open) this.selectedPatientId.set(null);
+  }
+  chooseInvoice(patientId: number) { this.openInvoices(patientId); }
+  selectInvoice(invoice: BillingInvoice, collect: boolean) {
+    if (collect && (this.collectionLocked || invoice.collectionBlockedReason)) return;
+    this.closeInvoices();
+    this.invoiceAction.emit({id: invoice.id, collect});
+  }
   loadInvoices(patientId: number,page=1,recovered=false) {
     this.requests.get(patientId)?.unsubscribe();this.expansions.update(value=>({...value,[patientId]:{...value[patientId],loading:true,error:''}}));
     this.requests.set(patientId,this.api.invoices(patientId,this.applied,page).subscribe({next:data=>{const last=lastResultPage(data.matchingInvoices,data.pageSize);if(!recovered && page>last){this.loadInvoices(patientId,last,true);return;}this.expansions.update(value=>({...value,[patientId]:{loading:false,error:'',data}}));},error:e=>this.expansions.update(value=>({...value,[patientId]:{...value[patientId],loading:false,error:apiError(e)}}))}));

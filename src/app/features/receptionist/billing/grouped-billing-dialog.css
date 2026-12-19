@@ -1,0 +1,47 @@
+.patient-invoices-dialog {
+  width:1120px;
+  max-width:calc(100vw - 32px);
+  max-height:calc(100dvh - 48px);
+  margin:auto;
+  padding:0;
+  border:1px solid var(--border-color);
+  border-radius:14px;
+  background:var(--bg-card);
+  color:var(--text-primary);
+  box-shadow:var(--shadow-elevated);
+  overflow:hidden;
+}
+.patient-invoices-dialog[open] { display:flex;flex-direction:column; }
+.patient-invoices-dialog::backdrop { background:rgba(6,26,51,.6); }
+.invoice-dialog-header { display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;border-bottom:1px solid var(--border-color);flex-shrink:0; }
+.invoice-dialog-header h2 { margin:0;font-size:13px;font-weight:500;line-height:1.5;color:var(--text-secondary);min-width:0;overflow-wrap:anywhere; }
+.invoice-dialog-header h2 span { display:block;font-size:18px;font-weight:650;color:var(--text-primary); }
+.invoice-dialog-close { flex-shrink:0; }
+.invoice-dialog-body { overflow:auto;overscroll-behavior:contain;padding:16px 20px 20px;min-height:0; }
+.invoice-dialog-context { display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary);margin-bottom:16px; }
+.invoice-dialog-context > :last-child { margin-inline-start:auto; }
+.invoice-dialog-totals { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 20px;padding:14px 0;border-block:1px solid var(--border-color); }
+.invoice-dialog-totals dd { font-size:17px;margin-bottom:0;overflow-wrap:anywhere; }
+.invoice-dialog-table { border:1px solid var(--border-color); }
+@media screen and (max-width:1100px) {
+  .invoice-detail-table.ui-data-table[data-ui-table] .invoice-reference,
+  .invoice-detail-table.ui-data-table[data-ui-table] .ui-actions { max-width:none;display:block; }
+  .invoice-detail-table.ui-data-table[data-ui-table] .invoice-reference::before,
+  .invoice-detail-table.ui-data-table[data-ui-table] .ui-actions::before { content:none; }
+  .invoice-actions.app-action-group { justify-content:flex-start; }
+}
+@media (max-width:600px) {
+  .patient-invoices-dialog { width:100%;max-width:100%;max-height:94dvh;margin:auto 0 0;border-radius:16px 16px 0 0; }
+  .invoice-dialog-header { padding:14px; }
+  .invoice-dialog-header h2 span { font-size:16px; }
+  .invoice-dialog-body { padding:14px; }
+  .invoice-dialog-totals { grid-template-columns:1fr;gap:10px; }
+  .invoice-dialog-totals > div { display:flex;align-items:baseline;justify-content:space-between;gap:12px; }
+  .invoice-dialog-totals dt { flex-shrink:0; }
+  .invoice-dialog-totals dd { font-size:15px;text-align:end; }
+  .invoice-dialog-context > :last-child { margin-inline-start:0; }
+  .invoice-detail-table.ui-data-table[data-ui-table][data-card-size] > tbody > tr > td.ui-money {
+    display:grid;grid-template-columns:minmax(100px,1fr) minmax(0,1fr);gap:12px;align-items:baseline;white-space:normal;
+  }
+  .invoice-detail-table.ui-data-table[data-ui-table][data-card-size] > tbody > tr > td.ui-money::before { margin-bottom:0;text-align:start; }
+}
