@@ -55,4 +55,28 @@ describe('Bookings backend workflow presentation',()=>{
     expect(component.todaySessions).toEqual([]);
     expect(component.getSessionBadge({id:1} as never)).toBe('');
   });
+  it('allows direct time entry without discarding the selected day when the field is cleared',()=>{
+    component.scheduledDate=new Date(2030,1,4,18,30);
+    component.onTimeInputChange('');
+    expect(component.bookingTimeValue).toBe('');expect(component.bookingDates).toEqual([]);
+    expect(component.bookingDate?.getDate()).toBe(4);
+    component.onTimeInputChange('19:07');
+    expect(component.bookingTimeValue).toBe('19:07');expect(component.bookingDate?.getDate()).toBe(4);
+    expect(component.bookingDates).toHaveLength(1);
+  });
+  it('advances single and recurring start times across midnight with the date',()=>{
+    component.scheduledDate=new Date(2030,1,4,23,45);component.adjustBookingTime(30);
+    expect(component.bookingDate?.getDate()).toBe(5);expect(component.bookingTimeValue).toBe('00:15');
+    component.bookingMode='plan';component.planStartDate=new Date(2030,1,8);component.planPreferredTime=new Date(2030,1,4,23,50);
+    component.adjustBookingTime(15);
+    expect(component.bookingDate?.getDate()).toBe(9);expect(component.bookingTimeValue).toBe('00:05');
+  });
+  it('refreshes the suggested future start when cancelling an old draft',()=>{
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-19T10:53:00Z'));
+      component.resetBookingForm();
+      expect(component.bookingTimeValue).toBe('13:15');expect(component.hasPastBookingStart).toBe(false);
+    } finally {vi.useRealTimers();}
+  });
 });

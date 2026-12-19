@@ -1,5 +1,14 @@
 import { clinicDay, ReceptionError } from './reception-api';
 
+/** A suggested wall-clock start, not a claim of clinician or room availability. */
+export function suggestedClinicStart(now = Date.now()): Date {
+  const quarter = 15 * 60_000;
+  const future = new Date(Math.ceil((now + quarter) / quarter) * quarter);
+  const parts = new Intl.DateTimeFormat('en-CA', {timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(future);
+  const n = (type: string) => Number(parts.find(part => part.type === type)?.value);
+  return new Date(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), 0, 0);
+}
+
 export function clinicWeek(instant: Date|string): string {
   const day=new Date(clinicDay(instant)+'T00:00:00Z');
   day.setUTCDate(day.getUTCDate()-((day.getUTCDay()+1)%7));
