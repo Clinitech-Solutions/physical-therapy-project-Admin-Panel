@@ -5,6 +5,9 @@
       <button appButton="secondary" type="button" routerLink="/ceo/insurance/companies">
         <i class="bi bi-buildings" aria-hidden="true"></i>{{ t('Manage companies') }}
       </button>
+      @if(companyId!=null){<button appButton="secondary" type="button" class="company-overview-button" (click)="overview()">
+        <i class="bi bi-grid" aria-hidden="true"></i>{{ t('All companies') }}
+      </button>}
     </div>
   </header>
   @for (operation of pending; track operation.key) {
@@ -15,7 +18,7 @@
   <form class="ui-filter-form" (ngSubmit)="apply()">
     <app-filter-panel panelId="insurance-filters" [(open)]="filtersOpen" [activeCount]="advancedCount">
       <div filterBasic>
-    @if(companyId!=null){<button appButton="secondary" type="button" class="back" (click)="overview()">{{ t('All companies') }}</button><label>{{ t('Company') }}<select name="company" [(ngModel)]="draft.companyId"><option [ngValue]="0">{{ t('Historical company unavailable') }}</option>@for(company of options().companies;track company.id){<option [ngValue]="+company.id">{{ company.name }}</option>}</select></label><label>{{ t('Service month') }}<input name="month" type="month" [(ngModel)]="draft.serviceMonth" [placeholder]="account()?.serviceMonth || ''"></label><label class="search">{{ t('Patient search') }}<input name="search" [(ngModel)]="draft.search" [placeholder]="t('Search name or phone')" maxlength="150"></label>}
+    @if(companyId!=null){<label>{{ t('Company') }}<select name="company" [(ngModel)]="draft.companyId"><option [ngValue]="0">{{ t('Historical company unavailable') }}</option>@for(company of options().companies;track company.id){<option [ngValue]="+company.id">{{ company.name }}</option>}</select></label><label>{{ t('Service month') }}<input name="month" type="month" [(ngModel)]="draft.serviceMonth" [placeholder]="account()?.serviceMonth || ''"></label><label class="search">{{ t('Patient search') }}<input name="search" [(ngModel)]="draft.search" [placeholder]="t('Search name or phone')" maxlength="150"></label>}
     @else{<label class="search">{{ t('Company search') }}<input name="companySearch" [(ngModel)]="draft.companySearch" [placeholder]="t('Search companies')" maxlength="100"></label>}
       </div>
       <div filterApply><button appButton="primary" type="submit" [disabled]="loading()">{{t('Apply')}}</button></div>
