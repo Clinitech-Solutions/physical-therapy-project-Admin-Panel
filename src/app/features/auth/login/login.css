@@ -42,11 +42,10 @@
 .login-glow { position: absolute; width: clamp(320px, 44vw, 620px); aspect-ratio: 1; filter: blur(44px); opacity: var(--login-glow-alpha); animation: login-drift 26s ease-in-out infinite alternate; }
 .login-glow-sky { top: -22%; right: -22%; background: radial-gradient(circle, #59B2EF, #59B2EF00 70%); }
 .login-glow-blue { bottom: -22%; left: -24%; background: radial-gradient(circle, #005EBE, #005EBE00 70%); animation-duration: 30s; animation-delay: -12s; animation-direction: alternate-reverse; }
-.login-orbit { position: absolute; inset: 64px 20px 20px; border: 1px solid var(--login-ring); border-radius: 50%; }
+.login-orbit { position: absolute; inset: 96px 32px 32px; border: 1px solid var(--login-ring); border-radius: 50%; }
 .login-orbit-outer { inset: 24px -28px -28px; opacity: 0.55; }
 
-/* Tiles follow a bounded rounded path independently of the larger circle outlines. */
-.login-icon-orbit { position: absolute; inset: 100px 32px 64px; }
+/* Icons and dots share the visible ellipse, with room for the complete tiles. */
 .login-orbit-dot, .login-medical-icon {
   position: absolute;
   top: 0;
@@ -58,7 +57,7 @@
   animation-delay: calc(var(--phase, 0) * -72s);
 }
 .login-orbit-dot { width: 6px; height: 6px; border-radius: 50%; background: #59B2EF; }
-.login-medical-icon { display: grid; place-items: center; width: 44px; height: 44px; color: var(--brand-accent); font-size: 18px; background: var(--bg-glass); border: 1px solid var(--border-color-subtle); border-radius: 15px; box-shadow: var(--shadow-card); offset-path: inset(0 round 96px); }
+.login-medical-icon { display: grid; place-items: center; width: 44px; height: 44px; color: var(--brand-accent); font-size: 18px; background: var(--bg-glass); border: 1px solid var(--border-color-subtle); border-radius: 15px; box-shadow: var(--shadow-card); }
 
 .login-actions { position: relative; z-index: 20; display: flex; justify-content: flex-end; align-items: center; gap: 16px; padding: 24px 24px 0; }
 /* Keep nested control hit areas scoped to this login instance. */
@@ -92,7 +91,7 @@
   .login-orbit-outer { inset: 0 -112px -80px; }
 }
 
-@media (max-width: 600px), (max-height: 800px) {
+@media (max-width: 600px), (max-height: 700px) {
   .login-medical-icon { display: none; }
 }
 
