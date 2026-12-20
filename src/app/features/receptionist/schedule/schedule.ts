@@ -64,6 +64,7 @@ export interface ScheduleRoomOption {
 })
 export class ScheduleComponent implements OnInit {
   readonly absenceRecovery = viewChild(AbsenceRecovery);
+  readonly checkoutReview = viewChild(CheckoutReviewComponent);
   readonly scheduleDay = clinicDay(new Date());
   private warnings=inject(ReceptionWarnings,{optional:true}) ?? new ReceptionWarnings();
   readonly locale = new ReceptionistLocale();
@@ -204,7 +205,7 @@ export class ScheduleComponent implements OnInit {
   }
 
   toggleAttention() {
-    this.absenceRecovery()?.queueOpen.update(open => !open);
+    this.absenceRecovery()?.toggleQueue();
   }
 
   onSearchOrFilterChange() {

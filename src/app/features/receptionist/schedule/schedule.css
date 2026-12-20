@@ -6,9 +6,9 @@
   padding-bottom: 2rem;
 }
 
-.schedule-header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-block-end:16px; }
+.schedule-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; margin-block-end:16px; }
 .schedule-header h2 { margin:0; font-size:20px; line-height:1.4; font-weight:700; }
-.schedule-header-actions { display:flex; align-items:center; gap:8px; }
+.schedule-header-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; margin-inline-start:auto; align-items:center; gap:8px; }
 .schedule-page .schedule-header-actions :is(button.app-button[data-action-variant], a.schedule-book) { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:40px; min-height:40px; padding:8px 12px; font-size:13px; line-height:1.35; white-space:nowrap; }
 .attention-count { display:grid; place-items:center; min-inline-size:22px; block-size:22px; padding-inline:5px; border-radius:20px; background:var(--brand-tint); color:var(--brand-accent); font-size:12px; }
 @media (max-width:1000px) {

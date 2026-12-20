@@ -203,6 +203,11 @@ describe('ScheduleComponent API Unit Tests', () => {
     expect(stats).toHaveBeenCalledOnce();
     expect(refresh).toHaveBeenCalledOnce();
   });
+  it('opens the Needs Attention modal through the existing recovery component', () => {
+    const toggleQueue=vi.fn();
+    vi.spyOn(component,'absenceRecovery').mockReturnValue({toggleQueue} as unknown as AbsenceRecovery);
+    component.toggleAttention();expect(toggleQueue).toHaveBeenCalledOnce();
+  });
   it('uses Cairo dates for arrival and waits for end before exposing no-show', () => {
     vi.useFakeTimers();
     try {

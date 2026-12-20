@@ -27,6 +27,7 @@
     <p class="text-muted small">{{ 'RECEPTIONIST.UI.STATUS_CONFIGURATION_NOTICE' | translate }}</p>
   }
   @let recovery = absenceRecovery();
+  @let checkout = checkoutReview();
   <header class="schedule-header">
     <h2>{{ 'SIDEBAR.TODAYS_SCHEDULE' | translate }}</h2>
     <div class="schedule-header-actions">
@@ -34,8 +35,14 @@
         [disabled]="!recovery" (click)="recovery?.openRecord()">
         <i class="bi bi-calendar-x" aria-hidden="true"></i>{{ 'ABSENCE.RECORD' | translate }}
       </button>
+      <button appButton="secondary" type="button" class="schedule-action" data-daily-checkout-review
+        [disabled]="!checkout" aria-haspopup="dialog" aria-controls="daily-checkout-review-dialog"
+        [attr.aria-expanded]="checkout?.isOpen() || false" (click)="checkout?.openDialog()">
+        <i class="bi bi-clipboard2-check" aria-hidden="true"></i>{{ 'RECEPTIONIST.UI.DAILY_CHECKOUT_REVIEW' | translate }}
+      </button>
       <button appButton="secondary" type="button" class="schedule-action schedule-attention" data-schedule-attention
         [disabled]="!recovery" [attr.aria-expanded]="recovery?.queueOpen() || false"
+        aria-haspopup="dialog" aria-controls="schedule-attention-dialog"
         (click)="toggleAttention()">
         {{ 'ABSENCE.NEEDS_ATTENTION' | translate }}
         <span class="attention-count">{{ !recovery || recovery.cases() === null || recovery.error() ? '—' : recovery.cases()!.length }}</span>

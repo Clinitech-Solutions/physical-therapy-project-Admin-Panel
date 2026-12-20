@@ -1,7 +1,9 @@
+<dialog #reviewDialog id="daily-checkout-review-dialog" class="checkout-review-dialog" aria-labelledby="daily-checkout-review-title"
+  (cancel)="closeDialog($event)" (close)="dialogClosed()" (click)="backdropClick($event)">
 <section class="checkout-review" [attr.aria-busy]="loading() || busy()" data-checkout-review>
   <div class="review-toolbar">
     <div class="review-heading"><i class="bi bi-clipboard2-check" aria-hidden="true"></i><div>
-      <strong>{{ 'RECEPTIONIST.UI.DAILY_CHECKOUT_REVIEW' | translate }}</strong>
+      <strong id="daily-checkout-review-title">{{ 'RECEPTIONIST.UI.DAILY_CHECKOUT_REVIEW' | translate }}</strong>
       <p>{{ 'RECEPTIONIST.UI.DAILY_CHECKOUT_REQUIRED' | translate }}</p>
     </div></div>
     <div class="review-actions">
@@ -15,9 +17,18 @@
         @else { <button appButton="primary" type="button" (click)="complete()" [disabled]="!current.canCloseDay || loading() || busy() || !!error()" data-complete-day-review>{{ 'RECEPTIONIST.UI.COMPLETE_DAILY_REVIEW' | translate }}</button> }
       }
       <button appButton="secondary" type="button" (click)="refresh()" [disabled]="loading() || busy()" [attr.aria-label]="'RECEPTIONIST.UI.REFRESH' | translate"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+      <button appButton="dismiss" type="button" autofocus data-close-checkout-review (click)="closeDialog()" [disabled]="busy()" [attr.aria-label]="'ABSENCE.CLOSE' | translate"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
     </div>
   </div>
-  @if (error()) { <p class="review-error" role="alert">{{ 'RECEPTIONIST.UI.CHECKOUT_REVIEW_FAILED' | translate }} {{ locale.label(error()) }}</p> }
+  @if (error()) {
+    <div class="review-error-state">
+      <i class="bi bi-inbox" aria-hidden="true"></i>
+      <p class="review-error" role="alert">{{ 'RECEPTIONIST.UI.CHECKOUT_REVIEW_FAILED' | translate }} {{ locale.label(error()) }}</p>
+    </div>
+  }
+  @if (!loading() && !error() && review()?.items?.length === 0) {
+    <app-table-empty [compact]="true" />
+  }
   @if (expanded()) { @if (review(); as current) {
     <div id="daily-checkout-items" class="review-items">
       @for (item of current.items; track item.appointmentId) {
@@ -35,3 +46,4 @@
     </div>
   } }
 </section>
+</dialog>

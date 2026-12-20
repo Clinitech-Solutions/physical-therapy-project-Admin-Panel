@@ -13,6 +13,9 @@ dialog::backdrop {
   background: #06122580;
   backdrop-filter: blur(3px);
 }
+.attention-dialog{width:min(1000px,calc(100vw - 32px));margin:auto;background:var(--surface-card-gradient,var(--bg-card))}
+.attention-dialog .attention-queue{border:0;background:transparent;margin:0;padding:0}
+.attention-dialog-actions{display:flex;align-items:center;gap:8px}
 .absence-dialog {
   width: min(540px, calc(100vw - 32px));
   margin: auto;

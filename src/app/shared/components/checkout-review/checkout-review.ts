@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslateModule } from '@ngx-translate/core';
 import { firstValueFrom, interval } from 'rxjs';
@@ -9,10 +9,11 @@ import { ReceptionEvents, apiError } from '../../../core/services/reception-api'
 import { watchClinic } from '../../../core/services/live-refresh';
 import { ReceptionistLocale } from '../../receptionist-locale';
 import { ActionButtonDirective } from '../../action-ui/action-button';
+import { TableEmptyComponent } from '../../table-ui/table-ui';
 
 @Component({
   selector: 'app-checkout-review',
-  imports: [TranslateModule, ActionButtonDirective],
+  imports: [TranslateModule, ActionButtonDirective, TableEmptyComponent],
   templateUrl: './checkout-review.html',
   styleUrl: './checkout-review.css',
 })
@@ -28,6 +29,9 @@ export class CheckoutReviewComponent implements OnInit {
   readonly error = signal('');
   readonly expanded = signal(false);
   readonly notifiedPatients = signal<number[]>([]);
+  readonly isOpen = signal(false);
+  @ViewChild('reviewDialog') private reviewDialog!: ElementRef<HTMLDialogElement>;
+  private returnFocus: HTMLElement | null = null;
   private generation = 0;
   private readonly live = watchClinic(['appointments', 'clinical', 'sessions', 'booking'], () => void this.refresh(), { busy: this.busy });
 
@@ -36,6 +40,28 @@ export class CheckoutReviewComponent implements OnInit {
     if (typeof window !== 'undefined') interval(60000).pipe(takeUntilDestroyed()).subscribe(() => void this.refresh());
   }
   ngOnInit() { void this.refresh(); }
+  openDialog() {
+    this.returnFocus = document.activeElement as HTMLElement;
+    this.expanded.set(true);
+    this.reviewDialog.nativeElement.showModal();
+    this.isOpen.set(true);
+    void this.refresh();
+  }
+  closeDialog(event?: Event) {
+    event?.preventDefault();
+    if (this.busy()) return;
+    this.reviewDialog.nativeElement.close();
+    this.isOpen.set(false);
+  }
+  dialogClosed() {
+    if (this.reviewDialog.nativeElement.open) return;
+    this.isOpen.set(false);
+    this.returnFocus?.focus();
+  }
+  backdropClick(event: MouseEvent) {
+    const dialog = this.reviewDialog.nativeElement, bounds = dialog.getBoundingClientRect();
+    if (event.target === dialog && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) this.closeDialog();
+  }
   toggle() { this.expanded.update(open => !open); }
   async refresh() {
     if (this.busy()) return;
