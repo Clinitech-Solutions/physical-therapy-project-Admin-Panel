@@ -21,7 +21,7 @@ import { CeoLocale } from "../workspace/ceo-locale";
   standalone: true,
   imports: [TableLoadingComponent, ActionButtonDirective, FormsModule, RouterLink, PrintButtonComponent],
   templateUrl: "./dashboard.html",
-  styleUrl: "../workspace/workspace.css",
+  styleUrls: ["../workspace/workspace.css", "./dashboard.css"],
 })
 export class Dashboard {
   readonly printer = inject(PrintService);

@@ -1,6 +1,7 @@
 <section class="workspace">
-  <header class="page-actions"><app-print-button [prepare]="preparePrint" [disabled]="loading()||!data()" />
-    <form class="toolbar" (ngSubmit)="apply()">
+  <header class="page-actions">
+    <form class="toolbar overview-toolbar" (ngSubmit)="apply()">
+      <div class="overview-dates">
       <label
         >{{t('From')}}<input
           type="date"
@@ -13,7 +14,12 @@
           name="to"
           [(ngModel)]="to"
           required /></label
-      ><button appButton="primary" class="primary" type="submit">{{t('Apply')}}</button>
+      >
+      </div>
+      <div class="overview-buttons">
+        <button appButton="primary" class="primary" type="submit">{{t('Apply')}}</button>
+        <app-print-button [prepare]="preparePrint" [disabled]="loading()||!data()" />
+      </div>
     </form>
   </header>
   @if(loading()){

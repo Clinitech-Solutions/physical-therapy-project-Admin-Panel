@@ -1,0 +1,26 @@
+.overview-toolbar {
+  width: 100%;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+.overview-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 180px));
+  gap: 12px;
+  min-width: 0;
+  flex: 0 1 372px;
+}
+.overview-buttons {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-height: 44px;
+  margin-inline-start: auto;
+}
+.overview-buttons app-print-button { display: grid; }
+@media (max-width: 600px) {
+  .overview-dates { flex: 1 1 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overview-dates label { min-width: 0; }
+  .overview-dates input { min-width: 0; }
+}
