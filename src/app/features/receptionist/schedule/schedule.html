@@ -119,23 +119,29 @@
       </label>
       <label class="schedule-field" for="schedule-status">
         <span>{{ 'COMMON.STATUS' | translate }}</span>
+        <span class="schedule-select">
         <select id="schedule-status" [(ngModel)]="selectedFilter">
           @for (opt of filterOptions; track opt.value) { <option [value]="opt.value">{{ opt.label | receptionistText }}</option> }
         </select>
+        </span>
       </label>
       <label class="schedule-field" for="schedule-doctor">
         <span>{{ 'COMMON.DOCTOR' | translate }}</span>
+        <span class="schedule-select">
         <select id="schedule-doctor" [(ngModel)]="selectedDoctorFilter" (ngModelChange)="onSearchOrFilterChange()">
           <option value="">{{ 'RECEPTIONIST.ALL_DOCTORS' | translate }}</option>
           @for (doc of allDoctors(); track doc.id) { <option [value]="doc.id">{{ doc.name }}</option> }
         </select>
+        </span>
       </label>
       <label class="schedule-field schedule-room" for="schedule-room">
         <span>{{ 'COMMON.ROOM' | translate }}</span>
+        <span class="schedule-select">
         <select id="schedule-room" [(ngModel)]="selectedRoomFilter" (ngModelChange)="onSearchOrFilterChange()">
           <option value="">{{ 'RECEPTIONIST.ALL_ROOMS' | translate }}</option>
           @for (room of allRooms(); track room.id) { <option [value]="room.id">{{ room.displayName }}</option> }
         </select>
+        </span>
       </label>
       <div class="schedule-toolbar-actions">
         <div class="view-mode-toggle" role="group" [attr.aria-label]="'RECEPTIONIST.UI.SCHEDULE_VIEW' | translate">
