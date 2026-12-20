@@ -70,12 +70,31 @@
     </div></td></tr>}
     }@empty{<tr><td colspan="6"><app-table-empty [canClear]="chips.length>0" (clear)="clear()" /></td></tr>}
     </tbody></table></div><app-table-pager [disabled]="loading()" [total]="data.matchingPatients" [page]="data.page" [pageSize]="data.pageSize" [label]="t('patients')" [enhanced]="true" (pageSizeChange)="resize($event)" (pageChange)="turn($event)" /></div></section>
-    <section class="surface receipt-history"><header class="section-heading"><h2>{{t('Receipt history')}}</h2><small>{{t('Allocated to selected service month')}}</small></header>
+    <section class="surface receipt-history" aria-labelledby="receipt-history-title">
+      <header class="receipt-heading">
+        <div class="receipt-heading-copy"><span class="receipt-section-icon" aria-hidden="true"><i class="bi bi-receipt"></i></span><div><h2 id="receipt-history-title">{{t('Receipt history')}}</h2><p>{{t('Allocated to selected service month')}}</p></div></div>
+        @if(history();as receipts){<span class="receipt-count">{{t('Receipts')}} <strong>{{receipts.matchingReceipts}}</strong></span>}
+      </header>
       @if(historyLoading() && !history()){<app-table-loading />}
       @if(historyError()){<p class="error" role="alert">{{historyError()}} <button appButton="secondary" type="button" (click)="loadHistory()">{{t('Retry')}}</button></p>}
-      @if(history();as receipts){<p class="history-total">{{t('Receipts')}}: {{receipts.matchingReceipts}} / {{t('Full receipt amounts')}} {{money(receipts.actualReceiptTotal)}} / {{t('Allocated to this scope')}} <strong>{{money(receipts.allocatedToScope)}}</strong></p>
-      @for(receipt of receipts.items;track receipt.id){<div class="receipt-row"><div><strong>{{t('Cheque')}} {{receipt.chequeNumber}}</strong><small>{{receipt.bankName}} / {{date(receipt.receivedOn)}}</small></div><strong>{{money(receipt.amount)}}</strong><button appButton="secondary" type="button" (click)="openReceipt(receipt.id)">{{t('View receipt')}}</button></div>}
-      @for(receipt of receipts.legacyReceipts;track receipt.paymentId){<div class="receipt-row"><div><strong>{{t('Legacy receipt')}} #{{receipt.paymentId}}</strong><small>{{receipt.reference}} / {{date(receipt.receivedAt)}} / {{receipt.method}}</small></div><strong>{{money(receipt.amount)}}</strong></div>}
+      @if(history();as receipts){
+      <dl class="receipt-summary">
+        <div><dt>{{t('Full receipt amounts')}}</dt><dd>{{money(receipts.actualReceiptTotal)}}</dd></div>
+        <div class="receipt-summary-scope"><dt>{{t('Allocated to this scope')}}</dt><dd>{{money(receipts.allocatedToScope)}}</dd></div>
+      </dl>
+      <div class="receipt-items" role="list">
+      @for(receipt of receipts.items;track receipt.id){<article class="receipt-row" role="listitem">
+        <span class="receipt-item-icon" aria-hidden="true"><i class="bi bi-file-earmark-check"></i></span>
+        <div class="receipt-identity"><strong>{{t('Cheque')}} {{receipt.chequeNumber}}</strong><div class="receipt-meta"><span><i class="bi bi-bank" aria-hidden="true"></i>{{receipt.bankName}}</span><span><i class="bi bi-calendar3" aria-hidden="true"></i>{{date(receipt.receivedOn)}}</span></div></div>
+        <div class="receipt-amount"><small>{{t('Amount received')}}</small><strong>{{money(receipt.amount)}}</strong></div>
+        <button appButton="secondary" type="button" (click)="openReceipt(receipt.id)"><i class="bi bi-eye" aria-hidden="true"></i>{{t('View receipt')}}</button>
+      </article>}
+      @for(receipt of receipts.legacyReceipts;track receipt.paymentId){<article class="receipt-row" role="listitem">
+        <span class="receipt-item-icon" aria-hidden="true"><i class="bi bi-clock-history"></i></span>
+        <div class="receipt-identity"><strong>{{t('Legacy receipt')}} #{{receipt.paymentId}}</strong><div class="receipt-meta">@if(receipt.reference){<span>{{receipt.reference}}</span>}<span><i class="bi bi-calendar3" aria-hidden="true"></i>{{date(receipt.receivedAt)}}</span><span>{{receipt.method}}</span></div></div>
+        <div class="receipt-amount"><strong>{{money(receipt.amount)}}</strong></div>
+      </article>}
+      </div>
       @if(!receipts.matchingReceipts && !receipts.legacyReceipts.length){<app-table-empty [compact]="true" />}
       <app-table-pager [disabled]="historyLoading()" [compact]="true" [total]="receipts.matchingReceipts" [page]="receipts.page" [pageSize]="receipts.pageSize" [label]="t('Receipts')" [enhanced]="true" (pageSizeChange)="resizeHistory($event)" (pageChange)="turnHistory($event)" />}
     </section>
