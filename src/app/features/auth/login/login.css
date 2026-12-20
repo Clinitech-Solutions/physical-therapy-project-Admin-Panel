@@ -1,5 +1,5 @@
 .login-wrapper {
-  min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
   background-color: var(--bg-page);
   display: flex;
@@ -8,7 +8,7 @@
 .login-split {
   display: flex;
   width: 100%;
-  height: 100vh;
+  height: 100dvh;
   direction: ltr; /* Force LTR flex model to bypass browser quirks */
 }
 
@@ -137,36 +137,40 @@
   animation-direction: reverse;
 }
 
-.login-orbit-dot {
+.login-orbit-dot, .login-medical-icon {
   position: absolute;
   top: 0;
   left: 0;
+  offset-path: ellipse(50% 50% at 50% 50%);
+  offset-rotate: 0deg;
+  animation: login-orbit 64s linear infinite;
+}
+
+.login-orbit-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: #59B2EF;
-  offset-path: ellipse(50% 50% at 50% 50%);
-  animation: login-orbit 64s linear infinite;
 }
 
 .login-medical-icon {
-  position: absolute;
   display: grid;
   place-items: center;
   width: 52px;
   height: 52px;
-  margin: -26px 0 0 -26px;
   color: var(--brand-accent);
   font-size: 18px;
   background: var(--bg-glass);
   border: 1px solid var(--border-color-subtle);
   border-radius: 17px;
   box-shadow: var(--shadow-card);
-  animation: login-float 24s ease-in-out infinite alternate;
 }
 
-.login-medical-heart { top: 27%; left: 5.5%; }
-.login-medical-pulse { top: 73%; left: 94.5%; animation-duration: 28s; animation-delay: -9s; }
+.login-medical-heart { animation-delay: -44.8s; offset-distance: 70%; }
+.login-medical-pulse { animation-delay: -6.4s; offset-distance: 10%; }
+.login-medical-capsule { animation-delay: -19.2s; offset-distance: 30%; }
+.login-medical-hospital { animation-delay: -32s; offset-distance: 50%; }
+.login-medical-bandaid { animation-delay: -57.6s; offset-distance: 90%; }
 
 @keyframes login-drift {
   from { transform: translate3d(-18px, -14px, 0) scale(0.96); }
@@ -174,12 +178,8 @@
 }
 
 @keyframes login-orbit {
+  from { offset-distance: 0%; }
   to { offset-distance: 100%; }
-}
-
-@keyframes login-float {
-  from { transform: translate3d(0, 0, 0) rotate(-12deg); }
-  to { transform: translate3d(6px, -10px, 0) rotate(3deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -240,4 +240,17 @@
   width: 100%;
   height: 124px;
   object-fit: cover;
+}
+
+@media (max-width: 1023px) {
+  .login-left { display: none; }
+  .login-right { padding-bottom: 24px; }
+  .login-form-container { width: calc(100% - 32px); }
+  .input-with-icon { font-size: 16px; min-height: 44px; }
+  .input-icon-end { top: 0; display: grid; place-items: center; width: 40px; height: 44px; inset-inline-end: 0; }
+}
+
+@media (max-width: 480px) {
+  .login-form-container { padding: 24px; }
+  .login-medical-icon { display: none; }
 }
