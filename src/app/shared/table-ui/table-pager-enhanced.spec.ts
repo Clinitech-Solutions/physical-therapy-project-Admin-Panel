@@ -7,16 +7,18 @@ describe('CEO opt-in table pagination',()=>{
     f.componentRef.setInput('enhanced',true);f.componentRef.setInput('total',total);
     f.componentRef.setInput('page',page);f.componentRef.setInput('pageSize',size);f.componentRef.setInput('label','companies');f.detectChanges();return f;
   }
-  it('shows the full range, supported page sizes and first/last boundaries',()=>{
+  it('shows the full range and page sizes with previous/next arrows only',()=>{
     const f=create(),host:HTMLElement=f.nativeElement;
     expect(host.textContent).toContain('Showing 1–10 of 42 companies');
     expect(Array.from(host.querySelectorAll('option')).map(o=>o.value)).toEqual(['10','25','50']);
-    expect((host.querySelector('[aria-label="First page"]') as HTMLButtonElement).disabled).toBe(true);
+    expect(host.querySelector('[aria-label="First page"]')).toBeNull();
+    expect(host.querySelector('[aria-label="Last page"]')).toBeNull();
+    expect((host.querySelector('[aria-label="Previous page"]') as HTMLButtonElement).disabled).toBe(true);
     const emit=vi.spyOn(f.componentInstance.pageChange,'emit');
-    (host.querySelector('[aria-label="Last page"]') as HTMLButtonElement).click();expect(emit).toHaveBeenCalledWith(5);
+    (host.querySelector('[aria-label="Next page"]') as HTMLButtonElement).click();expect(emit).toHaveBeenCalledWith(2);
     f.componentRef.setInput('page',5);f.detectChanges();
     expect(host.textContent).toContain('Showing 41–42 of 42 companies');
-    expect((host.querySelector('[aria-label="Last page"]') as HTMLButtonElement).disabled).toBe(true);
+    expect((host.querySelector('[aria-label="Next page"]') as HTMLButtonElement).disabled).toBe(true);
   });
   it.each([0,1,10])('keeps real totals and disabled boundaries for %s records',total=>{
     const f=create(total),host:HTMLElement=f.nativeElement;

@@ -30,7 +30,6 @@ export function pageSegments(page: number, pages: number): (number | string)[] {
       }
       @if(enhanced || total === null || pages > 1){
         <nav [attr.aria-label]="recordLabel + ' · ' + (ar ? 'الصفحات' : 'Pages')">
-          @if(enhanced){<button type="button" (click)="select(1)" [disabled]="disabled || page <= 1 || total === 0" [attr.aria-label]="ar ? 'الصفحة الأولى' : 'First page'"><i class="bi bi-chevron-double-left" aria-hidden="true"></i></button>}
           <button type="button" (click)="select(page-1)" [disabled]="disabled || page <= 1" [attr.aria-label]="ar ? 'الصفحة السابقة' : 'Previous page'">@if(enhanced){<i class="bi bi-chevron-left" aria-hidden="true"></i>}@else{ {{ar ? 'السابق' : 'Previous'}} }</button>
           @if(total !== null){
             @for(segment of (enhanced && pages === 0 ? [1] : segments); track segment){
@@ -40,7 +39,6 @@ export function pageSegments(page: number, pages: number): (number | string)[] {
             }
           }
           <button type="button" (click)="select(page+1)" [disabled]="disabled || (total === null ? !hasNext : page >= pages)" [attr.aria-label]="ar ? 'الصفحة التالية' : 'Next page'">@if(enhanced){<i class="bi bi-chevron-right" aria-hidden="true"></i>}@else{ {{ar ? 'التالي' : 'Next'}} }</button>
-          @if(enhanced){<button type="button" (click)="select(pages)" [disabled]="disabled || total === null || page >= pages" [attr.aria-label]="ar ? 'الصفحة الأخيرة' : 'Last page'"><i class="bi bi-chevron-double-right" aria-hidden="true"></i></button>}
         </nav>
       }
     </footer>
