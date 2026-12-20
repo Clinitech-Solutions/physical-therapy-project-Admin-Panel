@@ -22,7 +22,7 @@ import { ReceptionistLocale } from '../../../shared/receptionist-locale';
 import { billingArabic } from '../../receptionist/billing/billing-text';
 import { insuranceArabic } from './insurance-text';
 
-@Component({selector:'app-insurance-finance',standalone:true,imports: [TranslateModule, FilterPanelComponent, TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective, CommonModule,FormsModule,RouterLink,PrintButtonComponent],templateUrl:'./insurance-finance.html',styleUrls:['./insurance-finance.css','./insurance-finance-tables.css','./insurance-finance-dialogs.css','./insurance-finance-responsive.css','./insurance-finance-mobile.css']})
+@Component({selector:'app-insurance-finance',standalone:true,imports: [TranslateModule, FilterPanelComponent, TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective, CommonModule,FormsModule,RouterLink,PrintButtonComponent],templateUrl:'./insurance-finance.html',styleUrls:['./insurance-finance.css','./insurance-finance-tables.css','./insurance-finance-dialogs.css','./insurance-finance-responsive.css','./insurance-finance-mobile.css','../workspace/company-lists.css']})
 export class InsuranceFinanceComponent implements OnInit,OnDestroy {
   readonly printer=inject(PrintService);
   readonly prepareInvoicePrint=async()=>{

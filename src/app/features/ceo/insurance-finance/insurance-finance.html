@@ -1,5 +1,12 @@
 <section class="insurance-finance" [attr.dir]="locale.language==='ar-EG'?'rtl':'ltr'">
-  <header class="page-actions"><a routerLink="/ceo/insurance/companies">{{ t('Manage companies') }}</a></header>
+  <header class="company-page-header">
+    <h2>{{ t('Insurance companies') }}</h2>
+    <div class="app-action-group">
+      <button appButton="secondary" type="button" routerLink="/ceo/insurance/companies">
+        <i class="bi bi-buildings" aria-hidden="true"></i>{{ t('Manage companies') }}
+      </button>
+    </div>
+  </header>
   @for (operation of pending; track operation.key) {
     <div class="notice recovery" role="status"><span>{{ t('An operation needs reconciliation before another collection.') }} <small>{{ operation.scope }} / {{ operation.key }}</small></span><button appButton="secondary" type="button" [disabled]="recoveryBusy() || saving" (click)="reconcile(operation)">{{ t('Reconcile original operation') }}</button>@if(retryAllowed.has(operation.key)){<button appButton="secondary" type="button" [disabled]="recoveryBusy()" (click)="retry(operation)">{{ t('Retry original operation') }}</button>}</div>
   }
@@ -36,11 +43,12 @@
   @if(error()){<div class="empty error" role="alert">{{ error() }} <button appButton="secondary" type="button" (click)="refresh()">{{ t('Retry') }}</button></div>}
   @if(totals;as total){<section class="summary" [attr.aria-label]="t('Filtered totals')"><div><span>{{ t('Delivered sessions') }}</span><strong>{{ total.sessions }}</strong></div><div><span>{{ t('Earned insurer liability') }}</span><strong>{{ money(total.earned) }}</strong></div><div><span>{{ t('Submitted claims') }}</span><strong>{{ money(total.submitted) }}</strong></div><div><span>{{ t('Actual insurer receipts') }}</span><strong>{{ money(total.receipts) }}</strong></div><div class="balance"><span>{{ t('Remaining insurer balance') }}</span><strong>{{ money(total.remaining) }}</strong></div></section>}
   @if(companies();as data){
-    <section class="surface"><header class="section-heading"><h2>{{t('Company accounts')}}</h2><small>{{data.matchingCompanies}} {{t('companies')}} / {{data.matchingInvoices}} {{t('delivered invoices')}}</small></header>
+    <section class="company-table-section" aria-labelledby="company-accounts-title"><header class="company-table-heading"><h2 id="company-accounts-title">{{t('Company accounts')}}</h2><small>{{data.matchingCompanies}} {{t('companies')}} / {{data.matchingInvoices}} {{t('delivered invoices')}}</small></header>
+    <div class="company-table-frame">
     <div appTableRegion><table [attr.aria-busy]="loading()" appTable="cards" cardSize="wide"><thead><tr><th class="ui-identity">{{t('Company')}}</th><th class="ui-money">{{t('Earned')}}</th><th class="ui-money">{{t('Actual receipts')}}</th><th class="ui-money">{{t('Remaining')}}</th><th class="ui-actions">{{t('Actions')}}</th></tr></thead><tbody>
     @for(company of data.items;track company.companyId){<tr><td class="ui-identity"><div class="identity"><span class="avatar">{{initials(company.name)}}</span><strong>{{t(company.name)}}</strong></div></td><td>{{money(company.amounts.earned)}}</td><td>{{money(company.amounts.receipts)}}</td><td class="balance">{{money(company.amounts.remaining)}}</td><td><button appButton="secondary" type="button" (click)="openAccount(company.companyId)">{{t('Open account')}}</button></td></tr>}
     @empty{<tr><td colspan="5"><app-table-empty [canClear]="chips.length>0 || !!applied.companySearch" (clear)="clear()" /></td></tr>}
-    </tbody></table></div><app-table-pager [disabled]="loading()" [total]="data.matchingCompanies" [page]="data.page" [pageSize]="data.pageSize" [label]="t('companies')" (pageChange)="turn($event)" /></section>
+    </tbody></table></div><app-table-pager [disabled]="loading()" [total]="data.matchingCompanies" [page]="data.page" [pageSize]="data.pageSize" [label]="t('companies')" (pageChange)="turn($event)" /></div></section>
     @if(data.unavailableCompanyInvoices || data.undatedInvoices){<p class="notice">{{t('Historical company unavailable')}}: {{data.unavailableCompanyInvoices}} / {{t('Delivery evidence unavailable')}}: {{data.undatedInvoices}}</p>}
   }
   @if(account();as data){

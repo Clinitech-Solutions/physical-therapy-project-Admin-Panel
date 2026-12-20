@@ -38,7 +38,7 @@ interface CompanyPage {
   standalone: true,
   imports: [TranslateModule, FilterPanelComponent, TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective, FormsModule, RouterLink],
   templateUrl: "./insurance-management.component.html",
-  styleUrl: "../workspace/workspace.css",
+  styleUrls: ["../workspace/workspace.css", "../workspace/company-lists.css"],
 })
 export class InsuranceManagementComponent {
   readonly locale = new CeoLocale();

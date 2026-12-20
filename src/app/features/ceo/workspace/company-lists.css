@@ -1,0 +1,47 @@
+/* CEO company lists use one table surface, with headings on the page canvas. */
+.company-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block-end: 16px;
+}
+.company-page-header h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.company-page-header .app-action-group { margin-inline-start: auto; }
+.company-table-section { min-width: 0; margin-block: 20px; }
+.company-table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 0;
+  margin-block-end: 12px;
+}
+.company-table-heading h2 { margin: 0; font-size: 16px; }
+.company-table-heading small { color: var(--text-secondary); font-size: 12px; }
+.company-table-frame {
+  min-width: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--surface-card-gradient, var(--bg-card));
+}
+.company-table-frame > .ui-table-scroll {
+  border-radius: 9px 9px 0 0;
+  background: transparent;
+}
+.company-table-frame > app-table-pager { padding-inline: 12px; }
+.company-status { background: var(--bg-elevated); color: var(--text-secondary); }
+.company-status.active { background: var(--badge-success-bg); color: var(--badge-success-ink); }
+:host .company-table-frame .company-row-actions { justify-content: flex-start; flex-wrap: wrap; }
+:host .company-row-actions > .app-button { flex: 0 0 auto; }
+@media (max-width: 600px) {
+  .company-page-header h2 { font-size: 18px; }
+  .company-page-header .app-action-group { max-width: 100%; }
+}
