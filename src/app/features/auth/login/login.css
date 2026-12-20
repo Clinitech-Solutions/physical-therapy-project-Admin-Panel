@@ -38,12 +38,13 @@
 }
 
 /* Only the decorative layer clips overflow; the form scrolls with the document. */
-.login-panel-background { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.login-panel-background { --orbit-top: 48px; --orbit-inset: 12px; --orbit-gap: 20px; position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .login-glow { position: absolute; width: clamp(320px, 44vw, 620px); aspect-ratio: 1; filter: blur(44px); opacity: var(--login-glow-alpha); animation: login-drift 26s ease-in-out infinite alternate; }
 .login-glow-sky { top: -22%; right: -22%; background: radial-gradient(circle, #59B2EF, #59B2EF00 70%); }
 .login-glow-blue { bottom: -22%; left: -24%; background: radial-gradient(circle, #005EBE, #005EBE00 70%); animation-duration: 30s; animation-delay: -12s; animation-direction: alternate-reverse; }
-.login-orbit { position: absolute; inset: 96px 32px 32px; border: 1px solid var(--login-ring); border-radius: 50%; }
-.login-orbit-outer { inset: 24px 12px 12px; opacity: 0.55; }
+.login-orbit { position: absolute; inset: var(--orbit-top) var(--orbit-inset) var(--orbit-inset); border: 1px solid var(--login-ring); border-radius: 50%; }
+.login-orbit-inner { inset: calc(var(--orbit-top) + var(--orbit-gap)) calc(var(--orbit-inset) + var(--orbit-gap)) calc(var(--orbit-inset) + var(--orbit-gap)); }
+.login-orbit-outer { opacity: 0.55; }
 
 /* Icons and dots share the visible ellipse, with room for the complete tiles. */
 .login-orbit-dot, .login-medical-icon {
@@ -83,20 +84,18 @@
 
 @media (max-width: 600px) {
   .login-actions { padding: 16px 16px 0; }
-  .login-card-area { padding: 76px 16px 24px; }
+  .login-card-area { align-items: flex-start; padding: 132px 16px 24px; }
   .login-form-container { padding: 24px; }
   .login-brand { width: min(100%, 240px); margin-block-end: 16px; }
   .login-brand img { height: 100px; }
-  .login-orbit { inset: 80px 24px 24px; }
-  .login-orbit-outer { inset: 64px 8px 8px; }
+  .login-panel-background { --orbit-top: 68px; --orbit-gap: 16px; --orbit-size: 112px; }
+  .login-orbit { inset: var(--orbit-top) auto auto 50%; width: var(--orbit-size); aspect-ratio: 1; transform: translateX(-50%); }
+  .login-orbit-inner { top: calc(var(--orbit-top) + var(--orbit-gap)); width: calc(var(--orbit-size) - 2 * var(--orbit-gap)); }
   .login-medical-icon {
     width: 24px;
     height: 24px;
     border-radius: 8px;
     font-size: 13px;
-    offset-distance: calc(var(--mobile-phase) * 100%);
-    animation: login-mobile-orbit 24s ease-in-out infinite alternate;
-    animation-delay: calc(var(--phase) * -24s);
   }
 }
 
@@ -117,8 +116,4 @@
 @keyframes login-orbit {
   from { offset-distance: 0%; }
   to { offset-distance: 100%; }
-}
-@keyframes login-mobile-orbit {
-  from { offset-distance: calc((var(--mobile-phase) - 0.003) * 100%); }
-  to { offset-distance: calc((var(--mobile-phase) + 0.003) * 100%); }
 }
