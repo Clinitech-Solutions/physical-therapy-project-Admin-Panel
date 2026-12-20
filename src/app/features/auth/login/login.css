@@ -57,7 +57,7 @@
   animation: login-orbit 72s linear infinite;
   animation-delay: calc(var(--phase, 0) * -72s);
 }
-.login-orbit-dot { width: 6px; height: 6px; border-radius: 50%; background: #59B2EF; }
+.login-orbit-dot { width: 6px; height: 6px; border-radius: 50%; background: #59B2EF; animation-direction: reverse; }
 .login-medical-icon { display: grid; place-items: center; width: 44px; height: 44px; color: var(--brand-accent); font-size: 18px; background: var(--bg-glass); border: 1px solid var(--border-color-subtle); border-radius: 15px; box-shadow: var(--shadow-card); }
 
 .login-actions { position: relative; z-index: 20; display: flex; justify-content: flex-end; align-items: center; gap: 16px; padding: 24px 24px 0; }
