@@ -3,6 +3,7 @@
 @import './app/shared/table-ui/table-ui.css';
 @import './app/shared/table-ui/filter-ui.css';
 @import './app/shared/components/patient-profile/patient-profile-dialog.css';
+@import './app/shared/dark-theme.css';
 /* ============================================================
    MediQova — Global CSS Design System
    Brand: Smarter Clinics. Better Care.
@@ -155,6 +156,56 @@
 
 /* More specific than PrimeNG's injected :root color-scheme declaration. */
 html:not(.light) { color-scheme: dark; }
+
+/* Keep the public login palette intact. Root scope also themes body-mounted overlays. */
+html:not(.light):has(app-layout) {
+  --app-bg: #061B32;
+  --surface-card-start: #10294B;
+  --surface-card-end: #17385D;
+  --header-start: #0D2443;
+  --header-end: #142F50;
+  --sidebar-start: #0C2341;
+  --sidebar-end: #112B4C;
+  --input-bg: #0B2341;
+  --table-header-bg: #1B3B64;
+  --text-primary: #F1F6FC;
+  --text-secondary: #B8CBE0;
+  --text-placeholder: #93AEC9;
+  --brand-primary: #005EBE;
+  --brand-accent: #59B2EF;
+  --border-subtle: rgba(89, 178, 239, 0.18);
+  --border-hover: rgba(89, 178, 239, 0.35);
+  --surface-shadow: 0 6px 20px rgba(0, 10, 25, 0.18);
+
+  --bg-page: var(--app-bg);
+  --bg-app-content:
+    radial-gradient(ellipse at 100% 0%, rgba(89, 178, 239, 0.16), transparent 60%),
+    radial-gradient(ellipse at 0% 100%, rgba(0, 94, 190, 0.28), transparent 60%),
+    var(--app-bg);
+  /* Solid aliases remain valid in background-color and gradient color stops. */
+  --bg-card: var(--surface-card-start);
+  --bg-elevated: var(--surface-card-end);
+  --bg-glass: var(--surface-card-start);
+  --text-muted: var(--text-placeholder);
+  --border-color: var(--border-subtle);
+  --border-color-subtle: var(--border-subtle);
+  --border-color-strong: var(--border-hover);
+  --border-brand: var(--border-hover);
+  --shadow-card: var(--surface-shadow);
+  --shadow-elevated: var(--surface-shadow);
+  --sidebar-bg: linear-gradient(180deg, var(--sidebar-start), var(--sidebar-end));
+  --topbar-bg: linear-gradient(90deg, var(--header-start), var(--header-end));
+  --surface-card-gradient: linear-gradient(135deg, var(--surface-card-start), var(--surface-card-end));
+
+  /* PrimeNG's preset reads these shared semantic tokens, including overlays on body. */
+  --p-form-field-background: var(--input-bg);
+  --p-form-field-border-color: var(--border-subtle);
+  --p-form-field-hover-border-color: var(--border-hover);
+  --p-form-field-focus-border-color: var(--brand-accent);
+  --p-form-field-placeholder-color: var(--text-placeholder);
+  --p-datatable-header-cell-background: var(--table-header-bg);
+  --p-datatable-header-cell-color: var(--text-primary);
+}
 
 html.light {
   color-scheme: light;
