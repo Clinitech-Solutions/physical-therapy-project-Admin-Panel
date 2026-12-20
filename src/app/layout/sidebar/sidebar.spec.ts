@@ -57,13 +57,20 @@ describe("Sidebar", () => {
     expect(fixture.nativeElement.querySelector('.sidebar').inert).toBe(false);
   });
 
-  it('respects explicit expand/collapse even while hovered or focused', () => {
+  it('collapses on logo click but allows later hover visits to expand and collapse again', () => {
     component.isOverlayMode.set(false);component.canHover.set(true);
     component.onMouseEnter();expect(component.expanded()).toBe(true);
     component.toggleSidebar();component.hasFocus.set(true);
-    component.onMouseLeave();component.onMouseEnter();
     expect(component.expanded()).toBe(false);
-    component.toggleSidebar();component.onMouseLeave();component.hasFocus.set(false);
+    component.onMouseLeave();component.onMouseEnter();
+    expect(component.expanded()).toBe(true);
+    component.onMouseLeave();
+    expect(component.expanded()).toBe(false);
+  });
+
+  it('keeps a logo-expanded rail open after the pointer leaves', () => {
+    component.isOverlayMode.set(false);component.canHover.set(true);
+    component.toggleSidebar();component.onMouseEnter();component.onMouseLeave();
     expect(component.expanded()).toBe(true);
   });
 

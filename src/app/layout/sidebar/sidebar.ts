@@ -165,10 +165,15 @@ export class Sidebar {
   });
 
   onMouseEnter() {
-    if (!this.isOverlayMode() && this.canHover()) this.isHovered.set(true);
+    if (!this.isOverlayMode() && this.canHover()) {
+      // A logo collapse lasts for that pointer visit; later hovers still expand the rail.
+      if (this.railExpanded() === false) this.railExpanded.set(null);
+      this.isHovered.set(true);
+    }
   }
 
   onMouseLeave() {
     this.isHovered.set(false);
+    if (!this.document.activeElement?.matches(':focus-visible')) this.hasFocus.set(false);
   }
 }
