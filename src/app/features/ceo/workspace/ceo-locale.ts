@@ -1,5 +1,6 @@
 import { ReceptionistLocale } from "../../../shared/receptionist-locale";
 const ar: Record<string, string> = {
+  Records: "سجلات",
   "Enter a valid birth date that is not in the future.": "أدخل تاريخ ميلاد صالحاً لا يقع في المستقبل.",
   "Show password": "إظهار كلمة المرور",
   "Hide password": "إخفاء كلمة المرور",

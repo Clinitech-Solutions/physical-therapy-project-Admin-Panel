@@ -17,6 +17,20 @@ describe('Company and month insurance finance',()=>{
     TestBed.configureTestingModule({imports:[InsuranceFinanceComponent,TranslateModule.forRoot()],providers:[provideHttpClient(),provideHttpClientTesting(),{provide:ActivatedRoute,useValue:{queryParamMap:params,snapshot:{queryParams:{}}}},{provide:Router,useValue:router}]});
     const fixture=TestBed.createComponent(InsuranceFinanceComponent),http=TestBed.inject(HttpTestingController);fixture.detectChanges();http.expectOne(r=>r.url.endsWith('/filter-options')).flush({companies:[{id:'1',name:'Saved AXA'}],plans:[],clinicians:[]});http.expectOne(r=>r.url.endsWith('/1/account')).flush(account);http.expectOne(r=>r.url.endsWith('/receipts')).flush({items:[receipt],matchingReceipts:1,page:1,pageSize:20,actualReceiptTotal:100,allocatedToScope:100,legacyReceipts:[],legacyReceiptTotal:0});fixture.detectChanges();return{fixture,http,c:fixture.componentInstance,params,router};}
   it('renders company/month insurer totals separately from patient collection',()=>{const{fixture,c,http}=setup();expect(c.account()?.totals.remaining).toBe(140);expect(fixture.nativeElement.textContent).toContain('Saved AXA');expect(fixture.nativeElement.textContent).toContain('Record cheque');expect(fixture.nativeElement.textContent).toContain('Full receipt amounts');expect(fixture.nativeElement.textContent).not.toContain('Collect patient');fixture.destroy();http.verify();});
+  it('keeps account, history and delivered-session page sizes independent',()=>{
+    const {fixture,c,http,params,router}=setup();
+    c.resize(50);expect(router.navigate.mock.calls.at(-1)![1].queryParams).toMatchObject({page:1,pageSize:50});
+    params.next(convertToParamMap({companyId:'1',serviceMonth:'2026-10',pageSize:'50'}));
+    const parent=http.expectOne(r=>r.url.endsWith('/1/account'));expect(parent.request.params.get('pageSize')).toBe('50');parent.flush({...account,pageSize:50});
+    const history=http.expectOne(r=>r.url.endsWith('/receipts'));expect(history.request.params.get('pageSize')).toBe('20');history.flush({items:[],matchingReceipts:60,page:1,pageSize:20});
+    c.draft.search='Unsaved';c.expanded.add(1);c.resizeSessions(1,25);
+    const sessions=http.expectOne(r=>r.url.endsWith('/1/sessions'));expect(sessions.request.params.get('pageSize')).toBe('25');expect(sessions.request.params.get('page')).toBe('1');sessions.flush({items:[],matchingInvoices:60,page:1,pageSize:25});
+    c.resizeHistory(10);expect(router.navigate.mock.calls.at(-1)![1].queryParams).toMatchObject({pageSize:50,historyPage:1,historyPageSize:10});
+    params.next(convertToParamMap({companyId:'1',serviceMonth:'2026-10',pageSize:'50',historyPageSize:'10'}));
+    const resized=http.expectOne(r=>r.url.endsWith('/receipts'));expect(resized.request.params.get('pageSize')).toBe('10');resized.flush({items:[],matchingReceipts:60,page:1,pageSize:10});
+    http.expectNone(r=>r.url.endsWith('/1/account'));expect(c.expanded.has(1)).toBe(true);expect(c.draft.search).toBe('Unsaved');
+    c.resizeDialog(25);expect(c.dialogPage).toBe(1);expect(c.dialogSize).toBe(25);expect(c.chips.some(chip=>chip.key==='pageSize')).toBe(false);fixture.destroy();http.verify();
+  });
   it('keeps receipt pagination on the last successful page after a failed next request',()=>{
     const {fixture,c,http,params}=setup();
     c.history.set({...c.history()!,matchingReceipts:45});
@@ -27,6 +41,16 @@ describe('Company and month insurance finance',()=>{
     expect(pager.querySelector('[aria-current=page]').textContent.trim()).toBe('1');
     c.turnHistory(2);const retry=http.expectOne(r=>r.url.endsWith('/receipts'));expect(retry.request.params.get('page')).toBe('2');
     retry.flush({...c.history()!,page:2});expect(c.historyError()).toBe('');http.expectNone(r=>r.url.endsWith('/1/account'));fixture.destroy();http.verify();
+  });
+  it('loads receipt history after correcting an out-of-range initial account page',()=>{
+    const {fixture,c,http,params}=setup();c.history.set(null);
+    params.next(convertToParamMap({companyId:'1',serviceMonth:'2026-10',page:'8',pageSize:'10'}));
+    http.expectOne(r=>r.url.endsWith('/1/account')).flush({...account,patients:[],page:8,pageSize:10});
+    http.expectNone(r=>r.url.endsWith('/receipts'));
+    params.next(convertToParamMap({companyId:'1',serviceMonth:'2026-10',page:'1',pageSize:'10'}));
+    http.expectOne(r=>r.url.endsWith('/1/account')).flush({...account,pageSize:10});
+    http.expectOne(r=>r.url.endsWith('/receipts')).flush({items:[receipt],matchingReceipts:1,page:1,pageSize:20});
+    expect(c.history()?.items).toHaveLength(1);fixture.destroy();http.verify();
   });
   it('defers filters, preserves service month and URL scope and keeps applied chips visible',()=>{const{fixture,c,http,router}=setup();c.draft.claimReference='OCT-CLAIM';c.draft.from='2026-12-01';http.expectNone(r=>r.url.endsWith('/account'));c.apply();expect(router.navigate.mock.calls[0][1].queryParams).toMatchObject({companyId:1,serviceMonth:'2026-10',claimReference:'OCT-CLAIM',from:'2026-12-01',page:1});expect(c.chips.some(chip=>chip.key==='claimReference')).toBe(true);expect(c.filtersOpen).toBe(false);fixture.destroy();http.verify();});
   it('cancels superseded account, expansion and history requests',()=>{const{fixture,c,http}=setup();c.loadSessions(1);const detail=http.expectOne(r=>r.url.endsWith('/1/sessions'));c.loadHistory();const history=http.expectOne(r=>r.url.endsWith('/receipts'));c.refresh();const old=http.expectOne(r=>r.url.endsWith('/1/account'));c.refresh();expect(detail.cancelled).toBe(true);expect(history.cancelled).toBe(true);expect(old.cancelled).toBe(true);http.expectOne(r=>r.url.endsWith('/1/account')).flush(account);http.expectOne(r=>r.url.endsWith('/receipts')).flush({items:[],matchingReceipts:0});fixture.destroy();http.verify();});

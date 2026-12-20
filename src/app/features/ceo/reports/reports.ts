@@ -26,7 +26,7 @@ import { CeoLocale } from "../workspace/ceo-locale";
   standalone: true,
   imports: [FilterPanelComponent, TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective, FormsModule, RouterLink, PrintButtonComponent],
   templateUrl: "./reports.html",
-  styleUrl: "../workspace/workspace.css",
+  styleUrls: ["../workspace/workspace.css", "../workspace/ceo-tables.css"],
 })
 export class Reports {
   readonly printer = inject(PrintService);
@@ -124,6 +124,7 @@ export class Reports {
   t(s: string) {
     return this.locale.t(s);
   }
+  get tableTitle() { return this.t(this.kinds.find(k=>k[0]===this.kind)?.[1] ?? 'Reports'); }
   get balance() {
     return (
       this.kind === "patient-outstanding" || this.kind === "insurer-receivables"
@@ -149,7 +150,7 @@ export class Reports {
   }
   get chips() {
     return Object.entries(this.applied).filter(
-      ([k, v]) => k !== "page" && v !== "" && v != null,
+      ([k, v]) => k !== "page" && k !== "pageSize" && v !== "" && v != null,
     );
   }
   get advancedCount() { return this.chips.filter(([key])=>!['from','to'].includes(key)).length; }
@@ -199,6 +200,9 @@ export class Reports {
   remove(key: string) {
     delete this.applied[key];
     this.navigate({ page: 1 });
+  }
+  resize(size: number) {
+    if (!this.loading()) this.navigate({page: 1, pageSize: size});
   }
   page(step: number) {
     if(this.loading() || !step) return;

@@ -14,3 +14,12 @@ button:focus-visible { position:relative; z-index:1; outline:2px solid var(--mq-
 @container (max-width:540px) { footer { font-size:12px; } button,.ellipsis { min-width:36px; min-height:44px; padding:6px 8px; } }
 @container (max-width:390px) { .neighbor { display:none; } nav { width:100%; } button,.ellipsis { flex:1; min-width:30px; } }
 @media print { :host { display:none; } }
+.enhanced { gap:12px; }
+.enhanced .result-count { margin-inline-end:auto; }
+.page-size { display:flex; align-items:center; gap:8px; color:var(--text-secondary); font:inherit; margin:0; }
+.page-size select { inline-size:84px; min-block-size:40px; padding-block:6px; padding-inline-start:10px; border:1px solid var(--border-color-strong); border-radius:7px; background-color:var(--bg-card); color:var(--text-primary); font:inherit; }
+.enhanced nav { gap:5px; flex-wrap:wrap; }
+.enhanced nav button,.enhanced nav .ellipsis { border:1px solid var(--border-color-strong); border-radius:7px; }
+.enhanced nav button[aria-current] { border-color:var(--brand-action-bg); }
+.enhanced nav i:dir(rtl) { transform:rotate(180deg); }
+@container (max-width:640px) { .enhanced nav { width:100%; } .enhanced .page-size { margin-inline-start:auto; } }

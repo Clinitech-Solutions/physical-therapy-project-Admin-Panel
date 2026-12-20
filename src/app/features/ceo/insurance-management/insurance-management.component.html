@@ -37,8 +37,8 @@
     </div>
   }
   @if (data(); as p) {
-    <div class="company-table-section company-table-frame">
-      <div appTableRegion><table [attr.aria-busy]="loading()" class="companies-table" appTable="cards" cardSize="narrow">
+    <section class="ceo-table-section"><header class="ceo-table-heading"><h2>{{t('Insurance companies')}}</h2><div class="ceo-table-counters"><span class="ceo-count-badge">{{p.total}} {{t('Records')}}</span></div></header><div class="ceo-table-frame">
+      <div appTableRegion><table [attr.aria-busy]="loading()" class="companies-table ceo-companies-table" appTable="cards" cardSize="narrow"><colgroup><col style="width:24%"><col style="width:16%"><col style="width:20%"><col style="width:14%"><col style="width:26%"></colgroup>
         <thead>
           <tr>
             <th class="ui-identity">{{ t("Company name") }}</th>
@@ -58,7 +58,7 @@
                 </div>
               </td>
               <td [attr.data-label]="t('Status')">
-                <span class="ui-badge company-status" [class.active]="row.isActive">{{ t(row.isActive ? 'Active' : 'Inactive') }}</span>
+                <span class="ui-badge company-status ceo-column-badge" [class.active]="row.isActive">{{ t(row.isActive ? 'Active' : 'Inactive') }}</span>
               </td>
               <td [attr.data-label]="t('Hotline')">{{ row.hotline || "—" }}</td>
               <td [attr.data-label]="t('Patients')">
@@ -81,8 +81,8 @@
           }
         </tbody>
       </table></div>
-      <app-table-pager [disabled]="loading()" [total]="p.total" [page]="p.page" [pageSize]="p.pageSize" [label]="t('Records')" (pageChange)="page($event-p.page)" />
-    </div>
+      <app-table-pager [enhanced]="true" (pageSizeChange)="resize($event)" [disabled]="loading()" [total]="p.total" [page]="p.page" [pageSize]="p.pageSize" [label]="t('Records')" (pageChange)="page($event-p.page)" />
+    </div></section>
   }
   @if (model; as m) {
     <dialog

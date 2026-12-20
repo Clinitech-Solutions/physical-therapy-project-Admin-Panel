@@ -38,7 +38,7 @@ interface CompanyPage {
   standalone: true,
   imports: [TranslateModule, FilterPanelComponent, TableLoadingComponent, ActionButtonDirective, TableEmptyComponent, TablePagerComponent, TablePresentationDirective, TableRegionDirective, FormsModule, RouterLink],
   templateUrl: "./insurance-management.component.html",
-  styleUrls: ["../workspace/workspace.css", "../workspace/company-lists.css"],
+  styleUrls: ["../workspace/workspace.css", "../workspace/company-lists.css", "../workspace/ceo-tables.css"],
 })
 export class InsuranceManagementComponent {
   readonly locale = new CeoLocale();
@@ -69,7 +69,7 @@ export class InsuranceManagementComponent {
   constructor() {
     merge(this.route.queryParamMap.pipe(tap(p => {
           this.applied = {};
-          for (const k of ["search", "active", "page"])
+          for (const k of ["search", "active", "page", "pageSize"])
             if (p.get(k) != null) this.applied[k] = p.get(k);
           const scope = filterScope(this.applied);
           if(scope!==this.routeScope) this.draft = { search:'',active:'', ...this.applied };
@@ -112,7 +112,7 @@ export class InsuranceManagementComponent {
   }
   get chips() {
     return Object.entries(this.applied).filter(
-      ([k, v]) => k !== "page" && v !== "" && v != null,
+      ([k, v]) => k !== "page" && k !== "pageSize" && v !== "" && v != null,
     );
   }
   get advancedCount() { return this.chips.filter(([key])=>key==='active').length; }
@@ -145,6 +145,9 @@ export class InsuranceManagementComponent {
   }
   refresh() {
     this.reload.next();
+  }
+  resize(size: number) {
+    if (!this.loading()) this.navigate({page: 1, pageSize: size});
   }
   page(step: number) {
     if(this.loading() || !step) return;

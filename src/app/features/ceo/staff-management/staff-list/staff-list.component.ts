@@ -37,7 +37,7 @@ import { CeoLocale } from "../../workspace/ceo-locale";
     StaffWorkingHoursComponent,
   ],
   templateUrl: "./staff-list.component.html",
-  styleUrl: "../../workspace/workspace.css",
+  styleUrls: ["../../workspace/workspace.css", "../../workspace/ceo-tables.css"],
 })
 export class StaffListComponent {
   readonly api = inject(CeoWorkspaceService);
@@ -77,7 +77,7 @@ export class StaffListComponent {
   constructor() {
     merge(this.route.queryParamMap.pipe(tap(p => {
           this.applied = {};
-          for (const k of ["search", "role", "active", "page"])
+          for (const k of ["search", "role", "active", "page", "pageSize"])
             if (p.get(k) != null) this.applied[k] = p.get(k);
           const scope = filterScope(this.applied);
           if(scope!==this.routeScope) this.draft = { search:'',role:'',active:'', ...this.applied };
@@ -115,7 +115,7 @@ export class StaffListComponent {
   }
   get chips() {
     return Object.entries(this.applied).filter(
-      ([k, v]) => k !== "page" && v !== null && v !== undefined && v !== "",
+      ([k, v]) => k !== "page" && k !== "pageSize" && v !== null && v !== undefined && v !== "",
     );
   }
   get advancedCount() { return this.chips.filter(([key])=>key==='active').length; }
@@ -148,6 +148,9 @@ export class StaffListComponent {
   }
   refresh() {
     this.reload.next();
+  }
+  resize(size: number) {
+    if (!this.loading()) this.navigate({page: 1, pageSize: size});
   }
   page(step: number) {
     if(this.loading() || !step) return;
