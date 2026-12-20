@@ -1598,6 +1598,8 @@
     "USERNAME_PLACEHOLDER": "أدخل اسم المستخدم",
     "USERNAME_REQUIRED": "اسم المستخدم مطلوب",
     "PASSWORD_PLACEHOLDER": "أدخل كلمة المرور",
+    "SHOW_PASSWORD": "إظهار كلمة المرور",
+    "HIDE_PASSWORD": "إخفاء كلمة المرور",
     "PASSWORD_REQUIRED": "كلمة المرور مطلوبة",
     "REMEMBER_ME": "تذكرني",
     "FORGOT_PASSWORD": "نسيت كلمة المرور؟",
