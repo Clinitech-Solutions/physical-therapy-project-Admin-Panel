@@ -1484,24 +1484,6 @@ html[dir="rtl"] .me-auto {
 }
 
 @media (max-width: 768px) {
-  .sidebar {
-    transform: translateX(-100%);
-    width: var(--sidebar-width);
-  }
-
-  html[dir="rtl"] .sidebar {
-    transform: translateX(100%);
-  }
-
-  .sidebar.open {
-    transform: translateX(0);
-  }
-
-  .main-content {
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-  }
-
   .grid-2,
   .grid-3,
   .grid-4 {

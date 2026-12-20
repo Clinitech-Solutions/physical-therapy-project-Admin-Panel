@@ -35,7 +35,8 @@ export class Topbar {
     });
   }
   @Input() menuOpen = false;
-  @Output() menuToggle = new EventEmitter<void>();
+  @Input() overlayNavigation = false;
+  @Output() menuToggle = new EventEmitter<HTMLElement>();
   themeService = inject(ThemeService);
   langService = inject(LanguageService);
   authService = inject(AuthService);

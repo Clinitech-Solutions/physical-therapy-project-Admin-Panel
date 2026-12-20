@@ -36,6 +36,19 @@ describe("Topbar", () => {
     expect(component).toBeTruthy();
   });
 
+  it('connects the drawer toggle state and returns its focus-restoration target', () => {
+    fixture.componentRef.setInput('overlayNavigation', true);
+    fixture.componentRef.setInput('menuOpen', true);
+    fixture.detectChanges();
+    const listener = vi.fn();
+    component.menuToggle.subscribe(listener);
+    const toggle: HTMLButtonElement = fixture.nativeElement.querySelector('.mobile-menu-toggle');
+    expect(toggle.getAttribute('aria-controls')).toBe('main-navigation');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    toggle.click();
+    expect(listener).toHaveBeenCalledWith(toggle);
+  });
+
   it('shows Cairo time and rolls the date forward at midnight', () => {
     expect(component.clock().time).toContain('11:59:59');
     expect(component.clock().date).toContain('18 Dec 2026');

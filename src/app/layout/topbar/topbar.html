@@ -1,6 +1,6 @@
-<div class="topbar w-full">
-  <!-- Mobile toggle -->
-  <button appButton="secondary" actionAppearance="utility" actionSize="compact" type="button" class="btn btn-ghost btn-icon mobile-menu-toggle" (click)="menuToggle.emit()"
+<div class="topbar w-full" [class.drawer-layout]="overlayNavigation">
+  <!-- Touch and narrow-screen navigation toggle. -->
+  <button #navigationToggle appButton="secondary" actionAppearance="utility" actionSize="compact" type="button" class="btn btn-ghost btn-icon mobile-menu-toggle" (click)="menuToggle.emit(navigationToggle)"
     aria-controls="main-navigation" [attr.aria-expanded]="menuOpen"
     [attr.aria-label]="('COMMON.TOGGLE_NAVIGATION' | translate) || 'Toggle navigation'">
     <i class="bi bi-list"></i>

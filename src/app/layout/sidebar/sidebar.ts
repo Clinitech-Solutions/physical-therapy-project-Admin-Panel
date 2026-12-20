@@ -1,6 +1,7 @@
-import { Component, computed, inject, signal, HostListener } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, signal, untracked, ViewChild, HostListener } from '@angular/core';
+import { CommonModule, DOCUMENT } from '@angular/common';
+import { NavigationStart, Router, RouterModule } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService, UserRole } from '../../core/services/auth';
 import { LanguageService } from '../../core/services/language';
 import { TranslateModule } from '@ngx-translate/core';
@@ -55,9 +56,80 @@ export class Sidebar {
   
   isHovered = signal(false);
   isMobileOpen = signal(false);
+  readonly isOverlayMode = signal(false);
+  readonly hasFocus = signal(false);
+  readonly expanded = computed(() => this.isOverlayMode() ? this.isMobileOpen() : this.isHovered() || this.hasFocus());
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
+  private opener?: HTMLElement;
+  @ViewChild('drawer', { static: true }) private drawer!: ElementRef<HTMLElement>;
+
+  constructor() {
+    inject(Router).events.pipe(takeUntilDestroyed()).subscribe(event => {
+      if (event instanceof NavigationStart) this.closeMobileMenu();
+    });
+    effect(() => {
+      this.langService.currentLang();
+      untracked(() => this.closeMobileMenu());
+    });
+    afterNextRender(() => {
+      const media = this.document.defaultView!.matchMedia('(max-width: 1100px), (any-pointer: coarse), (hover: none)');
+      const updateMode = () => {
+        this.closeMobileMenu();
+        this.isHovered.set(false);
+        this.hasFocus.set(false);
+        this.isOverlayMode.set(media.matches);
+      };
+      updateMode();
+      media.addEventListener('change', updateMode);
+      this.destroyRef.onDestroy(() => media.removeEventListener('change', updateMode));
+    });
+  }
+
+  toggleDrawer(trigger: HTMLElement) {
+    if (!this.isOverlayMode()) return;
+    if (this.isMobileOpen()) { this.closeMobileMenu(); return; }
+    this.opener = trigger;
+    this.isMobileOpen.set(true);
+    this.focusAfterRender(() => {
+      if (this.isMobileOpen()) this.drawer.nativeElement.querySelector<HTMLButtonElement>('.navigation-close')?.focus();
+    });
+  }
 
   @HostListener('document:keydown.escape')
-  closeMobileMenu() { this.isMobileOpen.set(false); }
+  closeMobileMenu() {
+    if (!this.isMobileOpen()) return;
+    this.isMobileOpen.set(false);
+    this.focusAfterRender(() => {
+      if (this.isMobileOpen()) return;
+      if (this.opener?.isConnected && this.opener.getClientRects().length) this.opener.focus();
+      else this.drawer.nativeElement.querySelector<HTMLElement>('.sidebar-item.active')?.focus();
+    });
+  }
+
+  private focusAfterRender(focus: () => void) {
+    // Wait for the visibility/inert styles to reach the browser before moving focus.
+    afterNextRender(() => {
+      this.document.defaultView!.requestAnimationFrame(() => {
+        if (!this.destroyRef.destroyed) focus();
+      });
+    }, { injector: this.injector });
+  }
+
+  trapFocus(event: KeyboardEvent) {
+    if (!this.isMobileOpen() || event.key !== 'Tab') return;
+    const controls = Array.from(this.drawer.nativeElement.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), [tabindex="0"]'))
+      .filter(element => element.getClientRects().length && !element.closest('[hidden], [inert]'));
+    const first = controls[0], last = controls.at(-1);
+    if (!controls.includes(this.document.activeElement as HTMLElement)) { event.preventDefault(); (event.shiftKey ? last : first)?.focus(); }
+    else if (event.shiftKey && this.document.activeElement === first) { event.preventDefault(); last?.focus(); }
+    else if (!event.shiftKey && this.document.activeElement === last) { event.preventDefault(); first?.focus(); }
+  }
+
+  onFocusOut(event: FocusEvent) {
+    if (!this.drawer.nativeElement.contains(event.relatedTarget as Node | null)) this.hasFocus.set(false);
+  }
 
   navItems = computed<NavItem[]>(() => {
     const role = this.auth.currentRole();
@@ -76,7 +148,7 @@ export class Sidebar {
   });
 
   onMouseEnter() {
-    this.isHovered.set(true);
+    if (!this.isOverlayMode()) this.isHovered.set(true);
   }
 
   onMouseLeave() {
