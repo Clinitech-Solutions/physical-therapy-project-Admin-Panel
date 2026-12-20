@@ -84,13 +84,11 @@
 
 @media (max-width: 600px) {
   .login-actions { padding: 16px 16px 0; }
-  .login-card-area { align-items: flex-start; padding: 132px 16px 24px; }
+  .login-card-area { padding: 20px 16px 24px; }
   .login-form-container { padding: 24px; }
   .login-brand { width: min(100%, 240px); margin-block-end: 16px; }
   .login-brand img { height: 100px; }
-  .login-panel-background { --orbit-top: 68px; --orbit-gap: 20px; --orbit-size: 112px; }
-  .login-orbit { inset: var(--orbit-top) auto auto 50%; width: var(--orbit-size); aspect-ratio: 1; transform: translateX(-50%); }
-  .login-orbit-inner { top: calc(var(--orbit-top) + var(--orbit-gap)); width: calc(var(--orbit-size) - 2 * var(--orbit-gap)); }
+  .login-panel-background { --orbit-top: 68px; --orbit-inset: 8px; --orbit-gap: 20px; height: 100vh; height: 100dvh; }
   .login-medical-icon {
     width: 24px;
     height: 24px;
