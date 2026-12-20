@@ -58,7 +58,10 @@ export class Sidebar {
   isMobileOpen = signal(false);
   readonly isOverlayMode = signal(false);
   readonly hasFocus = signal(false);
-  readonly expanded = computed(() => this.isOverlayMode() ? this.isMobileOpen() : this.isHovered() || this.hasFocus());
+  readonly railExpanded = signal<boolean | null>(null);
+  readonly canHover = signal(false);
+  readonly expanded = computed(() => this.isOverlayMode() ? this.isMobileOpen()
+    : this.railExpanded() ?? (this.canHover() && (this.isHovered() || this.hasFocus())));
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
@@ -74,17 +77,31 @@ export class Sidebar {
       untracked(() => this.closeMobileMenu());
     });
     afterNextRender(() => {
-      const media = this.document.defaultView!.matchMedia('(max-width: 1100px), (any-pointer: coarse), (hover: none)');
+      // Phones keep the modal drawer in portrait and landscape; tablets retain their rail.
+      const media = this.document.defaultView!.matchMedia('(max-width: 600px), (max-width: 1000px) and (max-height: 500px)');
+      const hover = this.document.defaultView!.matchMedia('(hover: hover) and (pointer: fine)');
       const updateMode = () => {
+        const leavingDrawer = this.isOverlayMode() && !media.matches;
         this.closeMobileMenu();
         this.isHovered.set(false);
         this.hasFocus.set(false);
+        this.railExpanded.set(leavingDrawer ? false : null);
+        this.canHover.set(hover.matches);
         this.isOverlayMode.set(media.matches);
       };
       updateMode();
       media.addEventListener('change', updateMode);
-      this.destroyRef.onDestroy(() => media.removeEventListener('change', updateMode));
+      hover.addEventListener('change', updateMode);
+      this.destroyRef.onDestroy(() => {
+        media.removeEventListener('change', updateMode);
+        hover.removeEventListener('change', updateMode);
+      });
     });
+  }
+
+  toggleSidebar() {
+    if (this.isOverlayMode()) { this.closeMobileMenu(); return; }
+    this.railExpanded.set(!this.expanded());
   }
 
   toggleDrawer(trigger: HTMLElement) {
@@ -104,7 +121,7 @@ export class Sidebar {
     this.focusAfterRender(() => {
       if (this.isMobileOpen()) return;
       if (this.opener?.isConnected && this.opener.getClientRects().length) this.opener.focus();
-      else this.drawer.nativeElement.querySelector<HTMLElement>('.sidebar-item.active')?.focus();
+      else this.drawer.nativeElement.querySelector<HTMLElement>('.sidebar-logo-toggle')?.focus();
     });
   }
 
@@ -148,7 +165,7 @@ export class Sidebar {
   });
 
   onMouseEnter() {
-    if (!this.isOverlayMode()) this.isHovered.set(true);
+    if (!this.isOverlayMode() && this.canHover()) this.isHovered.set(true);
   }
 
   onMouseLeave() {

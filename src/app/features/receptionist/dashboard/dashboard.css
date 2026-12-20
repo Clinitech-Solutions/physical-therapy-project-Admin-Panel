@@ -7,6 +7,10 @@
     max-width: 100%;
 }
 
+/* Center the empty state in the visible panel, independently of table column widths. */
+.timeline-empty-message { display: grid; place-items: center; min-block-size: 220px; }
+.timeline-empty-message app-table-empty { inline-size: 100%; }
+
 .receptionist-page .dashboard-summary { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; }
 .reassessment-summary { display: flex; flex-direction: column; align-items: flex-start; }
 .reassessment-summary > button { margin-block-start: 10px; }

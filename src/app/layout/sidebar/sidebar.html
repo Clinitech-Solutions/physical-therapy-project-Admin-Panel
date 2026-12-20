@@ -12,17 +12,21 @@
      (mouseleave)="onMouseLeave()">
   
   <div class="sidebar-logo">
+    <button type="button" class="sidebar-logo-toggle" (click)="toggleSidebar()"
+      [attr.aria-label]="'COMMON.TOGGLE_NAVIGATION' | translate"
+      [attr.aria-expanded]="expanded()" aria-controls="sidebar-navigation">
     <img class="brand-mark" src="assets/brand/mediqova-mark.svg" alt="" width="32" height="32">
-    <div class="sidebar-logo-text" id="navigation-title" *ngIf="expanded()">
+    <span class="sidebar-logo-text" id="navigation-title" *ngIf="expanded()">
       MediQova
-    </div>
+    </span>
+    </button>
     @if (isOverlayMode()) {
       <button type="button" class="navigation-close" (click)="closeMobileMenu()"
         [attr.aria-label]="'COMMON.CLOSE_NAVIGATION' | translate"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
     }
   </div>
 
-  <nav class="sidebar-nav">
+  <nav class="sidebar-nav" id="sidebar-navigation">
     <a *ngFor="let item of navItems()" 
        [routerLink]="item.route"
        routerLinkActive="active"

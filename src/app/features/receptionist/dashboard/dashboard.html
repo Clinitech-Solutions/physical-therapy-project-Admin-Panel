@@ -157,15 +157,13 @@
             </td>
           </tr>
           }
-          @if (filteredTodaySessions().length === 0 && !receptionistService.sessionsLoading() && !receptionistService.sessionsError()) {
-          <tr>
-            <td colspan="6" class="text-center py-4 text-muted">
-              <app-table-empty [hint]="'RECEPTIONIST.DASHBOARD.NO_SESSIONS_MATCHING' | translate" />
-            </td>
-          </tr>
-          }
         </tbody>
       </table></div>
+      @if (filteredTodaySessions().length === 0 && !receptionistService.sessionsLoading() && !receptionistService.sessionsError()) {
+        <div class="timeline-empty-message">
+          <app-table-empty [hint]="'RECEPTIONIST.DASHBOARD.NO_SESSIONS_MATCHING' | translate" />
+        </div>
+      }
     </div>
   </div>
 </div>
