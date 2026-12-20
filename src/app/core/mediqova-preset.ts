@@ -43,6 +43,14 @@ export const MediQovaPreset = definePreset(Aura, {
     }
   },
   components: {
+    // PrimeNG reserves a logical end slot for both its arrow and clear control.
+    // Match the shared native-select inset without changing control height.
+    select: {
+      dropdown: { width: 'calc(2 * var(--ui-select-arrow-inset) + var(--p-icon-size, 1rem))' }
+    },
+    multiselect: {
+      dropdown: { width: 'calc(2 * var(--ui-select-arrow-inset) + var(--p-icon-size, 1rem))' }
+    },
     button: {
       outlined: { primary: { color: 'var(--brand-accent)', borderColor: 'var(--brand-accent)', hoverBackground: 'var(--brand-tint)' } },
       text: { primary: { color: 'var(--brand-accent)', hoverBackground: 'var(--brand-tint)' } },
