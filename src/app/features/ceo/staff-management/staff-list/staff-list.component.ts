@@ -38,6 +38,7 @@ import { CeoLocale } from "../../workspace/ceo-locale";
   ],
   templateUrl: "./staff-list.component.html",
   styleUrls: ["../../workspace/workspace.css", "../../workspace/ceo-tables.css"],
+  styles: [`.page-actions > h1 { margin: 0; margin-inline-end: auto; font-size: 20px; font-weight: 700; line-height: 1.4; }`],
 })
 export class StaffListComponent {
   readonly api = inject(CeoWorkspaceService);
