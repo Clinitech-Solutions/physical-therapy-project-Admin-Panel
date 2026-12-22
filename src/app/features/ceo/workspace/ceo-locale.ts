@@ -14,6 +14,10 @@ const ar: Record<string, string> = {
   "Name, username and role are required.":
     "الاسم واسم المستخدم والدور مطلوبة.",
   Overview: "نظرة عامة",
+  "Collections, balances and clinic activity at a glance.": "التحصيلات والأرصدة ونشاط العيادة في لمحة.",
+  "Actual payments received during the selected period.": "المبالغ المحصلة فعلياً خلال الفترة المحددة.",
+  "Collection breakdown": "توزيع التحصيلات",
+  "Total collected": "إجمالي التحصيلات",
   Reports: "التقارير",
   Settings: "الإعدادات",
   Staff: "الموظفون",

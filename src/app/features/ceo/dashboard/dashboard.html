@@ -1,174 +1,126 @@
-<section class="workspace">
-  <header class="page-actions">
-    <form class="toolbar overview-toolbar" (ngSubmit)="apply()">
-      <div class="overview-dates">
-      <label
-        >{{t('From')}}<input
-          type="date"
-          name="from"
-          [(ngModel)]="from"
-          required /></label
-      ><label
-        >{{t('To')}}<input
-          type="date"
-          name="to"
-          [(ngModel)]="to"
-          required /></label
-      >
-      </div>
-      <div class="overview-buttons">
-        <button appButton="primary" class="primary" type="submit">{{t('Apply')}}</button>
-        <app-print-button [prepare]="preparePrint" [disabled]="loading()||!data()" />
-      </div>
-    </form>
-  </header>
-  @if(loading()){
-  <app-table-loading />
-  } @if(error()){
-  <div role="alert" class="error">
-    {{error()}} <button appButton="secondary" type="button" (click)="retry()">{{t('Retry')}}</button>
-  </div>
-  } @if(data();as d){
-  <p class="muted">
-    {{t('Collection period · Africa/Cairo')}} · {{d.from}} — {{d.to}}
-  </p>
-  <div class="summary">
-    <article class="metric">
-      {{t('Patient collections')}}<strong
-        >{{money(d.patientCollections)}}</strong
-      ><a
-        routerLink="/ceo/reports"
-        [queryParams]="report('patient-collections')"
-        >{{t('View report')}}</a
-      >
-    </article>
-    <article class="metric">
-      {{t('Insurer collections')}}<strong
-        >{{money(d.insurerCollections)}}</strong
-      ><a
-        routerLink="/ceo/reports"
-        [queryParams]="report('insurer-collections')"
-        >{{t('View report')}}</a
-      >
-    </article>
-    <article class="metric">
-      {{t('Patient outstanding')}}<strong
-        >{{money(d.patientOutstanding)}}</strong
-      ><a
-        routerLink="/ceo/reports"
-        [queryParams]="report('patient-outstanding',false)"
-        >{{t('Current balances')}}</a
-      >
-    </article>
-    <article class="metric">
-      {{t('Earned insurer receivables')}}<strong
-        >{{money(d.earnedInsurerOutstanding)}}</strong
-      ><a
-        routerLink="/ceo/reports"
-        [queryParams]="report('insurer-receivables',false)"
-        >{{t('Current balances')}}</a
-      >
-    </article>
-  </div>
-  <div class="split">
-    <article class="surface">
-      <h2>{{t('Actual collections by Cairo day')}}</h2>
-      <div class="legend">
-        <span><i class="dot"></i>{{t('Patients')}}</span
-        ><span><i class="dot blue"></i>{{t('Insurers')}}</span>
-      </div>
-      <div class="chart">
-        @for(day of chart;track day.day){
-        <div class="chart-row">
-          <span>{{day.day}}</span>
-          <div class="bars">
-            <div
-              class="bar"
-              [style.width.%]="day.patient/chartMax*100"
-              [attr.title]="t('Patient collections')+': '+money(day.patient)"
-            ></div>
-            <div
-              class="bar insurer"
-              [style.width.%]="day.insurer/chartMax*100"
-              [attr.title]="t('Insurer collections')+': '+money(day.insurer)"
-            ></div>
-          </div>
-          <span
-            >{{money(day.patient)}}<small>{{money(day.insurer)}}</small></span
-          >
-        </div>
-        }@empty{
-        <p>{{t('No matching records')}}</p>
-        }
-      </div>
-    </article>
-    <aside class="surface">
-      <h2>{{t('Insurance finance')}}</h2>
-      <div class="links">
-        <a
-          class="button"
-          routerLink="/ceo/insurance"
-          [queryParams]="{claimStatus:'Unsubmitted'}"
-          >{{t('Unsubmitted services')}}
-          <strong>{{d.unsubmittedServices}}</strong></a
-        ><a
-          class="button"
-          routerLink="/ceo/insurance"
-          [queryParams]="{paymentState:'Outstanding',claimStatus:'Outstanding'}"
-          >{{t('Outstanding claims')}}
-          <strong>{{d.outstandingClaims}}</strong></a
-        ><a class="button" routerLink="/senior/absence-coverage"
-          >{{t('Absence recovery')}}
-          <strong>{{d.unresolvedAbsenceWork}}</strong></a
-        >
-      </div>
-      <p class="muted">
-        {{t('Planned insurer liability')}}: {{money(d.plannedInsurerLiability)}}
+<section class="workspace overview-page" [attr.aria-label]="t('Overview')">
+  <form class="surface overview-toolbar" (ngSubmit)="apply()">
+    <div class="overview-dates">
+      <label>{{t('From')}}<input type="date" name="from" [(ngModel)]="from" required /></label>
+      <label>{{t('To')}}<input type="date" name="to" [(ngModel)]="to" required /></label>
+    </div>
+    <div class="overview-buttons">
+      <button appButton="primary" class="primary" type="submit">{{t('Apply')}}</button>
+      <app-print-button [prepare]="preparePrint" [disabled]="loading()||!data()" />
+    </div>
+    @if(data();as d){
+      <p class="overview-period">
+        <i class="bi bi-calendar3" aria-hidden="true"></i>
+        <span>{{t('Collection period · Africa/Cairo')}}</span>
+        <span class="period-dates"><bdi>{{locale.date(d.from+'T12:00:00Z')}}</bdi><span aria-hidden="true">—</span><bdi>{{locale.date(d.to+'T12:00:00Z')}}</bdi></span>
       </p>
-    </aside>
-  </div>
-  <article class="surface">
-    <h2>{{t('Appointment activity')}}</h2>
-    <div class="summary">
-      <div class="metric">
-        {{t('Scheduled visits')}}<strong>{{d.scheduled}}</strong>
-      </div>
-      <div class="metric">
-        {{t('Clinically completed')}}<strong>{{d.clinicallyCompleted}}</strong>
-      </div>
-      <div class="metric">
-        {{t('Cancelled')}}<strong>{{d.cancelled}}</strong>
-      </div>
-      <div class="metric">{{t('NoShow')}}<strong>{{d.noShow}}</strong></div>
+    }
+  </form>
+
+  @if(loading()){ <app-table-loading /> }
+  @if(error()){
+    <div role="alert" class="error">{{error()}} <button appButton="secondary" type="button" (click)="retry()">{{t('Retry')}}</button></div>
+  }
+  @if(data();as d){
+    <div class="financial-grid">
+      <article class="surface financial-card">
+        <div class="financial-label"><span class="metric-icon"><i class="bi bi-wallet2" aria-hidden="true"></i></span><h2>{{t('Patient collections')}}</h2></div>
+        <strong class="financial-value"><bdi>{{money(d.patientCollections)}}</bdi></strong>
+        <a class="report-link" routerLink="/ceo/reports" [queryParams]="report('patient-collections')">{{t('View report')}}<i class="bi bi-arrow-up-right direction-icon" aria-hidden="true"></i></a>
+      </article>
+      <article class="surface financial-card">
+        <div class="financial-label"><span class="metric-icon sky"><i class="bi bi-shield-check" aria-hidden="true"></i></span><h2>{{t('Insurer collections')}}</h2></div>
+        <strong class="financial-value"><bdi>{{money(d.insurerCollections)}}</bdi></strong>
+        <a class="report-link" routerLink="/ceo/reports" [queryParams]="report('insurer-collections')">{{t('View report')}}<i class="bi bi-arrow-up-right direction-icon" aria-hidden="true"></i></a>
+      </article>
+      <article class="surface financial-card">
+        <div class="financial-label"><span class="metric-icon neutral"><i class="bi bi-person-lines-fill" aria-hidden="true"></i></span><h2>{{t('Patient outstanding')}}</h2></div>
+        <strong class="financial-value"><bdi>{{money(d.patientOutstanding)}}</bdi></strong>
+        <a class="report-link" routerLink="/ceo/reports" [queryParams]="report('patient-outstanding',false)">{{t('Current balances')}}<i class="bi bi-arrow-up-right direction-icon" aria-hidden="true"></i></a>
+      </article>
+      <article class="surface financial-card">
+        <div class="financial-label"><span class="metric-icon neutral"><i class="bi bi-receipt" aria-hidden="true"></i></span><h2>{{t('Earned insurer receivables')}}</h2></div>
+        <strong class="financial-value"><bdi>{{money(d.earnedInsurerOutstanding)}}</bdi></strong>
+        <a class="report-link" routerLink="/ceo/reports" [queryParams]="report('insurer-receivables',false)">{{t('Current balances')}}<i class="bi bi-arrow-up-right direction-icon" aria-hidden="true"></i></a>
+      </article>
     </div>
-    <p class="muted">
-      {{t('Service counts use scheduled starts; clinical completion uses
-      recorded end timestamps.')}}
-    </p>
-    <a routerLink="/ceo/reports" [queryParams]="report('activity')"
-      >{{t('View report')}}</a
-    >
-  </article>
-  <article class="surface">
-    <h2>{{t('Clinical occupancy')}}</h2>
-    <div class="toolbar">
-      <span>{{t('Clinical occupancy')}}: <strong>{{d.occupied}}</strong></span
-      ><span
-        >{{t('Active room capacity')}}:
-        <strong>{{d.activeRoomCapacity}}</strong></span
-      ><span
-        >{{t('Available room slots')}}:
-        <strong>{{d.availableRoomSlots}}</strong></span
-      >
+
+    <div class="overview-main">
+      <article class="surface overview-card collections-card">
+        <header class="card-heading">
+          <span class="section-icon"><i class="bi bi-bar-chart-line" aria-hidden="true"></i></span>
+          <div><h2 id="collections-title">{{t('Actual collections by Cairo day')}}</h2><p>{{t('Actual payments received during the selected period.')}}</p></div>
+        </header>
+        <div class="collections-legend"><span><i class="series-dot" aria-hidden="true"></i>{{t('Patients')}}</span><span><i class="series-dot insurer" aria-hidden="true"></i>{{t('Insurers')}}</span></div>
+        @if(chart.length){
+          <div class="collections-scroll" role="region" tabindex="0" aria-labelledby="collections-title">
+            <ol class="collections-list">
+              @for(day of chart;track day.day){
+                <li class="collection-row">
+                  <time class="collection-date" [attr.datetime]="day.day" [attr.title]="locale.date(day.day+'T12:00:00Z')">{{chartDate(day.day)}}</time>
+                  <div class="collection-plot" aria-hidden="true">
+                    <span class="collection-track"><span class="collection-bar" [style.width.%]="day.patient/chartMax*100"></span></span>
+                    <span class="collection-track"><span class="collection-bar insurer" [style.width.%]="day.insurer/chartMax*100"></span></span>
+                  </div>
+                  <div class="collection-values">
+                    <span><span class="visually-hidden">{{t('Patient collections')}}: </span><bdi>{{money(day.patient)}}</bdi></span>
+                    <small><span class="visually-hidden">{{t('Insurer collections')}}: </span><bdi>{{money(day.insurer)}}</bdi></small>
+                  </div>
+                </li>
+              }
+            </ol>
+          </div>
+        } @else {
+          <div class="collections-empty"><i class="bi bi-bar-chart" aria-hidden="true"></i><p>{{t('No matching records')}}</p></div>
+        }
+        @let breakdown = collectionBreakdown();
+        <section class="collection-breakdown" aria-labelledby="collection-breakdown-title">
+          <div class="breakdown-heading">
+            <h3 id="collection-breakdown-title">{{t('Collection breakdown')}}</h3>
+            <span>{{t('Total collected')}} <strong><bdi>{{money(breakdown.total)}}</bdi></strong></span>
+          </div>
+          <div class="breakdown-track" aria-hidden="true">
+            <span [style.width.%]="(breakdown.patientShare ?? 0)*100"></span>
+            <span class="insurer" [style.width.%]="(breakdown.insurerShare ?? 0)*100"></span>
+          </div>
+          <dl class="breakdown-shares">
+            <div><dt><i class="series-dot" aria-hidden="true"></i>{{t('Patients')}}</dt><dd><bdi>{{percent(breakdown.patientShare)}}</bdi></dd></div>
+            <div><dt><i class="series-dot insurer" aria-hidden="true"></i>{{t('Insurers')}}</dt><dd><bdi>{{percent(breakdown.insurerShare)}}</bdi></dd></div>
+          </dl>
+        </section>
+      </article>
+
+      <aside class="overview-side">
+        <section class="surface overview-card finance-card" aria-labelledby="finance-title">
+          <header class="card-heading"><span class="section-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span><h2 id="finance-title">{{t('Insurance finance')}}</h2></header>
+          <div class="finance-links">
+            <a class="finance-link" routerLink="/ceo/insurance" [queryParams]="{claimStatus:'Unsubmitted'}"><i class="bi bi-file-earmark-text" aria-hidden="true"></i><span>{{t('Unsubmitted services')}}</span><strong>{{d.unsubmittedServices}}</strong><i class="bi bi-chevron-right direction-icon" aria-hidden="true"></i></a>
+            <a class="finance-link" routerLink="/ceo/insurance" [queryParams]="{paymentState:'Outstanding',claimStatus:'Outstanding'}"><i class="bi bi-receipt" aria-hidden="true"></i><span>{{t('Outstanding claims')}}</span><strong>{{d.outstandingClaims}}</strong><i class="bi bi-chevron-right direction-icon" aria-hidden="true"></i></a>
+            <a class="finance-link" routerLink="/senior/absence-coverage"><i class="bi bi-calendar2-check" aria-hidden="true"></i><span>{{t('Absence recovery')}}</span><strong>{{d.unresolvedAbsenceWork}}</strong><i class="bi bi-chevron-right direction-icon" aria-hidden="true"></i></a>
+          </div>
+          <div class="planned-liability"><span>{{t('Planned insurer liability')}}</span><strong><bdi>{{money(d.plannedInsurerLiability)}}</bdi></strong></div>
+        </section>
+
+        <section class="surface overview-card occupancy-card" aria-labelledby="occupancy-title">
+          <header class="card-heading"><span class="section-icon"><i class="bi bi-door-open" aria-hidden="true"></i></span><h2 id="occupancy-title">{{t('Clinical occupancy')}}</h2></header>
+          <div class="occupancy-value"><strong>{{d.occupied}}</strong><span>/ {{d.activeRoomCapacity}} <span>{{t('Active room capacity')}}</span></span></div>
+          <div class="occupancy-track" aria-hidden="true"><span [style.width.%]="occupancyWidth"></span></div>
+          <div class="available-slots"><span>{{t('Available room slots')}}</span><strong>{{d.availableRoomSlots}}</strong></div>
+          <p class="card-note">{{t('Room slots exclude inactive rooms; clinician eligibility is checked when booking or starting treatment.')}}</p>
+        </section>
+      </aside>
     </div>
-    <p class="muted">
-      {{t('Room slots exclude inactive rooms; clinician eligibility is checked
-      when booking or starting treatment.')}}
-    </p>
-  </article>
-  <p class="muted">
-    {{t('Balances are current at generation time.')}} {{t('Generated')}}:
-    {{locale.date(d.generatedAt,true)}} · EGP · Africa/Cairo
-  </p>
+
+    <article class="surface overview-card activity-card">
+      <header class="card-heading activity-heading"><div><span class="section-icon"><i class="bi bi-calendar3" aria-hidden="true"></i></span><h2>{{t('Appointment activity')}}</h2></div><a class="report-link" routerLink="/ceo/reports" [queryParams]="report('activity')">{{t('View report')}}<i class="bi bi-arrow-up-right direction-icon" aria-hidden="true"></i></a></header>
+      <div class="activity-grid">
+        <div class="activity-stat"><i class="bi bi-calendar3" aria-hidden="true"></i><div><span>{{t('Scheduled visits')}}</span><strong>{{d.scheduled}}</strong></div></div>
+        <div class="activity-stat completed"><i class="bi bi-check2-circle" aria-hidden="true"></i><div><span>{{t('Clinically completed')}}</span><strong>{{d.clinicallyCompleted}}</strong></div></div>
+        <div class="activity-stat cancelled"><i class="bi bi-calendar-x" aria-hidden="true"></i><div><span>{{t('Cancelled')}}</span><strong>{{d.cancelled}}</strong></div></div>
+        <div class="activity-stat missed"><i class="bi bi-person-dash" aria-hidden="true"></i><div><span>{{t('NoShow')}}</span><strong>{{d.noShow}}</strong></div></div>
+      </div>
+      <p class="card-note">{{t('Service counts use scheduled starts; clinical completion uses recorded end timestamps.')}}</p>
+    </article>
+    <footer class="overview-footer"><i class="bi bi-clock-history" aria-hidden="true"></i><span>{{t('Balances are current at generation time.')}} {{t('Generated')}}: <bdi>{{locale.date(d.generatedAt,true)}}</bdi> · EGP · Africa/Cairo</span></footer>
   }
 </section>
