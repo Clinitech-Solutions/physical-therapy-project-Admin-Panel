@@ -17,6 +17,35 @@ describe('Company and month insurance finance',()=>{
     TestBed.configureTestingModule({imports:[InsuranceFinanceComponent,TranslateModule.forRoot()],providers:[provideHttpClient(),provideHttpClientTesting(),{provide:ActivatedRoute,useValue:{queryParamMap:params,snapshot:{queryParams:{}}}},{provide:Router,useValue:router}]});
     const fixture=TestBed.createComponent(InsuranceFinanceComponent),http=TestBed.inject(HttpTestingController);fixture.detectChanges();http.expectOne(r=>r.url.endsWith('/filter-options')).flush({companies:[{id:'1',name:'Saved AXA'}],plans:[],clinicians:[]});http.expectOne(r=>r.url.endsWith('/1/account')).flush(account);http.expectOne(r=>r.url.endsWith('/receipts')).flush({items:[receipt],matchingReceipts:1,page:1,pageSize:20,actualReceiptTotal:100,allocatedToScope:100,legacyReceipts:[],legacyReceiptTotal:0});fixture.detectChanges();return{fixture,http,c:fixture.componentInstance,params,router};}
   it('renders company/month insurer totals separately from patient collection',()=>{const{fixture,c,http}=setup();expect(c.account()?.totals.remaining).toBe(140);expect(fixture.nativeElement.textContent).toContain('Saved AXA');expect(fixture.nativeElement.textContent).toContain('Record cheque');expect(fixture.nativeElement.textContent).toContain('Full receipt amounts');expect(fixture.nativeElement.textContent).not.toContain('Collect patient');fixture.destroy();http.verify();});
+  it('opens delivered sessions in a modal and cancels a pending child read on close',async()=>{
+    const {fixture,c,http}=setup();
+    const trigger:HTMLButtonElement=fixture.nativeElement.querySelector('.patient-account button');
+    trigger.focus();trigger.click();fixture.detectChanges();
+    const dialog:HTMLDialogElement=fixture.nativeElement.querySelector('#finance-dialog');
+    dialog.showModal=()=>dialog.setAttribute('open','');dialog.close=()=>dialog.removeAttribute('open');
+    await new Promise(resolve=>setTimeout(resolve,0));
+    expect(dialog.open).toBe(true);expect(c.dialog).toBe('sessions');
+    const read=http.expectOne(r=>r.url.endsWith('/1/sessions'));
+    expect(read.request.params.get('serviceMonth')).toBe('2026-10');
+    read.flush({items:[],matchingInvoices:60,page:1,pageSize:10,totals:amounts});fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ceo-patients-table table')).toBeNull();
+    expect(dialog.querySelector('.ceo-sessions-table')).not.toBeNull();
+    expect(dialog.textContent).toContain('Same Name');
+    c.resizeSessions(1,25);const pending=http.expectOne(r=>r.url.endsWith('/1/sessions'));
+    c.closeDialog();expect(pending.cancelled).toBe(true);expect(dialog.open).toBe(false);
+    expect(c.sessionPatient).toBeNull();expect(c.expanded.has(1)).toBe(false);
+    expect(document.activeElement).toBe(trigger);expect(c.account()?.totals.remaining).toBe(140);
+    fixture.destroy();http.verify();
+  });
+  it('closes patient sessions when changing the company/month scope',()=>{
+    const {fixture,c,http,params}=setup();c.openSessions(account.patients[0]);
+    const sessions=http.expectOne(r=>r.url.endsWith('/1/sessions'));
+    params.next(convertToParamMap({companyId:'1',serviceMonth:'2026-09'}));
+    expect(sessions.cancelled).toBe(true);expect(c.dialog).toBeNull();expect(c.sessionPatient).toBeNull();
+    http.expectOne(r=>r.url.endsWith('/1/account')).flush({...account,serviceMonth:'2026-09'});
+    http.expectOne(r=>r.url.endsWith('/receipts')).flush({items:[],matchingReceipts:0,page:1,pageSize:20});
+    fixture.destroy();http.verify();
+  });
   it('keeps account, history and delivered-session page sizes independent',()=>{
     const {fixture,c,http,params,router}=setup();
     c.resize(50);expect(router.navigate.mock.calls.at(-1)![1].queryParams).toMatchObject({page:1,pageSize:50});

@@ -14,7 +14,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription, firstValueFrom, forkJoin } from 'rxjs';
-import { InsuranceFinanceService, InsuranceFilters, CompanyPage, MonthAccount, InsurerSession, InsurerSessionPage, ChequeDraft, ChequePreview, ChequeReceipt, ReceiptHistory } from '../../../core/services/insurance-finance.service';
+import { InsuranceFinanceService, InsuranceFilters, CompanyPage, MonthAccount, InsurerPatient, InsurerSession, InsurerSessionPage, ChequeDraft, ChequePreview, ChequeReceipt, ReceiptHistory } from '../../../core/services/insurance-finance.service';
 import { FinancialIntent } from '../../../core/services/course-finance.service';
 import { GroupedBillingService, BillingOptions, BillingInvoice } from '../../../core/services/grouped-billing.service';
 import { ReceptionContracts } from '../../../core/services/reception-contracts';
@@ -58,7 +58,8 @@ export class InsuranceFinanceComponent implements OnInit,OnDestroy {
   readonly expansions=signal<Record<number,{loading:boolean;error:string;data?:InsurerSessionPage}>>({});expanded=new Set<number>();
   private routeScope='';private routePage=1;private routeHistory=1;private routeHistorySize=20;historySize=20;private sessionSizes=new Map<number,number>();dialogPage=1;dialogSize=10;private correctedPage='';
   draft:InsuranceFilters={};applied:InsuranceFilters={};page=1;historyPage=1;filtersOpen=false;
-  dialog:'cheque'|'claims'|'receipt'|'statement'|'details'|null=null;dialogError='';dialogLoading=false;saving=false;previewLoading=false;preview:ChequePreview|null=null;
+  sessionPatient:InsurerPatient|null=null;
+  dialog:'sessions'|'cheque'|'claims'|'receipt'|'statement'|'details'|null=null;dialogError='';dialogLoading=false;saving=false;previewLoading=false;preview:ChequePreview|null=null;
   cheque:ChequeDraft={companyId:0,serviceMonths:[],claimIds:[],chequeNumber:'',bankName:'',amount:0,receivedOn:this.today()};operationKey='';
   candidates:InsurerSession[]=[];selectedInvoices=new Set<number>();claimReference='';receipt:ChequeReceipt|null=null;details:BillingInvoice|null=null;claimDetails:InsurerSession|null=null;statementRows:InsurerSession[]=[];statementTime='';
   duplicateReceiptId=0;readonly recoveryBusy=signal(false);readonly recoveryMessage=signal('');retryAllowed=new Set<string>();
@@ -118,18 +119,24 @@ export class InsuranceFinanceComponent implements OnInit,OnDestroy {
     const month=!reset?this.account()?.serviceMonth:undefined;
     const filters=month?{...this.applied,serviceMonth:month}:this.applied;
     this.summaryRequest?.unsubscribe();if(!preserveHistory){this.historyRequest?.unsubscribe();this.historyLoading.set(false);}for(const request of this.requests.values())request.unsubscribe();this.requests.clear();
-    if(reset){if(!preserveHistory)this.history.set(null);this.expanded.clear();this.expansions.set({});if(!keepData){this.account.set(null);this.companies.set(null);}}
+    if(reset){if(this.sessionPatient)this.closeDialog();if(!preserveHistory)this.history.set(null);this.expanded.clear();this.expansions.set({});if(!keepData){this.account.set(null);this.companies.set(null);}}
     this.error.set('');this.loading.set(true);
     const recover=(total:number,size:number)=>{const last=lastResultPage(total,size);if(this.page<=last)return false;const key=this.routeScope+':'+this.page+':'+total;if(this.correctedPage===key)return false;this.correctedPage=key;this.loading.set(false);this.page=last;this.navigate();return true;};
     if(this.companyId!=null)this.summaryRequest=this.api.account(this.companyId,filters,this.page).subscribe({next:value=>{
       if(recover(value.matchingPatients,value.pageSize))return;
       this.account.set(value);this.loading.set(false);if(!preserveHistory || (!this.history() && !this.historyLoading()))this.loadHistory();
-      if(!reset){for(const patient of [...this.expanded]){if(value.patients.some(row=>row.patientId===patient))this.loadSessions(patient,this.expansions()[patient]?.data?.page??1);else this.expanded.delete(patient);}}
+      if(!reset){for(const patient of [...this.expanded]){const updated=value.patients.find(row=>row.patientId===patient);if(updated){if(this.sessionPatient?.patientId===patient)this.sessionPatient=updated;this.loadSessions(patient,this.expansions()[patient]?.data?.page??1);}else if(this.sessionPatient?.patientId===patient)this.closeDialog();else this.expanded.delete(patient);}}
     },error:e=>{this.error.set(this.message(e));this.loading.set(false);}});
     else this.summaryRequest=this.api.companies(filters,this.page).subscribe({next:value=>{if(recover(value.matchingCompanies,value.pageSize))return;this.companies.set(value);this.loading.set(false);},error:e=>{this.error.set(this.message(e));this.loading.set(false);}});
   }
   loadHistory(page=this.historyPage,recovered=false){this.historyPage=page;this.historyRequest?.unsubscribe();this.historyLoading.set(true);this.historyError.set('');const account=this.account();if(!account)return;this.historyRequest=this.api.history({...this.applied,serviceMonth:account.serviceMonth},page,this.historySize).subscribe({next:value=>{const last=lastResultPage(value.matchingReceipts,value.pageSize);if(!recovered && page>last){this.loadHistory(last,true);return;}this.history.set(value);this.historyLoading.set(false);},error:e=>{this.historyError.set(this.message(e));this.historyLoading.set(false);}});}
-  toggle(patient:number){if(this.expanded.has(patient))this.expanded.delete(patient);else{this.expanded.clear();this.expanded.add(patient);if(!this.expansions()[patient])this.loadSessions(patient);}}
+  openSessions(patient:InsurerPatient){
+    if(!this.account() || this.saving || this.recoveryBusy())return;
+    this.sessionPatient=patient;this.expanded.clear();this.expanded.add(patient.patientId);
+    this.show('sessions');this.dialogLoading=false;
+    this.loadSessions(patient.patientId,this.expansions()[patient.patientId]?.data?.page??1);
+  }
+  backToSessions(){if(!this.sessionPatient)return;this.show('sessions');this.dialogLoading=false;}
   loadSessions(patient:number,page=1,recovered=false){this.requests.get(patient)?.unsubscribe();this.expansions.update(value=>({...value,[patient]:{...value[patient],loading:true,error:''}}));this.requests.set(patient,this.api.sessions(this.companyId!,patient,{...this.applied,serviceMonth:this.account()!.serviceMonth},page,this.sessionSizes.get(patient) ?? 10).subscribe({next:data=>{const last=lastResultPage(data.matchingInvoices,data.pageSize);if(!recovered && page>last){this.loadSessions(patient,last,true);return;}this.expansions.update(value=>({...value,[patient]:{loading:false,error:'',data}}));},error:e=>this.expansions.update(value=>({...value,[patient]:{...value[patient],loading:false,error:this.message(e)}}))}));}
   resize(size:number){if(this.loading())return;this.applied={...this.applied,pageSize:size};this.page=1;this.navigate();}
   resizeHistory(size:number){if(this.historyLoading())return;this.historySize=size;this.historyPage=1;this.navigate();}
@@ -146,8 +153,9 @@ export class InsuranceFinanceComponent implements OnInit,OnDestroy {
     const first=controls[0],last=controls.at(-1);if(!first){event.preventDefault();return;}
     if(event.shiftKey && document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first.focus();}
   }
-  private show(kind:NonNullable<typeof this.dialog>){this.financeChanged.set(false);this.focusBefore=document.activeElement as HTMLElement;this.dialog=kind;this.dialogPage=1;this.dialogError='';this.duplicateReceiptId=0;setTimeout(()=>this.element.nativeElement.querySelector<HTMLDialogElement>('#finance-dialog')?.showModal());}
-  closeDialog(){if(this.saving || this.recoveryBusy())return;this.selectionGeneration++;this.selectionRequest?.unsubscribe();this.previewRequest?.unsubscribe();this.element.nativeElement.querySelector<HTMLDialogElement>('#finance-dialog')?.close();this.dialog=null;this.focusBefore?.focus();}
+  private show(kind:NonNullable<typeof this.dialog>){this.financeChanged.set(false);if(!this.dialog)this.focusBefore=document.activeElement as HTMLElement;this.dialog=kind;this.dialogPage=1;this.dialogError='';this.duplicateReceiptId=0;setTimeout(()=>{if(this.dialog!==kind)return;const panel=this.element.nativeElement.querySelector<HTMLDialogElement>('#finance-dialog');if(!panel)return;if(!panel.open)panel.showModal();else panel.querySelector<HTMLButtonElement>('header button')?.focus();});}
+  closeDialog(){if(this.saving || this.recoveryBusy())return;this.selectionGeneration++;this.selectionRequest?.unsubscribe();this.previewRequest?.unsubscribe();if(this.sessionPatient){const patient=this.sessionPatient.patientId;this.requests.get(patient)?.unsubscribe();this.requests.delete(patient);this.expanded.delete(patient);this.expansions.update(value=>({...value,[patient]:{...value[patient],loading:false}}));this.sessionPatient=null;}this.element.nativeElement.querySelector<HTMLDialogElement>('#finance-dialog')?.close();this.dialog=null;this.focusBefore?.focus();}
+  sessionsBackdrop(event:MouseEvent){if(this.dialog!=='sessions')return;const panel=event.currentTarget as HTMLDialogElement,bounds=panel.getBoundingClientRect();if(event.target===panel && (event.clientX<bounds.left || event.clientX>bounds.right || event.clientY<bounds.top || event.clientY>bounds.bottom))this.closeDialog();}
   cancelDialog(event:Event){event.preventDefault();this.closeDialog();}
   openClaims(){if(this.locked)return;this.selectedInvoices.clear();this.claimReference='';this.operationKey=crypto.randomUUID();this.show('claims');this.dialogLoading=true;const generation=++this.selectionGeneration;this.selectionRequest?.unsubscribe();this.selectionRequest=this.api.selection(this.companyId!,{...this.applied,serviceMonth:this.account()!.serviceMonth}).subscribe({next:rows=>{if(generation!==this.selectionGeneration)return;this.candidates=rows;this.selectedInvoices=new Set(rows.filter(row=>row.canSubmitClaim).map(row=>row.invoice.id));this.dialogLoading=false;this.cdr.markForCheck();},error:e=>{if(generation!==this.selectionGeneration)return;this.dialogError=this.message(e);this.dialogLoading=false;this.cdr.markForCheck();}});}
   selectInvoice(id:number,event:Event){if((event.target as HTMLInputElement).checked)this.selectedInvoices.add(id);else this.selectedInvoices.delete(id);}
