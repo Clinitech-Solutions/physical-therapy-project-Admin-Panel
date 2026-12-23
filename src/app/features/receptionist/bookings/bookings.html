@@ -78,7 +78,21 @@
         <fieldset class="booking-fields" [disabled]="!context || hasOpenAssessment || contextLoading() || bookingBusy() || hasUnresolvedBooking || !!context.hasCompletedAssessment && !chosenPlan">
           <div class="booking-grid">
             <div class="booking-field"><label for="booking-clinician">{{ (isNewPatient ? 'RECEPTIONIST.UI.SENIOR_CLINICIAN' : 'COMMON.DOCTOR') | translate }} *</label><p-select inputId="booking-clinician" [ariaLabel]="(isNewPatient ? 'RECEPTIONIST.UI.SENIOR_CLINICIAN' : 'COMMON.DOCTOR') | translate" [options]="filteredDoctors" [(ngModel)]="selectedDoctorId" optionLabel="name" optionValue="id" [loading]="clinicianService.loading()" [disabled]="!context || hasOpenAssessment || contextLoading() || clinicianService.loading() || !!clinicianService.error() || bookingBusy() || hasUnresolvedBooking" appendTo="body" styleClass="w-100" ><ng-template pTemplate="selectedItem" let-doctor><span class="selected-control-value"><i class="bi bi-person" aria-hidden="true"></i>{{ doctor.name }}</span></ng-template></p-select></div>
-            <div class="booking-field"><label for="booking-room">{{ 'COMMON.ROOM' | translate }} *</label><p-select inputId="booking-room" [ariaLabel]="'COMMON.ROOM' | translate" [options]="availableRooms()" [(ngModel)]="selectedRoomId" optionLabel="displayName" optionValue="id" [loading]="roomAvailabilityLoading()" [disabled]="!context || hasOpenAssessment || contextLoading() || roomAvailabilityLoading() || !!roomAvailabilityError() || bookingBusy() || hasUnresolvedBooking" [emptyMessage]="'COMMON.NO_AVAILABLE_ROOMS' | translate" appendTo="body" styleClass="w-100" ><ng-template pTemplate="selectedItem" let-room><span class="selected-control-value"><i class="bi bi-door-closed" aria-hidden="true"></i>{{ room.displayName }}</span></ng-template></p-select></div>
+            <div class="booking-field">
+              <label for="booking-room">{{ 'COMMON.ROOM' | translate }} *</label>
+              <p-select inputId="booking-room" [ariaLabel]="'COMMON.ROOM' | translate" [options]="availableRooms()" [(ngModel)]="selectedRoomId" optionLabel="displayName" optionValue="id" [loading]="roomAvailabilityLoading()" [disabled]="!context || hasOpenAssessment || contextLoading() || roomAvailabilityLoading() || !!roomAvailabilityError() || bookingBusy() || hasUnresolvedBooking" [emptyMessage]="'COMMON.NO_AVAILABLE_ROOMS' | translate" appendTo="body" styleClass="w-100">
+                <ng-template pTemplate="selectedItem" let-room><span class="selected-control-value"><i class="bi bi-door-closed" aria-hidden="true"></i>{{ room.displayName }}</span></ng-template>
+                <ng-template pTemplate="item" let-room>
+                  <div><strong>{{ room.displayName }}</strong><small class="d-block">{{ 'RECEPTIONIST.UI.ROOM_SLOT_AVAILABLE' | translate }}</small>
+                    <small class="d-block">{{ (room.currentLoad === undefined ? 'RECEPTIONIST.UI.ROOM_CURRENT_OCCUPANCY_UNKNOWN' : 'RECEPTIONIST.UI.ROOM_CURRENT_OCCUPANCY') | translate:{load: room.currentLoad, capacity: room.capacity} }}</small>
+                  </div>
+                </ng-template>
+              </p-select>
+              @if (selectedBookingRoom; as room) {
+                <small class="booking-hint" data-room-slot-availability>{{ 'RECEPTIONIST.UI.ROOM_SLOT_AVAILABLE' | translate }}</small>
+                <small class="booking-hint" data-room-current-occupancy>{{ (room.currentLoad === undefined ? 'RECEPTIONIST.UI.ROOM_CURRENT_OCCUPANCY_UNKNOWN' : 'RECEPTIONIST.UI.ROOM_CURRENT_OCCUPANCY') | translate:{load: room.currentLoad, capacity: room.capacity} }}</small>
+              }
+            </div>
             <label class="booking-field">{{ 'RECEPTIONIST.UI.BOOKING_SESSIONS_TO_BOOK' | translate }}<input name="bookingCount" type="number" class="form-control" [ngModel]="bookingMode === 'single' ? 1 : planSessionCount" (ngModelChange)="planSessionCount = $event; refreshRoomAvailability()" min="1" [max]="maxBookingSessions" [readonly]="bookingMode === 'single'" /></label>
             <div class="booking-field"><label for="booking-date">{{ (bookingMode === 'plan' ? 'RECEPTIONIST.UI.BOOKING_FIRST_DATE' : 'COMMON.DATE') | translate }} *</label><p-datepicker inputId="booking-date" [ngModel]="bookingDate" (ngModelChange)="onBookingDateChange($event)" [showIcon]="true" iconDisplay="input" dateFormat="dd M yy" appendTo="body" styleClass="w-100" /></div>
             <div class="booking-field"><label for="booking-time">{{ 'RECEPTIONIST.UI.BOOKING_START_TIME' | translate }} *</label>

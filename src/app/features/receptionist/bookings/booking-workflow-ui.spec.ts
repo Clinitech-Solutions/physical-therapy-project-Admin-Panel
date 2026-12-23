@@ -42,6 +42,18 @@ describe('Rendered patient-first booking controls', () => {
     expect(fixture.nativeElement.querySelector('select[name="assessmentCharge"]')).toBeNull();
     http.expectNone(() => true);
   });
+  it('renders current occupancy separately from availability for the selected future appointment', async () => {
+    await select(); const component = fixture.componentInstance;
+    component.refreshRoomAvailability();
+    http.expectOne(`${url}/Rooms/availability`).flush([{ id: 1, name: 'Room', capacity: 2, isActive: true,
+      status: 'Occupied', availableForRequestedTimes: true, currentLoad: 1 }]);
+    component.selectedRoomId = '1'; await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[data-room-slot-availability]').textContent).toContain(en.RECEPTIONIST.UI.ROOM_SLOT_AVAILABLE);
+    expect(fixture.nativeElement.querySelector('[data-room-current-occupancy]').textContent).toContain('1 / 2');
+    TestBed.inject(TranslateService).use('ar'); await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[data-room-slot-availability]').textContent).toContain(ar.RECEPTIONIST.UI.ROOM_SLOT_AVAILABLE);
+    expect(fixture.nativeElement.querySelector('[data-room-current-occupancy]').textContent).toContain('1 / 2');
+  });
   it('shows explicit cash Free/Paid controls, keeps pricing through language changes and renders a read-only end', async () => {
     await select();
     const choice: HTMLSelectElement = fixture.nativeElement.querySelector('select[name="assessmentCharge"]');

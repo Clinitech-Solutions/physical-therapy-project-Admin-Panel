@@ -94,8 +94,11 @@
           [class.is-occupied]="room.status === 'Occupied'"
           [title]="'RECEPTIONIST.UI.ROOM_AVAILABILITY_NOTICE' | translate"
         >
-          <span class="status-dot" aria-hidden="true"></span>{{ (room.status === 'Available' ? 'RECEPTIONIST.UI.ROOM_AVAILABLE' : room.status === 'Occupied' ? 'RECEPTIONIST.UI.ROOM_OCCUPIED' : room.status === 'Maintenance' ? 'RECEPTIONIST.MAINTENANCE' : room.isActive ? 'RECEPTIONIST.UI.ACTIVE' : 'RECEPTIONIST.UI.INACTIVE') | translate }}
+          <span class="status-dot" aria-hidden="true"></span>{{ (room.status === 'Available' ? 'RECEPTIONIST.UI.ROOM_CURRENT_EMPTY' : room.status === 'Occupied' ? 'RECEPTIONIST.UI.ROOM_CURRENT_OCCUPIED' : room.status === 'Maintenance' ? 'RECEPTIONIST.MAINTENANCE' : room.isActive ? 'RECEPTIONIST.UI.ACTIVE' : 'RECEPTIONIST.UI.INACTIVE') | translate }}
         </span>
+        @if (room.currentLoad !== undefined) {
+          <span class="capacity-badge ui-badge ui-badge-secondary" data-room-current-occupancy>{{ 'RECEPTIONIST.UI.ROOM_CURRENT_OCCUPANCY' | translate:{load: room.currentLoad, capacity: room.capacity} }}</span>
+        }
       </div>
       <section
         class="room-doctors"
@@ -115,6 +118,15 @@
           }
         </div>
       </section>
+      @if (room.visitIssues?.length) {
+        <details class="small border rounded p-2 mx-3 mb-3" data-room-visit-review>
+          <summary>{{ 'RECEPTIONIST.UI.ROOM_VISIT_REVIEW' | translate }} ({{ room.visitIssues?.length }})</summary>
+          @for (issue of room.visitIssues; track issue.appointmentId) {
+            <p class="mb-1 mt-2">{{ 'RECEPTIONIST.UI.ROOM_VISIT_ISSUE' | translate:{id: issue.appointmentId, patient: issue.patientName, status: issue.status} }}</p>
+            <p class="mb-1">{{ 'RECEPTIONIST.CHECK_IN' | translate }}: {{ locale.date(issue.actualCheckIn, true) }} · {{ 'RECEPTIONIST.CHECK_OUT' | translate }}: {{ locale.date(issue.actualCheckOut, true) }}</p>
+          }
+        </details>
+      }
       <div class="room-footer">
         <div class="maintenance-toggle">
           <div class="maintenance-copy">

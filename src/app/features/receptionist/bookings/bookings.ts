@@ -120,7 +120,7 @@ export class BookingsComponent implements OnInit {
     if (!context || this.hasOpenAssessment || this.bookingBusy() || this.contextLoading() || this.hasUnresolvedBooking || this.clinicianService.loading() || this.roomAvailabilityLoading() || this.roomAvailabilityError()) return false;
     if (context.hasCompletedAssessment && (!this.chosenPlan || this.maxBookingSessions <= 0 || context.isInsurance && !context.insuranceApproved)) return false;
     if(context.hasCompletedAssessment && !this.chosenPlan?.frequencyPerWeek)return false;
-    if (!this.selectedDoctorId || !this.selectedRoomId || !this.bookingDates.length || this.hasPastBookingStart || this.bookingMode === 'plan' && this.planSessionCount > this.maxBookingSessions) return false;
+    if (!this.selectedDoctorId || !this.selectedRoomAvailable || !this.bookingDates.length || this.hasPastBookingStart || this.bookingMode === 'plan' && this.planSessionCount > this.maxBookingSessions) return false;
     return this.isWaivedAssessment || (this.assessmentCharge === 'Paid' || context.hasCompletedAssessment) &&
       (!!this.agreement || Number(this.unitPrice) > 0) && this.deposit >= 0 && (this.deposit === 0 || !!this.paymentMethod) &&
       (this.discountType === 'None' || this.discountValue >= 0 && (this.discountType !== 'Percent' || this.discountValue <= 100));
@@ -256,8 +256,14 @@ export class BookingsComponent implements OnInit {
   private roomAvailabilityRequest?: Subscription;
   private roomAvailabilityGeneration = 0;
   private readonly destroyRef = inject(DestroyRef);
-  availableRooms = computed(() => this.availableRoomRecords().filter(room => room.isActive && room.capacity > 0 && room.status === 'Available')
+  availableRooms = computed(() => this.availableRoomRecords().filter(room => room.isActive && room.capacity > 0 && room.status !== 'Maintenance' &&
+    (room.availableForRequestedTimes ?? room.status === 'Available'))
     .map(room => ({ ...room, id: String(room.id), displayName: room.name })));
+  get selectedBookingRoom() { return this.availableRooms().find(room => room.id === this.selectedRoomId); }
+  get selectedRoomAvailable(): boolean {
+    return !this.roomAvailabilityLoading() && !this.roomAvailabilityError() &&
+      this.availableRooms().some(room => room.id === this.selectedRoomId);
+  }
 
   private settledSelection = '';
   private readonly directoryRefresh = watchClinic(['patients'], () => this.refreshPatients(),
@@ -289,19 +295,19 @@ export class BookingsComponent implements OnInit {
     this.preview.set(null); this.availableRoomRecords.set([]); this.roomAvailabilityError.set('');
     const dates = this.bookingDates;
     if (!this.bookingContext() || this.hasOpenAssessment || !dates.length || dates.some(date => !Number.isFinite(date.getTime()))) {
-      this.roomAvailabilityLoading.set(false); if (!preserveSelection) this.selectedRoomId = ''; return;
+      this.roomAvailabilityLoading.set(false); this.selectedRoomId = ''; return;
     }
     this.roomAvailabilityLoading.set(true);
     this.roomAvailabilityRequest = this.roomService.availability(dates.map(date => date.toISOString())).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: rooms => {
         if (generation !== this.roomAvailabilityGeneration) return;
         this.availableRoomRecords.set(rooms); this.roomAvailabilityLoading.set(false);
-        if (!preserveSelection && !rooms.some(room => String(room.id) === this.selectedRoomId)) this.selectedRoomId = '';
+        if (!this.selectedRoomAvailable) this.selectedRoomId = '';
       },
       error: error => {
         if (generation !== this.roomAvailabilityGeneration) return;
         this.roomAvailabilityLoading.set(false); this.roomAvailabilityError.set(apiError(error));
-        if (!preserveSelection) this.selectedRoomId = '';
+        this.selectedRoomId = '';
       },
     });
   }
@@ -560,8 +566,8 @@ export class BookingsComponent implements OnInit {
   }
   private buildBooking(): BookingRequest {
     const context = this.bookingContext();
-    if (!context || context.patientId !== Number(this.selectedPatientId) || !this.selectedDoctorId || !this.selectedRoomId)
-      throw new ReceptionError('BOOKING_SELECTION_REQUIRED', 'Select a saved patient, eligible clinician and active room.');
+    if (!context || context.patientId !== Number(this.selectedPatientId) || !this.selectedDoctorId || !this.selectedRoomAvailable)
+      throw new ReceptionError('BOOKING_SELECTION_REQUIRED', 'Select a saved patient, eligible clinician and available room.');
     const dates = this.bookingDates;
     if (!dates.length || dates.some(d => !Number.isFinite(d.getTime()))) throw new ReceptionError('BOOKING_TIME_REQUIRED', 'Select a valid appointment time.');
     const waived = this.isWaivedAssessment;
