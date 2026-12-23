@@ -1,6 +1,6 @@
-<div class="topbar w-full">
-  <!-- Mobile toggle -->
-  <button appButton="secondary" actionAppearance="utility" actionSize="compact" type="button" class="btn btn-ghost btn-icon mobile-menu-toggle" (click)="menuToggle.emit()"
+<div class="topbar w-full" [class.drawer-layout]="overlayNavigation">
+  <!-- Touch and narrow-screen navigation toggle. -->
+  <button #navigationToggle appButton="secondary" actionAppearance="utility" actionSize="compact" type="button" class="btn btn-ghost btn-icon mobile-menu-toggle" (click)="menuToggle.emit(navigationToggle)"
     aria-controls="main-navigation" [attr.aria-expanded]="menuOpen"
     [attr.aria-label]="('COMMON.TOGGLE_NAVIGATION' | translate) || 'Toggle navigation'">
     <i class="bi bi-list"></i>
@@ -23,6 +23,16 @@
       }
     </ol>
   </nav>
+
+  <time class="topbar-clock" [attr.datetime]="clock().iso" [attr.aria-label]="clock().label" [attr.title]="clock().label">
+    <span class="clock-icon" aria-hidden="true"><i class="bi bi-clock"></i></span>
+    <span class="clock-copy" aria-hidden="true">
+      <span class="clock-time"><bdi>{{ clock().time }}</bdi></span>
+      <span class="clock-date clock-date-full">{{ clock().date }}</span>
+      <span class="clock-date clock-date-short">{{ clock().shortDate }}</span>
+    </span>
+    <span class="clock-zone" aria-hidden="true">{{ clock().zone }}</span>
+  </time>
 
   <div class="topbar-utilities">
     <!-- Language & Theme Toggles -->

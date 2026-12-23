@@ -1,0 +1,18 @@
+:host{display:contents}
+.checkout-review-dialog{padding:0;margin:auto;width:min(1000px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--border-color);border-radius:16px;background:var(--surface-card-gradient,var(--bg-card));color:var(--text-primary);box-shadow:var(--shadow-elevated)}
+.checkout-review-dialog::backdrop{background:var(--bg-overlay);backdrop-filter:blur(3px)}
+.checkout-review-dialog .checkout-review{border:0;background:transparent}
+.checkout-review{padding:16px 20px;background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border-color);border-radius:14px}
+.review-toolbar,.review-actions,.review-heading{display:flex;align-items:center;gap:12px}
+.review-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;justify-content:space-between}
+.review-heading>i{color:var(--mq-primary,#005ebe);font-size:22px}
+.review-heading strong{font-size:15px}.review-heading p{margin:5px 0 0;font-size:12px;color:var(--text-secondary);line-height:1.5}
+.review-actions{flex-wrap:wrap}.review-actions button{font-size:13px;min-height:36px}
+.review-items{margin-block-start:16px;border-block-start:1px solid var(--border-color)}
+.review-item{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:14px;border-block-end:1px solid var(--border-color)}
+.review-item:last-child{border-block-end:0}.review-item>div:first-child{display:grid;gap:5px;font-size:13px}.review-item small{color:var(--text-secondary)}
+.review-error-state{display:grid;justify-items:center;gap:12px;padding:28px 12px;text-align:center}
+.review-error-state>i{font-size:36px;line-height:1;color:var(--text-secondary);opacity:.7}
+.review-error{margin:0;color:var(--text-primary);font-size:13px;overflow-wrap:anywhere}.review-complete{color:var(--text-secondary);font-size:13px}
+@media(max-width:900px){.review-toolbar{grid-template-columns:1fr}}
+@media(max-width:640px){.checkout-review{padding:14px}.review-item{align-items:flex-start;flex-direction:column}.review-toolbar{gap:16px}}

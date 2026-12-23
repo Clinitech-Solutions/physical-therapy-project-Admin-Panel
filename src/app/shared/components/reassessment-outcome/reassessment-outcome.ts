@@ -42,10 +42,10 @@ import { ClinicalLocale } from "../../clinical-locale";
       padding: 12px 14px;
       background: color-mix(
         in srgb,
-        var(--mq-teal, #008b8f) 8%,
+        var(--mq-teal, #005EBE) 8%,
         var(--bg-card, #fff)
       );
-      border-inline-start: 3px solid var(--mq-teal, #008b8f);
+      border-inline-start: 3px solid var(--mq-teal, #005EBE);
       border-radius: 8px;
       color: var(--text-primary);
       margin-block: 12px;
@@ -59,7 +59,7 @@ import { ClinicalLocale } from "../../clinical-locale";
     }
     header span {
       font-size: 12px;
-      color: var(--mq-teal, #008b8f);
+      color: var(--mq-teal, #005EBE);
     }
     p {
       margin: 8px 0 0;

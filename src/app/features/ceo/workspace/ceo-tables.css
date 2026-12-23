@@ -1,0 +1,72 @@
+/* Imported only by CEO screens; shared table semantics and responsive cards remain. */
+:host .ceo-table-section {
+  min-width: 0;
+  margin-block: 20px;
+  padding: 18px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-card-gradient, var(--bg-card));
+}
+:host .ceo-table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 0 0 18px;
+  padding: 0;
+}
+.ceo-table-heading :is(h2,h3) { margin: 0; font-size: 18px; line-height: 1.4; }
+.ceo-table-counters { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
+.ceo-count-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 20px; background: var(--brand-tint); color: var(--brand-accent); font-size: 12px; font-weight: 600; }
+.ceo-table-frame { min-width: 0; border: 1px solid var(--border-color); border-radius: 10px; }
+.ceo-table-frame > .ui-table-scroll { border-radius: 9px 9px 0 0; background: transparent; }
+.ceo-table-frame > app-table-pager { padding-inline: 12px; }
+.ceo-table-section table.ui-data-table { --table-min-width: 780px; }
+.ceo-table-section table.ui-data-table th {
+  white-space: normal !important;
+  overflow-wrap: normal;
+  word-break: normal;
+  text-overflow: clip;
+  hyphens: manual;
+  padding: 12px 14px;
+}
+.ceo-table-section table.ui-data-table .ui-money { text-align: right; font-variant-numeric: tabular-nums; }
+.ceo-table-section table.ui-data-table .ui-count { text-align: center; font-variant-numeric: tabular-nums; }
+.ceo-table-section table.ui-data-table :is(.ui-identity,.ui-reference) { min-width: 140px; max-width: none; }
+.ceo-table-section table.ui-data-table .ui-actions { min-width: 130px; }
+.ceo-table-section table.ui-data-table .ceo-column-badge {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  inline-size: var(--ceo-badge-width, 8rem);
+  min-inline-size: var(--ceo-badge-width, 8rem);
+  max-inline-size: var(--ceo-badge-width, 8rem);
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  box-sizing: border-box;
+}
+.ceo-staff-table .ui-role { --ceo-badge-width: 10.5rem; white-space: normal; }
+.ceo-staff-table .ui-role .ceo-column-badge { display: flex; margin-block: 4px; }
+.ceo-table-section .ui-actions .app-action-group { flex-wrap: wrap; }
+.ceo-table-section .ui-actions button.app-button { flex: 0 0 auto; }
+.ceo-activity-status { background: var(--bg-elevated); color: var(--text-secondary); }
+.ceo-activity-status[data-state="Completed"] { background: var(--badge-success-bg); color: var(--badge-success-ink); }
+.ceo-activity-status[data-state="Pending"] { background: var(--badge-warning-bg); color: var(--badge-warning-ink); }
+.ceo-activity-status[data-state="InProgress"] { background: var(--badge-info-bg); color: var(--badge-info-ink); }
+.ceo-activity-status[data-state="NoShow"] { background: var(--badge-danger-bg); color: var(--badge-danger-ink); }
+.ceo-staff-table .ui-status,.ceo-companies-table .ui-status { --ceo-badge-width: 7.5rem; }
+.ceo-activity-table .ui-status { --ceo-badge-width: 9.5rem; }
+.ceo-sessions-table .ui-reference { --ceo-badge-width: 11rem; }
+.ceo-staff-table { --table-min-width: 1040px !important; }
+.ceo-sessions-table { --table-min-width: 1060px !important; }
+.ceo-finance-report-table,.ceo-activity-table { --table-min-width: 1080px !important; }
+.ceo-workload-table { --table-min-width: 920px !important; }
+.ceo-statement-table { --table-min-width: 900px !important; }
+@media (max-width: 700px) {
+  :host .ceo-table-section { padding: 12px; }
+  .ceo-table-heading :is(h2,h3) { font-size: 16px; }
+  .ceo-table-section table[data-ui-table="cards"] :is(td.ui-role,td.ui-status) { grid-template-columns: 1fr; }
+}

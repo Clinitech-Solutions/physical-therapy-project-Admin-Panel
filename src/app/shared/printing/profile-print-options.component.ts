@@ -20,7 +20,7 @@ import { PatientProfilePrintService, ProfilePrintOptions } from './patient-profi
     <label><input type="checkbox" [(ngModel)]="options.activity">{{printer.t('Activity history')}}</label>
     <footer class="app-action-group"><app-print-button [prepare]="prepare" [disabled]="!hasSections" /><button appButton="dismiss" type="button" (click)="visibleChange.emit(false)">{{printer.t('Cancel')}}</button></footer>
   </div>
-</p-dialog>`,styles:[`.print-options{color:var(--text-color,inherit)}label{display:flex;align-items:center;gap:10px;padding:8px 0;font-weight:normal}input{width:17px;height:17px;accent-color:#157e87}p{font-size:.9rem;margin:0 0 8px}footer{display:flex;gap:10px;align-items:start;justify-content:flex-end;margin-top:16px}button{font:inherit;color:inherit;background:transparent;border:1px solid #668b95;border-radius:6px;padding:7px 12px}`]})
+</p-dialog>`,styles:[`.print-options{color:var(--text-color,inherit)}label{display:flex;align-items:center;gap:10px;padding:8px 0;font-weight:normal}input{width:17px;height:17px;accent-color:var(--brand-action-bg)}p{font-size:.9rem;margin:0 0 8px}footer{display:flex;gap:10px;align-items:start;justify-content:flex-end;margin-top:16px}button{font:inherit;color:inherit;background:transparent;border:1px solid var(--border-color-strong);border-radius:6px;padding:7px 12px}`]})
 export class ProfilePrintOptionsComponent implements OnChanges {
   readonly profiles=inject(PatientProfilePrintService);
   readonly printer=this.profiles.printer;

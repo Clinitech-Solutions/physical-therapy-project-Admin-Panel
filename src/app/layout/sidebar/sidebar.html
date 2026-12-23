@@ -1,19 +1,32 @@
-<div class="sidebar" id="main-navigation"
-     [class.collapsed]="!isHovered() && !isMobileOpen()" 
+<aside #drawer class="sidebar" id="main-navigation" tabindex="-1"
+     [class.collapsed]="!expanded()"
+     [class.drawer]="isOverlayMode()"
      [class.open]="isMobileOpen()"
+     [attr.role]="isOverlayMode() ? 'dialog' : null"
+     [attr.aria-modal]="isMobileOpen() ? 'true' : null"
+     [attr.aria-hidden]="isOverlayMode() && !isMobileOpen() ? 'true' : null"
+     [inert]="isOverlayMode() && !isMobileOpen()"
+     [attr.aria-labelledby]="expanded() ? 'navigation-title' : null"
+     (keydown)="trapFocus($event)" (focusin)="hasFocus.set(true)" (focusout)="onFocusOut($event)"
      (mouseenter)="onMouseEnter()" 
      (mouseleave)="onMouseLeave()">
   
   <div class="sidebar-logo">
-    <div class="avatar" style="background: var(--mq-gradient); color: white;">
-      <i class="bi bi-heart-pulse"></i>
-    </div>
-    <div class="sidebar-logo-text" *ngIf="isHovered() || isMobileOpen()">
+    <button type="button" class="sidebar-logo-toggle" (click)="toggleSidebar()"
+      [attr.aria-label]="'COMMON.TOGGLE_NAVIGATION' | translate"
+      [attr.aria-expanded]="expanded()" aria-controls="sidebar-navigation">
+    <img class="brand-mark" src="assets/brand/mediqova-mark.svg" alt="" width="32" height="32">
+    <span class="sidebar-logo-text" id="navigation-title" *ngIf="expanded()">
       MediQova
-    </div>
+    </span>
+    </button>
+    @if (isOverlayMode()) {
+      <button type="button" class="navigation-close" (click)="closeMobileMenu()"
+        [attr.aria-label]="'COMMON.CLOSE_NAVIGATION' | translate"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    }
   </div>
 
-  <div class="sidebar-nav">
+  <nav class="sidebar-nav" id="sidebar-navigation">
     <a *ngFor="let item of navItems()" 
        [routerLink]="item.route"
        routerLinkActive="active"
@@ -21,20 +34,20 @@
        class="sidebar-item" (click)="closeMobileMenu()"
        [attr.aria-label]="item.labelKey | translate">
       <i class="sidebar-item-icon" [ngClass]="item.icon"></i>
-      <span class="label" *ngIf="isHovered() || isMobileOpen()">
+      <span class="label" *ngIf="expanded()">
         {{ item.labelKey | translate }}
       </span>
-      <span class="badge badge-info ms-auto" *ngIf="(isHovered() || isMobileOpen()) && item.badge">{{ item.badge }}</span>
+      <span class="badge badge-info ms-auto" *ngIf="expanded() && item.badge">{{ item.badge }}</span>
     </a>
-  </div>
+  </nav>
 
   <div class="divider" style="margin: 0; opacity: 0.5;"></div>
   
   <a class="sidebar-item" href="#/login" [attr.aria-label]="'COMMON.LOGOUT' | translate" (click)="auth.logout(); $event.preventDefault()">
     <i class="sidebar-item-icon bi bi-box-arrow-left text-danger"></i>
-    <span class="label text-danger" *ngIf="isHovered() || isMobileOpen()">
+    <span class="label text-danger" *ngIf="expanded()">
       {{ 'COMMON.LOGOUT' | translate }}
     </span>
   </a>
-</div>
+</aside>
 

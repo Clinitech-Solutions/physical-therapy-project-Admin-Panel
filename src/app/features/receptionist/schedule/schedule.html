@@ -9,11 +9,6 @@
       <button appButton="secondary" actionSize="compact" type="button" class="btn btn-outline-secondary btn-sm" (click)="receptionistService.getDashboardStats()">{{ 'RECEPTIONIST.UI.RETRY' | translate }}</button>
     </div>
   }
-  @if (receptionistService.sessionsError()) {
-    <div class="alert alert-warning" role="alert">{{ 'RECEPTIONIST.UI.SESSIONS_LOAD' | translate }}: {{ locale.label(receptionistService.sessionsError()) }}
-      <button appButton="secondary" actionSize="compact" type="button" class="btn btn-outline-secondary btn-sm" (click)="onSearchOrFilterChange()">{{ 'RECEPTIONIST.UI.RETRY' | translate }}</button>
-    </div>
-  }
   @if (roomService.error()) {
     <div class="alert alert-warning" role="alert">{{ 'RECEPTIONIST.UI.ROOMS_LOAD' | translate }}: {{ locale.label(roomService.error()) }}
       <button appButton="secondary" actionSize="compact" type="button" class="btn btn-outline-secondary btn-sm" (click)="roomService.load()">{{ 'RECEPTIONIST.UI.RETRY' | translate }}</button>
@@ -31,24 +26,40 @@
   @if (receptionistService.mapStatusToString(0) === 'Unknown' || receptionistService.mapStatusToString(4) === 'Unknown') {
     <p class="text-muted small">{{ 'RECEPTIONIST.UI.STATUS_CONFIGURATION_NOTICE' | translate }}</p>
   }
-  <div class="page-actions schedule-actions">
-    <span class="date-chip ui-badge ui-badge-secondary">
-      <i class="bi bi-calendar3 me-1" aria-hidden="true"></i>{{ locale.date(todayDate) }}
-    </span>
-      <div class="schedule-header-actions d-flex align-items-center gap-2 flex-wrap app-action-group">
-        <button appButton="secondary" actionSize="compact" type="button" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2 px-3 py-2"
-          (click)="onSearchOrFilterChange()" [disabled]="isLoading()">
-          <i class="bi bi-arrow-clockwise" [class.spin]="isLoading()"></i>
-          <span>{{ 'RECEPTIONIST.UI.REFRESH' | translate }}</span>
-        </button>
-        <a routerLink="/receptionist/bookings" class="btn btn-primary btn-sm d-flex align-items-center gap-2 px-3 py-2">
-          <i class="bi bi-calendar2-plus"></i>
-          <span>{{ 'RECEPTIONIST.BOOK_SESSION' | translate }}</span>
-        </a>
-      </div>
-  </div>
+  @let recovery = absenceRecovery();
+  @let checkout = checkoutReview();
+  <header class="schedule-header">
+    <h2>{{ 'SIDEBAR.TODAYS_SCHEDULE' | translate }}</h2>
+    <div class="schedule-header-actions">
+      <button appButton="secondary" type="button" class="schedule-action" data-record-absence
+        [disabled]="!recovery" (click)="recovery?.openRecord()">
+        <i class="bi bi-calendar-x" aria-hidden="true"></i>{{ 'ABSENCE.RECORD' | translate }}
+      </button>
+      <button appButton="secondary" type="button" class="schedule-action" data-daily-checkout-review
+        [disabled]="!checkout" aria-haspopup="dialog" aria-controls="daily-checkout-review-dialog"
+        [attr.aria-expanded]="checkout?.isOpen() || false" (click)="checkout?.openDialog()">
+        <i class="bi bi-clipboard2-check" aria-hidden="true"></i>{{ 'RECEPTIONIST.UI.DAILY_CHECKOUT_REVIEW' | translate }}
+      </button>
+      <button appButton="secondary" type="button" class="schedule-action schedule-attention" data-schedule-attention
+        [disabled]="!recovery" [attr.aria-expanded]="recovery?.queueOpen() || false"
+        aria-haspopup="dialog" aria-controls="schedule-attention-dialog"
+        (click)="toggleAttention()">
+        {{ 'ABSENCE.NEEDS_ATTENTION' | translate }}
+        <span class="attention-count">{{ !recovery || recovery.cases() === null || recovery.error() ? '—' : recovery.cases()!.length }}</span>
+      </button>
+      <button appButton="secondary" type="button" class="schedule-action" data-schedule-refresh
+        (click)="refreshSchedule()" [disabled]="isLoading() || recovery?.loading()">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true" [class.spin]="isLoading() || recovery?.loading()"></i>
+        {{ 'RECEPTIONIST.UI.REFRESH' | translate }}
+      </button>
+      <a routerLink="/receptionist/bookings" class="btn btn-primary schedule-action schedule-book">
+        <i class="bi bi-calendar2-plus" aria-hidden="true"></i>{{ 'RECEPTIONIST.BOOK_SESSION' | translate }}
+      </a>
+    </div>
+  </header>
 
-  <app-absence-recovery [scheduleDate]="scheduleDay" (changed)="onSearchOrFilterChange()" />
+  <app-checkout-review />
+  <app-absence-recovery [showToolbar]="false" [scheduleDate]="scheduleDay" (changed)="onSearchOrFilterChange()" />
 
   <!-- Interactive Summary KPI Strip (Bound to ReceptionistService API) -->
   <div class="schedule-kpi-grid">
@@ -97,51 +108,128 @@
 
   <!-- Main Schedule Panel -->
   <div class="schedule-panel">
-    <!-- Refined Filter & Search Toolbar (Queries /api/Receptionist/today-sessions) -->
     <div class="schedule-toolbar">
-      <div class="schedule-status-filters">
-        <!-- Segmented Status Pills -->
-        <div class="status-pill-group">
-          @for (opt of filterOptions; track opt.value) {
-            <button appButton="secondary" type="button" class="status-pill-btn"
-              [class.active]="selectedFilter === opt.value"
-              [attr.aria-pressed]="selectedFilter === opt.value"
-              (click)="selectedFilter = $any(opt.value)">
-              <i [class]="opt.icon"></i>
-              <span>{{ opt.label | receptionistText }}</span>
-            </button>
-          }
+      <label class="schedule-field schedule-query" for="schedule-search">
+        <span>{{ 'COMMON.SEARCH' | translate }}</span>
+        <span class="schedule-search-box">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input id="schedule-search" type="search" dir="auto" [(ngModel)]="searchQuery"
+            (ngModelChange)="onSearchOrFilterChange()" [placeholder]="'RECEPTIONIST.SEARCH_PLACEHOLDER' | translate">
+        </span>
+      </label>
+      <label class="schedule-field" for="schedule-status">
+        <span>{{ 'COMMON.STATUS' | translate }}</span>
+        <select id="schedule-status" [(ngModel)]="selectedFilter">
+          @for (opt of filterOptions; track opt.value) { <option [value]="opt.value">{{ opt.label | receptionistText }}</option> }
+        </select>
+      </label>
+      <label class="schedule-field" for="schedule-doctor">
+        <span>{{ 'COMMON.DOCTOR' | translate }}</span>
+        <select id="schedule-doctor" [(ngModel)]="selectedDoctorFilter" (ngModelChange)="onSearchOrFilterChange()">
+          <option value="">{{ 'RECEPTIONIST.ALL_DOCTORS' | translate }}</option>
+          @for (doc of allDoctors(); track doc.id) { <option [value]="doc.id">{{ doc.name }}</option> }
+        </select>
+      </label>
+      <label class="schedule-field schedule-room" for="schedule-room">
+        <span>{{ 'COMMON.ROOM' | translate }}</span>
+        <select id="schedule-room" [(ngModel)]="selectedRoomFilter" (ngModelChange)="onSearchOrFilterChange()">
+          <option value="">{{ 'RECEPTIONIST.ALL_ROOMS' | translate }}</option>
+          @for (room of allRooms(); track room.id) { <option [value]="room.id">{{ room.displayName }}</option> }
+        </select>
+      </label>
+      <div class="schedule-toolbar-actions">
+        <div class="view-mode-toggle" role="group" [attr.aria-label]="'RECEPTIONIST.UI.SCHEDULE_VIEW' | translate">
+          <button appButton="secondary" type="button" class="view-btn" [class.active]="viewMode() === 'Agenda'"
+            [attr.aria-pressed]="viewMode() === 'Agenda'" (click)="viewMode.set('Agenda')">{{ 'RECEPTIONIST.UI.AGENDA' | translate }}</button>
+          <button appButton="secondary" type="button" class="view-btn" [class.active]="viewMode() === 'Timeline'"
+            [attr.aria-pressed]="viewMode() === 'Timeline'" (click)="viewMode.set('Timeline')">{{ 'RECEPTIONIST.UI.TIMELINE' | translate }}</button>
         </div>
-      </div>
-
-      <div class="schedule-filter-tools">
-        <app-filter-panel panelId="schedule-advanced-filters" [(open)]="filtersOpen" [activeCount]="selectedRoomFilter?1:0">
-          <div filterBasic><label class="search">{{'COMMON.SEARCH'|translate}}<input type="search" [(ngModel)]="searchQuery" (ngModelChange)="onSearchOrFilterChange()" [placeholder]="'RECEPTIONIST.SEARCH_PLACEHOLDER'|translate"></label><label>{{'COMMON.DOCTOR'|translate}}<select [(ngModel)]="selectedDoctorFilter" (ngModelChange)="onSearchOrFilterChange()"><option value="">{{'RECEPTIONIST.ALL_DOCTORS'|translate}}</option>@for(doc of allDoctors();track doc.id){<option [value]="doc.id">{{doc.name}}</option>}</select></label></div>
-          <div filterAdvanced><label>{{'COMMON.ROOM'|translate}}<select [(ngModel)]="selectedRoomFilter" (ngModelChange)="onSearchOrFilterChange()"><option value="">{{'RECEPTIONIST.ALL_ROOMS'|translate}}</option>@for(room of allRooms();track room.id){<option [value]="room.id">{{room.displayName}}</option>}</select></label></div>
-        </app-filter-panel>
-        @if(selectedRoomFilter){<div class="chips"><button appButton="secondary" type="button" (click)="selectedRoomFilter='';onSearchOrFilterChange()" [attr.aria-label]="'RECEPTIONIST.UI.RESET_FILTERS'|translate">{{'COMMON.ROOM'|translate}}: @for(room of allRooms();track room.id){@if(room.id===selectedRoomFilter){ {{room.displayName}} }} ×</button></div>}
-        <div class="schedule-view-controls">
-          @if (searchQuery || selectedDoctorFilter || selectedRoomFilter || selectedFilter !== 'All') {
-            <button appButton="secondary" actionSize="compact" type="button" class="btn btn-outline-secondary btn-sm px-2 py-1" (click)="resetFilters()"
-              [attr.aria-label]="'RECEPTIONIST.UI.RESET_FILTERS' | translate" [title]="'RECEPTIONIST.UI.RESET_FILTERS' | translate">
-              <i class="bi bi-arrow-counterclockwise"></i>
-            </button>
-          }
-
-          <!-- View Mode Toggle -->
-          <div class="view-mode-toggle">
-            <button appButton="secondary" type="button" class="view-btn" [class.active]="viewMode() === 'Day'" [attr.aria-pressed]="viewMode() === 'Day'" (click)="viewMode.set('Day')">
-              {{ 'RECEPTIONIST.DAY' | translate }}
-            </button>
-            <button appButton="secondary" type="button" class="view-btn" [class.active]="viewMode() === 'Week'" [attr.aria-pressed]="viewMode() === 'Week'" (click)="viewMode.set('Week')">
-              {{ 'RECEPTIONIST.WEEK' | translate }}
-            </button>
-          </div>
-        </div>
+        <button appButton="secondary" type="button" class="schedule-reset" (click)="resetFilters()"
+          [disabled]="!hasActiveFilters"
+          [attr.aria-label]="'RECEPTIONIST.UI.RESET_FILTERS' | translate" [title]="'RECEPTIONIST.UI.RESET_FILTERS' | translate">
+          <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+        </button>
       </div>
     </div>
 
-    <!-- Timeline Rows (Strictly Bound to ReceptionistService API) -->
+    @let sessions = filteredSessions;
+    <div class="schedule-view-summary">
+      <span aria-live="polite">{{ 'RECEPTIONIST.UI.AGENDA_COUNT' | translate:{ count: sessions.length } }}</span>
+      @if (viewMode() === 'Timeline') {
+        <label class="empty-hours-toggle"><input type="checkbox" [(ngModel)]="showEmptyHours">{{ 'RECEPTIONIST.UI.SHOW_EMPTY_HOURS' | translate }}</label>
+      }
+    </div>
+
+    @if (receptionistService.sessionsLoading()) {
+      <div class="schedule-state" role="status"><i class="bi bi-arrow-clockwise spin" aria-hidden="true"></i>{{ 'RECEPTIONIST.UI.SCHEDULE_LOADING' | translate }}</div>
+    } @else if (receptionistService.sessionsError()) {
+      <div class="schedule-state" role="alert">
+        <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+        <h3>{{ 'RECEPTIONIST.UI.SESSIONS_LOAD' | translate }}</h3>
+        <p>{{ locale.label(receptionistService.sessionsError()) }}</p>
+        <button appButton="secondary" type="button" (click)="onSearchOrFilterChange()">{{ 'RECEPTIONIST.UI.RETRY' | translate }}</button>
+      </div>
+    } @else if (sessions.length === 0) {
+      <div class="schedule-state" role="status">
+        <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+        <h3>{{ (hasActiveFilters ? 'RECEPTIONIST.UI.AGENDA_NO_MATCHES' : 'RECEPTIONIST.UI.AGENDA_EMPTY') | translate }}</h3>
+        <p>{{ (hasActiveFilters ? 'RECEPTIONIST.UI.AGENDA_FILTER_HINT' : 'RECEPTIONIST.UI.AGENDA_BOOK_HINT') | translate }}</p>
+        @if (hasActiveFilters) {
+          <button appButton="secondary" type="button" (click)="resetFilters()">{{ 'RECEPTIONIST.UI.RESET_FILTERS' | translate }}</button>
+        } @else {
+          <a routerLink="/receptionist/bookings" class="btn btn-primary">{{ 'RECEPTIONIST.BOOK_SESSION' | translate }}</a>
+        }
+      </div>
+    } @else if (viewMode() === 'Agenda') {
+      <div class="agenda-list" [attr.aria-label]="'RECEPTIONIST.UI.AGENDA' | translate">
+        <div class="agenda-columns" aria-hidden="true">
+          <span>{{ 'COMMON.TIME' | translate }}</span><span>{{ 'COMMON.PATIENT' | translate }}</span>
+          <span>{{ 'COMMON.DOCTOR' | translate }}</span><span>{{ 'COMMON.ROOM' | translate }}</span>
+          <span>{{ 'COMMON.STATUS' | translate }}</span><span></span>
+        </div>
+        @for (session of sessions; track session.id) {
+          @let statusStr = getMappedStatus(session.status);
+          <article class="agenda-session" [ngClass]="getStatusClass(session.status)">
+            <div class="agenda-row">
+              <span class="agenda-time">{{ formatTime(session.startTime) }}<small>{{ formatTime(session.endTime) }}</small></span>
+              <button appButton="secondary" actionAppearance="identity" type="button" class="agenda-patient inline-control"
+                (click)="openPatientProfile(session.patientId)" [attr.aria-label]="('RECEPTIONIST.VIEW_PROFILE' | translate) + ' ' + getPatientName(session)">
+                {{ getPatientName(session) }}
+              </button>
+              <span class="agenda-doctor"><i class="bi bi-person-badge" aria-hidden="true"></i>{{ getDoctorName(session) }}</span>
+              <span class="agenda-room"><i class="bi bi-door-open" aria-hidden="true"></i>{{ getRoomName(session) }}</span>
+              <div class="agenda-status">
+                <span class="badge session-status-badge" [ngClass]="{
+                  'badge-warning': statusStr === 'Pending' || statusStr === 'Waiting',
+                  'badge-info': statusStr === 'In Progress',
+                  'badge-success': statusStr === 'Confirmed' || statusStr === 'Completed',
+                  'badge-error': statusStr === 'Cancelled' || statusStr === 'NoShow'
+                }">{{ statusStr | receptionistText }}</span>
+                @if (absenceRecovery()?.needsAttention(session.id)) {
+                  <button appButton="secondary" actionSize="compact" type="button" class="agenda-attention" (click)="absenceRecovery()?.resolveAppointment(session.id)">{{ 'ABSENCE.NEEDS_ATTENTION' | translate }}</button>
+                }
+                @if (session.packageAlert) { <span class="agenda-warning">{{ session.packageAlert }}</span> }
+                @if (session.appointmentType === 'Assessment' && session.actualCheckOut && !session.assessmentCompleted) {
+                  <span class="agenda-warning">{{ 'SENIOR.DEPARTED_UNSIGNED' | translate }}</span>
+                }
+              </div>
+              <div class="agenda-actions session-actions app-action-group">
+                <ng-container *ngTemplateOutlet="arrivalActions; context: { $implicit: session }" />
+                <button appButton="secondary" actionSize="compact" type="button" class="agenda-expand"
+                  [attr.aria-expanded]="expandedSessionId() === session.id" [attr.aria-controls]="'agenda-details-' + session.id"
+                  [attr.aria-label]="('RECEPTIONIST.UI.SESSION_DETAILS' | translate) + ': ' + getPatientName(session)"
+                  [title]="'RECEPTIONIST.UI.SESSION_DETAILS' | translate" (click)="toggleSessionDetails(session.id)">
+                  <i class="bi" [class.bi-chevron-down]="expandedSessionId() !== session.id" [class.bi-chevron-up]="expandedSessionId() === session.id" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+            <div class="agenda-details" [id]="'agenda-details-' + session.id" [hidden]="expandedSessionId() !== session.id">
+              @if (expandedSessionId() === session.id) { <ng-container *ngTemplateOutlet="sessionCard; context: { $implicit: session }" /> }
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
     <div class="timeline-scroll-area">
       @for (slot of filteredSchedule; track slot.time) {
         <div class="calendar-slot-row" [class.slot-has-sessions]="slot.sessions.length > 0">
@@ -156,113 +244,129 @@
           <!-- Session Cards Container -->
           <div class="slot-sessions-container">
             @for (session of slot.sessions; track session.id) {
-              @let statusStr = getMappedStatus(session.status);
-              <div class="session-card" [ngClass]="getStatusClass(session.status)">
-                <!-- Card Top: Patient Info & Status -->
-                <div class="session-card-top">
-                  <div class="d-flex align-items-center gap-2 min-w-0">
-                    <button actionAppearance="avatar" type="button" appButton="secondary" class="patient-avatar-circle inline-control" [attr.aria-label]="('RECEPTIONIST.VIEW_PROFILE' | translate) + ' ' + getPatientName(session)"
-                      (click)="openPatientProfile(session.patientId); $event.stopPropagation()">
-                      {{ getPatientInitials(session) }}
-                    </button>
-                    <div class="min-w-0">
-                      <div class="d-flex align-items-center gap-1">
-                        @if (statusStr === 'In Progress' || statusStr === 'Waiting') {
-                          <span class="live-indicator"></span>
-                        }
-                        <button actionAppearance="identity" type="button" appButton="secondary" class="patient-name inline-control"
-                          (click)="openPatientProfile(session.patientId); $event.stopPropagation()" [attr.aria-label]="('RECEPTIONIST.VIEW_PROFILE' | translate) + ' ' + getPatientName(session)">
-                          {{ getPatientName(session) }}
-                        </button>
-                      </div>
-                      @if (getSessionBadge(session)) {
-                        <button type="button" appButton="secondary" class="progress-mini-badge inline-control"
-                          (click)="openPatientProfile(session.patientId); $event.stopPropagation()"
-                          [title]="'RECEPTIONIST.UI.TREATMENT_PROGRESS' | translate" >
-                          <i class="bi bi-layers-half me-1"></i>{{ getSessionBadge(session) }}
-                        </button>
-                      }
-                    </div>
-                  </div>
-
-                  @if (absenceRecovery?.needsAttention(session.id)) {
-                    <button appButton="secondary" type="button" class="badge badge-warning" style="min-height:44px;border:0" (click)="absenceRecovery?.resolveAppointment(session.id)">{{'ABSENCE.NEEDS_ATTENTION'|translate}}</button>
-                  }
-                  <span class="badge session-status-badge" [ngClass]="{
-                    'badge-warning': statusStr === 'Pending' || statusStr === 'Waiting',
-                    'badge-info': statusStr === 'In Progress',
-                    'badge-success': statusStr === 'Confirmed' || statusStr === 'Completed',
-                    'badge-error': statusStr === 'Cancelled' || statusStr === 'NoShow'
-                  }">
-                    {{ statusStr | receptionistText }}
-                  </span>
-                </div>
-
-                <!-- Card Middle: Doctor & Room Pills -->
-                <div class="session-meta-row">
-                  <div class="meta-chip ui-badge ui-badge-secondary" [title]="'RECEPTIONIST.UI.ASSIGNED_DOCTOR' | translate">
-                    <i class="bi bi-person-badge text-teal"></i>
-                    <span class="text-truncate">{{ getDoctorName(session) }}</span>
-                  </div>
-                  <div class="meta-chip ui-badge ui-badge-secondary" [title]="'RECEPTIONIST.UI.ASSIGNED_ROOM' | translate">
-                    <i class="bi bi-door-open text-blue"></i>
-                    <span class="text-truncate">{{ getRoomName(session) }}</span>
-                  </div>
-                </div>
-
-                <!-- Card Footer: Type, Time & Actions -->
-                <div class="session-card-footer">
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="type-pill ui-badge ui-badge-secondary" [class.type-assessment]="(session.appointmentType || session.type) === 'Assessment'">
-                      {{ (session.appointmentType || session.type || 'Session') | receptionistText }}
-                    </span>
-                    @if(session.appointmentType==='Assessment' && session.actualCheckOut && !session.assessmentCompleted){<span class="badge badge-warning">{{'SENIOR.DEPARTED_UNSIGNED'|translate}}</span>}
-                    <span class="session-time">
-                      <i class="bi bi-clock me-1"></i>{{ formatTime(session.startTime.toString()) }}
-                    </span>
-                  </div>
-
-                  <div class="session-actions app-action-group">
-                    @if(canScheduleEdit(session)){<button appButton="secondary" type="button" class="btn-absent-icon" [title]="'RECEPTIONIST.UI.EDIT_APPOINTMENT' | translate" [disabled]="editingLoading() || workflow.mutation.busy() || !!appointmentService?.mutation?.busy()" (click)="openEditAppointment(session); $event.stopPropagation()" [attr.aria-label]="'RECEPTIONIST.UI.EDIT_APPOINTMENT' | translate"><i class="bi bi-pencil"></i></button>}
-                    @if (canCancelUnattended(session)) {
-                      <button appButton="danger" type="button" class="btn-absent-icon" [attr.data-cancel-appointment]="session.id" [title]="'RECEPTIONIST.CANCEL' | translate" [disabled]="workflow.mutation.busy()" (click)="cancelUnattended(session.id); $event.stopPropagation()" [attr.aria-label]="'RECEPTIONIST.CANCEL' | translate"><i class="bi bi-x-circle"></i></button>
-                    }
-                    @if (statusStr === 'In Progress' || statusStr === 'Waiting') {
-                      <button appButton="secondary" type="button" class="btn-session-action btn-checkout" [attr.data-checkout]="session.id"
-                        [disabled]="workflow.mutation.busy() || !workflow.canTransition('Completed') || session.appointmentType === 'Session' && !session.treatmentEndedAt" (click)="checkoutSession(session.id); $event.stopPropagation()">
-                        <i class="bi bi-box-arrow-right"></i>
-                        <span>{{ 'RECEPTIONIST.CHECK_OUT' | translate }}</span>
-                      </button>
-                    } @else if (statusStr === 'Confirmed' || statusStr === 'Pending') {
-                      <button appButton="primary" type="button" class="btn-session-action btn-checkin" [attr.data-check-in]="session.id"
-                        [disabled]="workflow.mutation.busy() || !workflow.canTransition('In Progress') || !canArrive(session)" (click)="checkInSession(session.id); $event.stopPropagation()">
-                        <i class="bi bi-box-arrow-in-right"></i>
-                        <span>{{ 'RECEPTIONIST.CHECK_IN' | translate }}</span>
-                      </button>
-                      <button appButton="secondary" type="button" class="btn-absent-icon"
-                        [attr.data-no-show]="session.id"
-                        [title]="'RECEPTIONIST.MARK_ABSENT' | translate"
-                        [disabled]="workflow.mutation.busy() || !canRecordNoShow(session)" (click)="markPatientAbsent(session.id); $event.stopPropagation()" [attr.aria-label]="'RECEPTIONIST.MARK_ABSENT' | translate">
-                        <i class="bi bi-person-x"></i>
-                      </button>
-                    }
-                  </div>
-                </div>
-              </div>
+              <ng-container *ngTemplateOutlet="sessionCard; context: { $implicit: session }" />
             }
 
             @if (slot.sessions.length === 0 && !receptionistService.sessionsLoading() && !receptionistService.sessionsError()) {
               <div class="empty-slot-placeholder">
                 <i class="bi bi-calendar2-minus me-2"></i>
-                <span>{{ 'RECEPTIONIST.UI.NO_SLOT_SESSIONS' | translate:{ time: locale.hour(slot.time) } }}</span>
+                <span>{{ 'RECEPTIONIST.UI.EMPTY_HOUR' | translate }}</span>
               </div>
             }
           </div>
         </div>
       }
     </div>
+    }
   </div>
 </div>
+
+
+<ng-template #arrivalActions let-session>
+  @let statusStr = getMappedStatus(session.status);
+  @if (statusStr === 'In Progress' || statusStr === 'Waiting') {
+    <button appButton="secondary" type="button" class="btn-session-action btn-checkout" [attr.data-checkout]="session.id"
+      [disabled]="workflow.mutation.busy() || !workflow.canTransition('Completed') || session.appointmentType === 'Session' && !session.treatmentEndedAt" (click)="checkoutSession(session.id); $event.stopPropagation()">
+      <i class="bi bi-box-arrow-right"></i>
+      <span>{{ 'RECEPTIONIST.CHECK_OUT' | translate }}</span>
+    </button>
+  } @else if (statusStr === 'Confirmed' || statusStr === 'Pending') {
+    <button appButton="primary" type="button" class="btn-session-action btn-checkin" [attr.data-check-in]="session.id"
+      [disabled]="workflow.mutation.busy() || !workflow.canTransition('In Progress') || !canArrive(session)" (click)="checkInSession(session.id); $event.stopPropagation()">
+      <i class="bi bi-box-arrow-in-right"></i>
+      <span>{{ 'RECEPTIONIST.CHECK_IN' | translate }}</span>
+    </button>
+
+  }
+</ng-template>
+<ng-template #sessionCard let-session>
+  @let statusStr = getMappedStatus(session.status);
+  <div class="session-card" [ngClass]="getStatusClass(session.status)">
+    <!-- Card Top: Patient Info & Status -->
+    <div class="session-card-top">
+      <div class="d-flex align-items-center gap-2 min-w-0">
+        <button actionAppearance="avatar" type="button" appButton="secondary" class="patient-avatar-circle inline-control" [attr.aria-label]="('RECEPTIONIST.VIEW_PROFILE' | translate) + ' ' + getPatientName(session)"
+          (click)="openPatientProfile(session.patientId); $event.stopPropagation()">
+          {{ getPatientInitials(session) }}
+        </button>
+        <div class="min-w-0">
+          <div class="d-flex align-items-center gap-1">
+            @if (statusStr === 'In Progress' || statusStr === 'Waiting') {
+              <span class="live-indicator"></span>
+            }
+            <button actionAppearance="identity" type="button" appButton="secondary" class="patient-name inline-control"
+              (click)="openPatientProfile(session.patientId); $event.stopPropagation()" [attr.aria-label]="('RECEPTIONIST.VIEW_PROFILE' | translate) + ' ' + getPatientName(session)">
+              {{ getPatientName(session) }}
+            </button>
+          </div>
+          @if (getSessionBadge(session)) {
+            <button type="button" appButton="secondary" class="progress-mini-badge inline-control"
+              (click)="openPatientProfile(session.patientId); $event.stopPropagation()"
+              [title]="'RECEPTIONIST.UI.TREATMENT_PROGRESS' | translate" >
+              <i class="bi bi-layers-half me-1"></i>{{ getSessionBadge(session) }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (absenceRecovery()?.needsAttention(session.id)) {
+        <button appButton="secondary" type="button" class="badge badge-warning" style="min-height:44px;border:0" (click)="absenceRecovery()?.resolveAppointment(session.id)">{{'ABSENCE.NEEDS_ATTENTION'|translate}}</button>
+      }
+      <span class="badge session-status-badge" [ngClass]="{
+        'badge-warning': statusStr === 'Pending' || statusStr === 'Waiting',
+        'badge-info': statusStr === 'In Progress',
+        'badge-success': statusStr === 'Confirmed' || statusStr === 'Completed',
+        'badge-error': statusStr === 'Cancelled' || statusStr === 'NoShow'
+      }">
+        {{ statusStr | receptionistText }}
+      </span>
+    </div>
+
+    <!-- Card Middle: Doctor & Room Pills -->
+    <div class="session-meta-row">
+      <div class="meta-chip ui-badge ui-badge-secondary" [title]="'RECEPTIONIST.UI.ASSIGNED_DOCTOR' | translate">
+        <i class="bi bi-person-badge text-teal"></i>
+        <span class="text-truncate">{{ getDoctorName(session) }}</span>
+      </div>
+      <div class="meta-chip ui-badge ui-badge-secondary" [title]="'RECEPTIONIST.UI.ASSIGNED_ROOM' | translate">
+        <i class="bi bi-door-open text-blue"></i>
+        <span class="text-truncate">{{ getRoomName(session) }}</span>
+      </div>
+    </div>
+
+    <!-- Card Footer: Type, Time & Actions -->
+    <div class="session-card-footer">
+      <div class="d-flex align-items-center gap-2">
+        <span class="type-pill ui-badge ui-badge-secondary" [class.type-assessment]="(session.appointmentType || session.type) === 'Assessment'">
+          {{ (session.appointmentType || session.type || 'Session') | receptionistText }}
+        </span>
+        @if(session.appointmentType==='Assessment' && session.actualCheckOut && !session.assessmentCompleted){<span class="badge badge-warning">{{'SENIOR.DEPARTED_UNSIGNED'|translate}}</span>}
+        <span class="session-time">
+          <i class="bi bi-clock me-1"></i>{{ formatTime(session.startTime.toString()) }}
+        </span>
+      </div>
+
+      <div class="session-actions app-action-group">
+        @if(canScheduleEdit(session)){<button appButton="secondary" type="button" class="btn-absent-icon" [title]="'RECEPTIONIST.UI.EDIT_APPOINTMENT' | translate" [disabled]="editingLoading() || workflow.mutation.busy() || !!appointmentService?.mutation?.busy()" (click)="openEditAppointment(session); $event.stopPropagation()" [attr.aria-label]="'RECEPTIONIST.UI.EDIT_APPOINTMENT' | translate"><i class="bi bi-pencil"></i></button>}
+        @if (canCancelUnattended(session)) {
+          <button appButton="danger" type="button" class="btn-absent-icon" [attr.data-cancel-appointment]="session.id" [title]="'RECEPTIONIST.CANCEL' | translate" [disabled]="workflow.mutation.busy()" (click)="cancelUnattended(session.id); $event.stopPropagation()" [attr.aria-label]="'RECEPTIONIST.CANCEL' | translate"><i class="bi bi-x-circle"></i></button>
+        }
+        @if (statusStr === 'Confirmed' || statusStr === 'Pending') {
+          <button appButton="secondary" type="button" class="btn-absent-icon"
+            [attr.data-no-show]="session.id"
+            [title]="'RECEPTIONIST.MARK_ABSENT' | translate"
+            [disabled]="workflow.mutation.busy() || !canRecordNoShow(session)" (click)="markPatientAbsent(session.id); $event.stopPropagation()" [attr.aria-label]="'RECEPTIONIST.MARK_ABSENT' | translate">
+            <i class="bi bi-person-x"></i>
+          </button>
+        }
+        @if (viewMode() === 'Timeline') {
+          <ng-container *ngTemplateOutlet="arrivalActions; context: { $implicit: session }" />
+        }
+      </div>
+    </div>
+  </div>
+</ng-template>
+
 
 <!-- Patient Profile Modal -->
 <app-patient-profile

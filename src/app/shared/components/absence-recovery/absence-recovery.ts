@@ -46,10 +46,13 @@ export class AbsenceRecovery implements OnInit {
   readonly directory = inject(ClinicianService);
   readonly translate = inject(TranslateService);
   private destroy = inject(DestroyRef);
+  @Input() showToolbar = true;
   @Input() scheduleDate = clinicDay(new Date());
   readonly changed = output<void>();
   @ViewChild("absenceDialog") absenceDialog!: ElementRef<HTMLDialogElement>;
   @ViewChild("resolveDialog") resolveDialog!: ElementRef<HTMLDialogElement>;
+  @ViewChild("queueDialog") queueDialog!: ElementRef<HTMLDialogElement>;
+  private queueReturnFocus: HTMLElement | null = null;
   readonly absences = signal<AbsenceView[] | null>(null);
   readonly cases = signal<RecoveryBooking[] | null>(null);
   readonly queueOpen = signal(false);
@@ -170,6 +173,28 @@ export class AbsenceRecovery implements OnInit {
   }
   needsAttention(id: number) {
     return this.cases()?.some((c) => c.appointmentId === id) ?? false;
+  }
+  toggleQueue() {
+    if (this.queueOpen()) { this.closeQueue(); return; }
+    this.queueReturnFocus = document.activeElement as HTMLElement;
+    this.queueDialog.nativeElement.showModal();
+    this.queueOpen.set(true);
+    void this.refresh();
+  }
+  closeQueue(event?: Event) {
+    event?.preventDefault();
+    if (this.busy()) return;
+    this.queueDialog.nativeElement.close();
+    this.queueOpen.set(false);
+  }
+  queueClosed() {
+    if (this.queueDialog.nativeElement.open) return;
+    this.queueOpen.set(false);
+    this.queueReturnFocus?.focus();
+  }
+  queueBackdropClick(event: MouseEvent) {
+    const dialog = this.queueDialog.nativeElement, bounds = dialog.getBoundingClientRect();
+    if (event.target === dialog && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) this.closeQueue();
   }
   resolveAppointment(id: number) {
     const row = this.cases()?.find((c) => c.appointmentId === id);

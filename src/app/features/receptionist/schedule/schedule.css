@@ -6,18 +6,18 @@
   padding-bottom: 2rem;
 }
 
-.date-chip {
-  flex-shrink: 0;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  padding: var(--ui-badge-padding-block) var(--ui-badge-padding-inline);
-  border-radius: 999px;
-  font-size: var(--ui-badge-secondary-size);
-  font-weight: 600;
-  background: var(--mq-teal-dim);
-  color: var(--badge-success-ink);
-  border: 1px solid rgba(0, 201, 167, 0.25);
+.schedule-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; margin-block-end:16px; }
+.schedule-header h2 { margin:0; font-size:20px; line-height:1.4; font-weight:700; }
+.schedule-header-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; margin-inline-start:auto; align-items:center; gap:8px; }
+.schedule-page .schedule-header-actions :is(button.app-button[data-action-variant], a.schedule-book) { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:40px; min-height:40px; padding:8px 12px; font-size:13px; line-height:1.35; white-space:nowrap; }
+.attention-count { display:grid; place-items:center; min-inline-size:22px; block-size:22px; padding-inline:5px; border-radius:20px; background:var(--brand-tint); color:var(--brand-accent); font-size:12px; }
+@media (max-width:1000px) {
+  .schedule-header { flex-wrap:wrap; }
+  .schedule-header-actions { margin-inline-start:auto; flex-wrap:wrap; justify-content:flex-end; }
+}
+@media (max-width:600px) {
+  .schedule-header-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; align-items:stretch; }
+  .schedule-page .schedule-header-actions :is(button.app-button[data-action-variant], a.schedule-book) { min-height:52px; height:52px; white-space:normal; }
 }
 
 /* ── KPI Summary Strip ── */
@@ -55,7 +55,7 @@
 .schedule-kpi-card.active-kpi {
   border-color: var(--mq-teal);
   box-shadow: var(--shadow-card), 0 0 0 2px var(--mq-teal-dim);
-  background: linear-gradient(135deg, rgba(0, 201, 167, 0.06) 0%, transparent 100%);
+  background: linear-gradient(135deg, rgba(var(--brand-secondary-rgb), 0.06) 0%, transparent 100%);
 }
 
 .kpi-icon-wrap {
@@ -118,8 +118,3 @@
   display: inline-block;
   animation: pulse-live 1.8s infinite ease-in-out;
 }
-
-.schedule-filter-tools { flex-wrap:wrap; }
-.schedule-filter-tools > app-filter-panel { flex:1 1 100%; width:100%; }
-
-.schedule-actions > .date-chip { margin-inline-end: auto; }

@@ -113,6 +113,18 @@ describe("Reception absence recovery", () => {
       });
   });
   afterEach(() => fixture.destroy());
+  it('opens Needs Attention in its own modal and retains the existing resolve dialog', async () => {
+    component.toggleQueue();fixture.detectChanges();
+    expect(component.queueOpen()).toBe(true);
+    expect(component.queueDialog.nativeElement.open).toBe(true);
+    expect(component.queueDialog.nativeElement.querySelector('.attention-row')).toBeTruthy();
+    await component.openResolve(row);
+    expect(component.resolveDialog.nativeElement.open).toBe(true);
+    expect(component.queueDialog.nativeElement.open).toBe(true);
+    component.closeResolve();component.closeQueue();
+    expect(component.queueOpen()).toBe(false);
+    expect(component.queueDialog.nativeElement.open).toBe(false);
+  });
   it('reopens the saved absence version while the list refresh is still pending',async()=>{
     const previous={id:9,clinicianId:'absent',clinicianName:'Absent Doctor',role:'Doctor',start:row.start,end:row.end,note:'Original',version:1,withdrawn:false,recordedBy:'Reception',recordedAt:row.start,history:[],affected:[row]} as AbsenceView;
     const latest={...previous,version:2,note:'Corrected'};

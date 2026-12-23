@@ -1,112 +1,117 @@
-.login-wrapper {
+﻿:host { display: block; }
+
+.login-wrapper, .login-split, .login-right {
   min-height: 100vh;
-  width: 100%;
-  background-color: var(--bg-page);
-  display: flex;
+  min-height: 100dvh;
 }
 
-.login-split {
-  display: flex;
-  width: 100%;
-  height: 100vh;
-  direction: ltr; /* Force LTR flex model to bypass browser quirks */
-}
+.login-wrapper { display: flex; background: var(--bg-page); }
+.login-split { display: flex; width: 100%; direction: ltr; }
+[dir="rtl"] .login-split { flex-direction: row-reverse; }
+[dir="rtl"] .login-right { direction: rtl; }
 
-/* For Arabic, explicitly reverse the row so Image is on Right */
-[dir="rtl"] .login-split {
-  flex-direction: row-reverse;
-}
-
-/* Restore RTL direction for the form content */
-[dir="rtl"] .login-right {
-  direction: rtl;
-}
-
-.login-left {
-  flex: 1;
-  position: relative;
-  overflow: hidden;
-}
-
-.login-bg-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 10s ease;
-}
-
-.login-left:hover .login-bg-img {
-  transform: scale(1.05);
-}
-
-.login-overlay-blob {
-  position: absolute;
-  bottom: -100px;
-  left: -100px;
-  width: 400px;
-  height: 400px;
-  background: var(--mq-gradient);
-  opacity: 0.15;
-  border-radius: 50%;
-  filter: blur(50px);
-  pointer-events: none;
-}
-
-[dir="rtl"] .login-overlay-blob {
-  left: auto;
-  right: -100px;
-}
+.login-left { flex: 1; min-width: 0; position: relative; overflow: hidden; }
+.login-bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 10s ease; }
+.login-left:hover .login-bg-img { transform: scale(1.05); }
+.login-overlay-blob { position: absolute; bottom: -100px; inset-inline-start: -100px; width: 400px; height: 400px; background: var(--mq-gradient); opacity: 0.15; border-radius: 50%; filter: blur(50px); pointer-events: none; }
 
 .login-right {
+  --login-surface: #081E38;
+  --login-glow-alpha: 0.3;
+  --login-ring: rgba(89, 178, 239, 0.16);
   flex: 1;
+  min-width: 0;
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  background-color: var(--bg-card);
-  overflow-y: auto;
+  background:
+    radial-gradient(ellipse at top right, rgba(89, 178, 239, 0.08), transparent 65%),
+    radial-gradient(ellipse at bottom left, rgba(0, 94, 190, 0.06), transparent 65%),
+    var(--login-surface);
 }
 
-.login-form-container {
-  width: 100%;
-  max-width: 460px;
-  padding: var(--space-8);
-  margin: auto;
-  margin-bottom: auto; /* Ensure it doesn't get pushed too far down if screen is tall */
-  z-index: 10;
-  background: var(--bg-glass);
-  backdrop-filter: blur(20px);
-  border: 1px solid var(--border-color-subtle);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-elevated);
+:host-context(html.light) .login-right {
+  --login-surface: #F5F9FF;
+  --login-glow-alpha: 0.28;
+  --login-ring: rgba(0, 94, 190, 0.13);
 }
 
-/* Logical Properties for RTL Support on Form Inputs */
-.input-icon-wrapper {
-  position: relative;
-}
+/* Only the decorative layer clips overflow; the form scrolls with the document. */
+.login-panel-background { --orbit-top: 48px; --orbit-inset: 12px; --orbit-gap: 45px; position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.login-glow { position: absolute; width: clamp(320px, 44vw, 620px); aspect-ratio: 1; filter: blur(44px); opacity: var(--login-glow-alpha); animation: login-drift 26s ease-in-out infinite alternate; }
+.login-glow-sky { top: -22%; right: -22%; background: radial-gradient(circle, #59B2EF, #59B2EF00 70%); }
+.login-glow-blue { bottom: -22%; left: -24%; background: radial-gradient(circle, #005EBE, #005EBE00 70%); animation-duration: 30s; animation-delay: -12s; animation-direction: alternate-reverse; }
+.login-orbit { position: absolute; inset: var(--orbit-top) var(--orbit-inset) var(--orbit-inset); border: 1px solid var(--login-ring); border-radius: 50%; }
+.login-orbit-inner { inset: calc(var(--orbit-top) + var(--orbit-gap)) calc(var(--orbit-inset) + var(--orbit-gap)) calc(var(--orbit-inset) + var(--orbit-gap)); }
+.login-orbit-outer { opacity: 0.55; }
 
-.input-icon-start {
+/* Icons and dots share the visible ellipse, with room for the complete tiles. */
+.login-orbit-dot, .login-medical-icon {
   position: absolute;
-  top: 12px;
-  inset-inline-start: 12px;
-  color: var(--text-muted);
+  top: 0;
+  left: 0;
+  offset-path: ellipse(50% 50% at 50% 50%);
+  offset-rotate: 0deg;
+  offset-distance: calc(var(--phase, 0) * 100%);
+  animation: login-orbit 72s linear infinite;
+  animation-delay: calc(var(--phase, 0) * -72s);
+}
+.login-orbit-dot { width: 6px; height: 6px; border-radius: 50%; background: #59B2EF; animation-direction: reverse; }
+.login-medical-icon { display: grid; place-items: center; width: 44px; height: 44px; color: var(--brand-accent); font-size: 18px; background: var(--bg-glass); border: 1px solid var(--border-color-subtle); border-radius: 15px; box-shadow: var(--shadow-card); }
+
+.login-actions { position: relative; z-index: 20; display: flex; justify-content: flex-end; align-items: center; gap: 16px; padding: 24px 24px 0; }
+/* Keep nested control hit areas scoped to this login instance. */
+:host ::ng-deep .login-actions button.app-button.app-button[data-action-variant] { min-width: 44px; min-height: 44px; }
+.login-card-area { flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0; padding: 24px 24px 74px; }
+.login-form-container { width: 100%; max-width: 460px; padding: var(--space-8); background: var(--bg-glass); backdrop-filter: blur(20px); border: 1px solid var(--border-color-subtle); border-radius: var(--radius-xl); box-shadow: var(--shadow-elevated); }
+.login-brand { align-self: center; width: min(100%, 300px); margin-block-end: var(--space-5); }
+.login-brand img { display: block; width: 100%; height: 124px; object-fit: cover; }
+.input-icon-wrapper { position: relative; }
+.input-icon-start { position: absolute; top: 50%; inset-inline-start: 12px; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+.input-icon-end { position: absolute; top: 0; inset-inline-end: 0; display: grid; place-items: center; width: 44px; height: 100%; min-height: 44px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-muted); cursor: pointer; }
+.input-with-icon { min-height: 44px; padding-inline-start: 36px !important; }
+.input-with-icon-end { padding-inline-end: 48px !important; }
+.login-options { flex-wrap: wrap; gap: 4px 12px; }
+.login-options label, .login-options a { min-height: 44px; display: inline-flex; align-items: center; }
+
+@media (max-width: 1199px), (orientation: portrait) {
+  .login-left { display: none; }
+  .login-card-area { padding: 24px 24px 32px; }
+  .login-form-container { max-width: 480px; }
+  .input-with-icon { font-size: 16px; }
 }
 
-.input-icon-end {
-  position: absolute;
-  top: 12px;
-  inset-inline-end: 12px;
-  color: var(--text-muted);
-  cursor: pointer;
+@media (max-width: 600px) {
+  .login-actions { padding: 16px 16px 0; }
+  .login-card-area { padding: 20px 16px 24px; }
+  .login-form-container { padding: 24px; }
+  .login-brand { width: min(100%, 240px); margin-block-end: 16px; }
+  .login-brand img { height: 100px; }
+  .login-panel-background { --orbit-top: 68px; --orbit-inset: 8px; --orbit-gap: 20px; height: 100vh; height: 100dvh; }
+  .login-medical-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
 }
 
-.input-with-icon {
-  padding-inline-start: 36px !important;
+@media (min-width: 601px) and (max-height: 700px) {
+  .login-medical-icon { display: none; }
 }
 
-.input-with-icon-end {
-  padding-inline-end: 36px !important;
+@media (prefers-reduced-motion: reduce) {
+  .login-glow, .login-orbit-dot, .login-medical-icon { animation: none; }
+  .login-bg-img { transition: none; }
+  .login-left:hover .login-bg-img { transform: none; }
 }
 
-
-
+@keyframes login-drift {
+  from { transform: translate3d(-18px, -14px, 0) scale(0.96); }
+  to { transform: translate3d(22px, 20px, 0) scale(1.06); }
+}
+@keyframes login-orbit {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}

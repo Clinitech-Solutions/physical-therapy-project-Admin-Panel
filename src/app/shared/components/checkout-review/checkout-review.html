@@ -1,0 +1,49 @@
+<dialog #reviewDialog id="daily-checkout-review-dialog" class="checkout-review-dialog" aria-labelledby="daily-checkout-review-title"
+  (cancel)="closeDialog($event)" (close)="dialogClosed()" (click)="backdropClick($event)">
+<section class="checkout-review" [attr.aria-busy]="loading() || busy()" data-checkout-review>
+  <div class="review-toolbar">
+    <div class="review-heading"><i class="bi bi-clipboard2-check" aria-hidden="true"></i><div>
+      <strong id="daily-checkout-review-title">{{ 'RECEPTIONIST.UI.DAILY_CHECKOUT_REVIEW' | translate }}</strong>
+      <p>{{ 'RECEPTIONIST.UI.DAILY_CHECKOUT_REQUIRED' | translate }}</p>
+    </div></div>
+    <div class="review-actions">
+      @if (review(); as current) {
+        @if (current.items.length) {
+          <button appButton="secondary" type="button" (click)="toggle()" [attr.aria-expanded]="expanded()" aria-controls="daily-checkout-items">
+            {{ 'RECEPTIONIST.UI.CHECKOUT_UNRESOLVED' | translate:{count: current.items.length} }} <i class="bi bi-chevron-down" aria-hidden="true"></i>
+          </button>
+        }
+        @if (current.isClosed) { <span class="review-complete" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i> {{ 'RECEPTIONIST.UI.DAILY_REVIEW_COMPLETED' | translate }}</span> }
+        @else { <button appButton="primary" type="button" (click)="complete()" [disabled]="!current.canCloseDay || loading() || busy() || !!error()" data-complete-day-review>{{ 'RECEPTIONIST.UI.COMPLETE_DAILY_REVIEW' | translate }}</button> }
+      }
+      <button appButton="secondary" type="button" (click)="refresh()" [disabled]="loading() || busy()" [attr.aria-label]="'RECEPTIONIST.UI.REFRESH' | translate"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+      <button appButton="dismiss" type="button" autofocus data-close-checkout-review (click)="closeDialog()" [disabled]="busy()" [attr.aria-label]="'ABSENCE.CLOSE' | translate"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </div>
+  </div>
+  @if (error()) {
+    <div class="review-error-state">
+      <i class="bi bi-inbox" aria-hidden="true"></i>
+      <p class="review-error" role="alert">{{ 'RECEPTIONIST.UI.CHECKOUT_REVIEW_FAILED' | translate }} {{ locale.label(error()) }}</p>
+    </div>
+  }
+  @if (!loading() && !error() && review()?.items?.length === 0) {
+    <app-table-empty [compact]="true" />
+  }
+  @if (expanded()) { @if (review(); as current) {
+    <div id="daily-checkout-items" class="review-items">
+      @for (item of current.items; track item.appointmentId) {
+        <article class="review-item">
+          <div><strong>{{ item.patientName }}</strong><small>{{ locale.date(item.startTime, true) }} · {{ item.clinicianName || ('RECEPTIONIST.UI.UNASSIGNED_SENIOR' | translate) }}</small><span>{{ ('RECEPTIONIST.UI.CHECKOUT_ACTION_' + item.requiredAction) | translate }}</span></div>
+          <div class="review-actions">
+            @if (item.canNotifySenior) {
+              <button appButton="secondary" type="button" (click)="remind(item)" [disabled]="loading() || busy() || notifiedPatients().includes(item.patientId)">{{ (notifiedPatients().includes(item.patientId) ? 'RECEPTIONIST.UI.SENIOR_REMINDER_SENT' : 'RECEPTIONIST.UI.NOTIFY_SENIOR') | translate }}</button>
+            }
+            @if (item.canCheckout) { <button appButton="primary" type="button" (click)="checkout(item)" [disabled]="loading() || busy() || !workflow.canTransition('Completed')">{{ 'RECEPTIONIST.UI.CHECK_OUT' | translate }}</button> }
+            @if (item.canMarkNoShow) { <button appButton="secondary" type="button" (click)="noShow(item)" [disabled]="loading() || busy()">{{ 'RECEPTIONIST.UI.MARK_NO_SHOW' | translate }}</button> }
+          </div>
+        </article>
+      }
+    </div>
+  } }
+</section>
+</dialog>

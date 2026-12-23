@@ -9,6 +9,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { MessageService } from 'primeng/api';
 import { BookingsComponent } from './bookings';
 import { environment } from '../../../../environments/environment';
+import { clinicInstant } from '../../../core/services/clinic-booking-time';
 
 const url = environment.apiUrl;
 const en = JSON.parse(readFileSync('public/assets/i18n/en.json', 'utf8'));
@@ -45,6 +46,10 @@ describe('Rendered patient-first booking controls', () => {
     await select();
     const choice: HTMLSelectElement = fixture.nativeElement.querySelector('select[name="assessmentCharge"]');
     expect(choice).toBeTruthy(); expect(fixture.nativeElement.querySelector('input[name="unitPrice"]')).toBeNull();
+    const pricing=fixture.nativeElement.querySelector('[data-booking-section="pricing"]');
+    expect(pricing.querySelector('[data-booking-preview]')).toBeTruthy();
+    expect(pricing.querySelector('[data-appointment-preview]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[data-booking-section="appointments"] [data-booking-preview]')).toBeNull();
     choice.value = 'Paid'; choice.dispatchEvent(new Event('change')); await fixture.whenStable();
     const price: HTMLInputElement = fixture.nativeElement.querySelector('input[name="unitPrice"]');
     price.value = '175.50'; price.dispatchEvent(new Event('input')); await fixture.whenStable();
@@ -104,7 +109,18 @@ describe('Rendered patient-first booking controls', () => {
     http.expectOne(`${url}/Rooms/availability`).flush([]);
     expect(component.scheduledDate?.getHours()).toBe(18);expect(component.scheduledDate?.getMinutes()).toBe(30);
     component.onBookingTimeChange(new Date(2030,0,1,19,15));http.expectOne(`${url}/Rooms/availability`).flush([]);
-    expect(component.scheduledDate?.getDate()).toBe(8);expect(component.scheduledEndDate!.getTime()-component.scheduledDate!.getTime()).toBe(3600000);
+    expect(component.scheduledDate?.getDate()).toBe(8);expect(component.scheduledEndDate!.getTime()-clinicInstant(component.scheduledDate!).getTime()).toBe(3600000);
+  });
+  it('uses direct time entry and quick adjustments while rechecking room availability',async()=>{
+    await select();const component=fixture.componentInstance;
+    component.scheduledDate=new Date(2030,1,4,18,30);fixture.changeDetectorRef.markForCheck();fixture.detectChanges();
+    const time:HTMLInputElement=fixture.nativeElement.querySelector('#booking-time');
+    expect(time.type).toBe('time');time.value='19:05';time.dispatchEvent(new Event('input'));await fixture.whenStable();
+    http.expectOne(`${url}/Rooms/availability`).flush([{id:1,name:'Room',capacity:1,isActive:true,status:'Available'}]);
+    expect(component.bookingTimeValue).toBe('19:05');
+    (fixture.nativeElement.querySelector('[data-adjust-time="15"]') as HTMLButtonElement).click();await fixture.whenStable();
+    http.expectOne(`${url}/Rooms/availability`).flush([]);
+    expect(component.bookingTimeValue).toBe('19:20');expect(component.scheduledEndDate!.getTime()-clinicInstant(component.scheduledDate!).getTime()).toBe(3600000);
   });
   it('enables confirmation only after a current server preview and invalidates it after a price edit', async () => {
     await select(false,true);const component=fixture.componentInstance;

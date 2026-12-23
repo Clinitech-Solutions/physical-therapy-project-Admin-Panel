@@ -5,7 +5,7 @@ import { ActionButtonDirective } from '../../../shared/action-ui/action-button';
 import { PrintService } from '../../../shared/printing/print.service';
 import { PrintButtonComponent } from '../../../shared/printing/print-button.component';
 import { firstValueFrom as printValue } from 'rxjs';
-import { Component, inject, signal } from "@angular/core";
+import { Component, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
@@ -21,7 +21,7 @@ import { CeoLocale } from "../workspace/ceo-locale";
   standalone: true,
   imports: [TableLoadingComponent, ActionButtonDirective, FormsModule, RouterLink, PrintButtonComponent],
   templateUrl: "./dashboard.html",
-  styleUrl: "../workspace/workspace.css",
+  styleUrls: ["../workspace/workspace.css", "./dashboard.css", "./dashboard-collections.css", "./dashboard-responsive.css"],
 })
 export class Dashboard {
   readonly printer = inject(PrintService);
@@ -42,6 +42,17 @@ export class Dashboard {
   readonly route = inject(ActivatedRoute);
   readonly router = inject(Router);
   readonly data = signal<Overview | null>(null);
+  readonly collectionBreakdown = computed(() => {
+    const overview = this.data();
+    const patient = overview?.patientCollections ?? 0;
+    const insurer = overview?.insurerCollections ?? 0;
+    const total = patient + insurer;
+    return {
+      total,
+      patientShare: total > 0 ? patient / total : null,
+      insurerShare: total > 0 ? insurer / total : null,
+    };
+  });
   readonly loading = signal(true);
   readonly error = signal("");
   from = "";
@@ -83,6 +94,11 @@ export class Dashboard {
   money(n: number) {
     return this.locale.money(n);
   }
+  percent(value: number | null) {
+    return value === null ? '—' : new Intl.NumberFormat(this.locale.language, {
+      style: 'percent', maximumFractionDigits: 1,
+    }).format(value);
+  }
   apply() {
     void this.router.navigate([], {
       relativeTo: this.route,
@@ -103,5 +119,16 @@ export class Dashboard {
   }
   get chartMax() {
     return Math.max(1, ...this.chart.flatMap((x) => [x.patient, x.insurer]));
+  }
+  chartDate(day: string) {
+    return new Intl.DateTimeFormat(this.locale.language, {
+      day: 'numeric', month: 'short', timeZone: 'Africa/Cairo',
+    }).format(new Date(day + 'T12:00:00Z'));
+  }
+  get occupancyWidth() {
+    const overview = this.data();
+    return overview && overview.activeRoomCapacity > 0
+      ? Math.min(100, Math.max(0, overview.occupied / overview.activeRoomCapacity * 100))
+      : 0;
   }
 }

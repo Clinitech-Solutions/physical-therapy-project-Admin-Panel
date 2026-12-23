@@ -23,7 +23,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--mq-gradient);
+  background: var(--brand-action-gradient);
   color: #ffffff;
   font-size: 0.75rem;
   font-weight: 700;
@@ -127,18 +127,18 @@
 .btn-checkin {
   background: var(--mq-teal-dim);
   color: var(--mq-teal);
-  border-color: rgba(0, 201, 167, 0.3);
+  border-color: rgba(var(--brand-secondary-rgb), 0.3);
 }
 
 .btn-checkin:hover {
-  background: var(--mq-teal);
-  color: #0A1628;
+  background: var(--brand-action-bg);
+  color: var(--brand-action-text);
 }
 
 .btn-checkout {
   background: var(--color-success-bg);
   color: var(--color-success);
-  border-color: rgba(0, 201, 167, 0.3);
+  border-color: rgba(var(--brand-secondary-rgb), 0.3);
 }
 
 .btn-checkout:hover {

@@ -13,6 +13,19 @@ export interface BookingContext {
   approvedSessions?: number | null;
   assessments: { id: number; assessmentDate: string; completedAt: string | null; diagnosis: string }[];
   plans: BookingPlan[];
+  openAssessments?: OpenAssessment[];
+}
+export interface OpenAssessment {
+  appointmentId: number | null; assessmentId: number | null; startTime: string; seniorId: string | null;
+  seniorName: string | null; status: string; needsCheckout: boolean; requiresSeniorResponse: boolean; notificationSent: boolean;
+}
+export interface CheckoutReviewItem {
+  appointmentId: number; patientId: number; patientName: string; startTime: string;
+  appointmentType: string; clinicianName: string | null; status: string; requiredAction: string;
+  canCheckout: boolean; canMarkNoShow: boolean; canNotifySenior: boolean;
+}
+export interface CheckoutReview {
+  date: string; items: CheckoutReviewItem[]; reviewedAt: string | null; canCloseDay: boolean; isClosed: boolean;
 }
 export interface BookingClinician { id: string; name: string; gender: 'Male' | 'Female'; role: string; preferred: boolean; currentLoad: number; }
 export type BookingPaymentMethod = 'Cash' | 'Visa' | 'Online' | 'EWallet' | 'BankTransfer';

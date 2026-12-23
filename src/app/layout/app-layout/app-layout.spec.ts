@@ -2,6 +2,8 @@ import '../../../testing/browser-media';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { By } from '@angular/platform-browser';
+import { Sidebar } from '../sidebar/sidebar';
 
 import { AppLayoutComponent } from "./app-layout";
 import { provideRouter } from '@angular/router';
@@ -24,6 +26,21 @@ describe("AppLayoutComponent", () => {
 
   it("should create", () => {
     expect(component).toBeTruthy();
+  });
+
+  it('places the drawer outside the clipped shell and makes background content inert while open', () => {
+    const sidebar = fixture.debugElement.query(By.directive(Sidebar)).componentInstance as Sidebar;
+    sidebar.isOverlayMode.set(true);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.mobile-menu-toggle').click();
+    fixture.detectChanges();
+    const drawer: HTMLElement = fixture.nativeElement.querySelector('#main-navigation');
+    expect(drawer.closest('.app-layout')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.app-layout').inert).toBe(true);
+    fixture.nativeElement.querySelector('.navigation-backdrop').click();
+    fixture.detectChanges();
+    expect(sidebar.isMobileOpen()).toBe(false);
+    expect(fixture.nativeElement.querySelector('.app-layout').inert).toBe(false);
   });
 
   it('moves skip-link focus to main content without changing the hash-router location', () => {

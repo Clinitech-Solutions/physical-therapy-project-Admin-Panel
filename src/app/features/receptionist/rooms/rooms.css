@@ -182,10 +182,14 @@
   cursor: pointer;
   transition: background 0.2s;
 }
+.rooms-container .maintenance-switch.app-button[data-action-variant] {
+  border: 0;
+}
+.rooms-container .maintenance-switch.app-button[data-action-variant]:hover {
+  box-shadow: none;
+}
 .switch-thumb {
-  position: absolute;
-  inset-block-start: 3px;
-  inset-inline-start: 3px;
+  position: static;
   display: grid;
   place-items: center;
   width: 20px;
@@ -194,18 +198,13 @@
   background: var(--bg-card);
   color: var(--text-secondary);
   box-shadow: 0 1px 4px #0002;
-  transition: inset-inline-start 0.2s;
 }
 .maintenance-switch.is-on {
   background: var(--color-success);
   border-color: var(--color-success);
 }
 .is-on .switch-thumb {
-  inset-inline-start: 23px;
   color: var(--color-success);
-}
-.is-unknown .switch-thumb {
-  inset-inline-start: 13px;
 }
 .switch-thumb .spinner-border {
   width: 0.75rem;

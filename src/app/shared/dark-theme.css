@@ -1,0 +1,105 @@
+/* Authenticated dark surfaces only: light mode and the public login retain their styles. */
+@media screen {
+  html:not(.light):has(app-layout) body {
+    background: var(--bg-app-content);
+  }
+
+  /* Reuse the same navy gradient for shared cards and workflow panels. */
+  html:not(.light):has(app-layout) :is(
+    .card, .card-bg, .bg-card, .card-glass, .stat-card, .table-panel, .portal-card,
+    .booking-card, .booking-financial, .booking-summary-panel, .booking-hero-header,
+    .wizard-panel, .schedule-hero-header, .schedule-kpi-card, .room-card,
+    .clinical-card, .review-card, .review-header, .inbox-surface, .inbox-overlay,
+    .surface, .metric, .dialog, .p-card, .p-dialog, .modal-content, .drawer,
+    .p-select-overlay, .p-multiselect-overlay, .p-autocomplete-overlay,
+    .p-datepicker-panel, .p-popover, .p-menu, .p-tieredmenu, .dropdown-menu
+  ) {
+    background-image: var(--surface-card-gradient);
+    box-shadow: var(--surface-shadow);
+    color: var(--text-primary);
+  }
+
+  html:not(.light):has(app-layout) .p-dialog.clean-modal {
+    background-image: var(--surface-card-gradient) !important;
+  }
+
+  html:not(.light):has(app-layout) :is(.card, .table-panel, .portal-card):hover {
+    border-color: var(--border-hover);
+  }
+
+  /* These nested wrappers otherwise paint solid blocks over the panel gradient. */
+  html:not(.light):has(app-layout) :is(.card, .table-panel, .booking-card) .ui-table-scroll,
+  html:not(.light):has(app-layout) :is(.p-dialog-header, .p-dialog-content, .p-dialog-footer) {
+    background: transparent !important;
+  }
+
+  html:not(.light):has(app-layout) .table-toolbar {
+    background: var(--surface-card-gradient);
+  }
+
+  /* Bootstrap, native controls and PrimeNG triggers use the same input surface. */
+  html:not(.light):has(app-layout) :is(
+    input:where(:not([type]), [type="text"], [type="search"], [type="email"], [type="tel"],
+      [type="url"], [type="password"], [type="number"], [type="date"], [type="time"], [type="datetime-local"]),
+    select, textarea
+  ),
+  html:not(.light):has(app-layout) :is(
+    .form-control, .form-input, .form-select, .form-textarea, .search-bar, .input-shell,
+    .p-inputtext, .p-textarea, .p-select, .p-multiselect, .p-autocomplete-input,
+    app-filter-panel input, app-filter-panel select
+  ) {
+    background-color: var(--input-bg);
+    color: var(--text-primary);
+  }
+
+  html:not(.light):has(app-layout) :is(
+    .form-control, .form-input, .form-select, .form-textarea, .search-bar, .input-shell,
+    .p-inputtext, .p-textarea, .p-select, .p-multiselect, .p-autocomplete-input,
+    app-filter-panel input, app-filter-panel select
+  ):not(:is(.is-invalid, .p-invalid, [aria-invalid="true"], .ng-invalid.ng-touched)) {
+    border-color: var(--border-subtle);
+  }
+
+  /* Existing clean-modal rules use !important for Bootstrap controls. */
+  html:not(.light):has(app-layout) .clean-modal :is(.form-control, .form-select) {
+    background-color: var(--input-bg) !important;
+  }
+
+  html:not(.light):has(app-layout) :is(input, textarea)::placeholder,
+  html:not(.light):has(app-layout) :is(.p-select-label, .p-multiselect-label).p-placeholder {
+    color: var(--text-placeholder);
+    opacity: 1;
+  }
+
+  html:not(.light):has(app-layout) :is(
+    .form-control, .form-input, .form-select, .form-textarea, .search-bar, .input-shell,
+    .p-inputtext, .p-textarea, .p-select, .p-multiselect,
+    app-filter-panel input, app-filter-panel select
+  ):not(:is(.is-invalid, .p-invalid, [aria-invalid="true"], .ng-invalid.ng-touched)):is(:hover, :focus-within) {
+    border-color: var(--border-hover);
+  }
+
+  html:not(.light):has(app-layout) :is(
+    .form-control, .form-input, .form-select, .form-textarea, .p-inputtext, .p-textarea,
+    app-filter-panel input, app-filter-panel select
+  ):not(:is(.is-invalid, .p-invalid, [aria-invalid="true"], .ng-invalid.ng-touched)):focus,
+  html:not(.light):has(app-layout) :is(.p-select, .p-multiselect, .search-bar, .input-shell):not(:is(.is-invalid, .p-invalid, [aria-invalid="true"], .ng-invalid.ng-touched)):focus-within {
+    border-color: var(--brand-accent);
+  }
+
+  html:not(.light):has(app-layout) :is(table > thead > tr > th, .p-datatable-thead > tr > th) {
+    background-color: var(--table-header-bg);
+    color: var(--text-primary);
+  }
+
+  /* Let selection/hover states retain the preset's brand accents. */
+  html:not(.light):has(app-layout) .dropdown-menu {
+    --bs-dropdown-color: var(--text-primary);
+    --bs-dropdown-link-color: var(--text-primary);
+    --bs-dropdown-link-hover-color: var(--text-primary);
+    --bs-dropdown-link-hover-bg: var(--brand-tint);
+    --bs-dropdown-link-active-bg: var(--brand-primary);
+    --bs-dropdown-link-active-color: var(--text-primary);
+    --bs-dropdown-border-color: var(--border-subtle);
+  }
+}

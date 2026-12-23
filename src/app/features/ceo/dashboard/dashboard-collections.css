@@ -1,0 +1,33 @@
+.collections-legend { justify-content: flex-end; gap: 18px; margin-bottom: 14px; font-size: 12px; color: var(--text-secondary); }
+.collections-legend > span { gap: 6px; }
+.series-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand-primary); }
+.series-dot.insurer { background: var(--brand-secondary); }
+.collections-scroll { max-height: 360px; overflow-y: auto; scrollbar-gutter: stable; padding-inline-end: 6px; border-radius: 8px; }
+.collections-scroll:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 3px; }
+.collections-list { list-style: none; padding: 0; margin: 0; }
+.collection-row { display: grid; grid-template-columns: 65px minmax(30px, 1fr) minmax(110px, 135px); align-items: center; gap: 14px; padding-block: 12px; border-bottom: 1px solid var(--border-color-subtle); }
+.collection-row:last-child { border-bottom: 0; }
+.collection-date { font-size: 12px; font-weight: 550; color: var(--text-secondary); }
+.collection-plot { display: grid; gap: 6px; }
+.collection-track { height: 7px; border-radius: 5px; background: var(--brand-tint); overflow: hidden; }
+.collection-bar { display: block; height: 100%; background: var(--brand-primary); border-radius: inherit; }
+.collection-bar.insurer { background: var(--brand-secondary); }
+.collection-values { text-align: end; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.collection-values small { display: block; margin-top: 4px; color: var(--text-secondary); font-size: 11px; font-weight: 400; }
+.collections-empty { min-height: 260px; display: grid; align-content: center; justify-items: center; color: var(--text-secondary); gap: 10px; }
+.collections-empty > i { font-size: 36px; color: var(--brand-accent); }
+.collections-empty p { font-size: 14px; }
+.collections-card { display: flex; flex-direction: column; gap: 16px; }
+.collections-card .card-heading, .collections-legend { margin-bottom: 0; }
+.collection-breakdown { flex-shrink: 0; margin-block-start: auto; padding-block-start: 14px; border-block-start: 1px solid var(--border-color-subtle); }
+.breakdown-heading, .breakdown-shares, .breakdown-shares > div, .breakdown-shares dt { display: flex; align-items: center; gap: 8px; }
+.breakdown-heading, .breakdown-shares { justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+.breakdown-heading h3 { margin: 0; font-size: 12px; font-weight: 600; }
+.breakdown-heading > span { color: var(--text-secondary); font-size: 12px; }
+.breakdown-heading strong { margin-inline-start: 6px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.breakdown-track { display: flex; height: 8px; margin-block: 12px; background: var(--brand-tint); border-radius: 6px; overflow: hidden; }
+.breakdown-track > span { background: var(--brand-primary); }
+.breakdown-track > .insurer { background: var(--brand-secondary); }
+.breakdown-shares { margin: 0; font-size: 12px; }
+.breakdown-shares dt { color: var(--text-secondary); font-weight: 400; }
+.breakdown-shares dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }

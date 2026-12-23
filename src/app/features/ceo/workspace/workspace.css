@@ -45,7 +45,7 @@ button,
 }
 button.primary,
 .button.primary {
-  background: var(--mq-teal, #087e8b);
+  background: var(--brand-action-bg);
   color: white;
   border-color: transparent;
 }
@@ -57,7 +57,7 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid #2196ad;
+  outline: 3px solid var(--brand-accent);
   outline-offset: 3px;
 }
 input,
@@ -241,11 +241,11 @@ td:first-child {
 .bar {
   height: 8px;
   min-width: 1px;
-  background: #08899a;
+  background: var(--brand-primary);
   border-radius: 3px;
 }
 .bar.insurer {
-  background: #587ac7;
+  background: var(--brand-secondary);
 }
 .legend {
   display: flex;
@@ -258,11 +258,11 @@ td:first-child {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #08899a;
+  background: var(--brand-primary);
   margin-inline-end: 6px;
 }
 .dot.blue {
-  background: #587ac7;
+  background: var(--brand-secondary);
 }
 .modal-shell {
   position: fixed;
@@ -275,13 +275,18 @@ td:first-child {
   padding: 16px;
 }
 .dialog {
-  width: min(680px, 100%);
+  width: min(680px, calc(100vw - 32px));
+  margin: auto;
   max-height: calc(100dvh - 32px);
   overflow: auto;
   background: var(--bg-card, #fff);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-overlay);
   border-radius: 12px;
   padding: var(--ui-card-padding);
 }
+dialog.dialog::backdrop { background: var(--bg-overlay); }
 .dialog header {
   display: flex;
   justify-content: space-between;

@@ -1,3 +1,4 @@
+@if (showToolbar) {
 <div class="absence-toolbar">
   <button appButton="primary"
     class="btn btn-outline-primary"
@@ -12,7 +13,8 @@
     class="btn attention-toggle"
     type="button"
     [attr.aria-expanded]="queueOpen()"
-    (click)="queueOpen.set(!queueOpen())"
+    aria-haspopup="dialog" aria-controls="schedule-attention-dialog"
+    (click)="toggleQueue()"
   >
     {{ 'ABSENCE.NEEDS_ATTENTION'|translate }}
     <span class="count"
@@ -29,12 +31,9 @@
     <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
   </button>
 </div>
-@if (error()) {
-<p role="alert" class="absence-error">{{error()}}</p>
-} @if (success()) {
+}
+@if (success()) {
 <p role="status" class="absence-success">{{success()}}</p>
-} @if (loading() && cases()===null) {
-<app-table-loading />
 }
 <div class="absence-indicators">
   @for (absence of absences();track absence.id) { @if (!absence.withdrawn) {
@@ -45,17 +44,22 @@
   </button>
   } }
 </div>
-@if (queueOpen()) {
+<dialog #queueDialog id="schedule-attention-dialog" class="attention-dialog" aria-labelledby="attention-dialog-title"
+  (cancel)="closeQueue($event)" (close)="queueClosed()" (click)="queueBackdropClick($event)">
+  <header class="dialog-heading">
+    <h2 id="attention-dialog-title">{{ 'ABSENCE.NEEDS_ATTENTION'|translate }} ({{error()?'—':cases()?.length??'—'}})</h2>
+    <div class="attention-dialog-actions">
+      <button appButton="secondary" type="button" (click)="refresh()" [disabled]="loading()" [attr.aria-label]="'ABSENCE.REFRESH'|translate"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+      <button appButton="dismiss" type="button" class="close-dialog" autofocus data-close-attention (click)="closeQueue()" [disabled]="busy()" [attr.aria-label]="'ABSENCE.CLOSE'|translate">×</button>
+    </div>
+  </header>
+  <div class="dialog-body">
+    @if (error()) { <p role="alert" class="absence-error">{{error()}}</p> }
+    @if (loading() && cases()===null) { <app-table-loading /> }
 <section
   class="attention-queue"
   [attr.aria-label]="'ABSENCE.NEEDS_ATTENTION'|translate"
 >
-  <div class="queue-heading">
-    <h3>
-      {{ 'ABSENCE.NEEDS_ATTENTION'|translate }}
-      ({{error()?'—':cases()?.length??'—'}})
-    </h3>
-  </div>
   @if (!error() && cases()!==null) { @for (row of cases();track
   row.appointmentId) {
   <article class="attention-row" [attr.data-affected-id]="row.appointmentId">
@@ -85,7 +89,8 @@
   <app-table-empty [compact]="true" [hint]="'ABSENCE.NO_AFFECTED'|translate" />
   } }
 </section>
-}
+  </div>
+</dialog>
 
 <dialog
   #absenceDialog

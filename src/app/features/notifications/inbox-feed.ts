@@ -10,6 +10,7 @@ import { TableEmptyComponent, TableLoadingComponent } from '../../shared/table-u
 import { ClinicalClock } from '../doctor/clinical-clock';
 
 const icons: Record<string, string> = {
+  AssessmentClosureRequired: 'clipboard2-exclamation',
   AssessmentArrived: 'person-check', TreatmentArrived: 'person-check',
   PlanReady: 'clipboard2-check', ReviewRequested: 'file-earmark-medical',
   ReviewCompleted: 'file-earmark-check', ReviewCancelled: 'file-earmark-x',
@@ -24,6 +25,7 @@ const icons: Record<string, string> = {
   imports: [ActionButtonDirective, RouterLink, TableEmptyComponent, TableLoadingComponent, TranslateModule],
   templateUrl: './inbox-feed.html',
   styleUrl: './inbox-feed.css',
+  host: { '[class.inbox-preview]': 'preview()' },
 })
 export class InboxFeed {
   readonly preview = input(false);

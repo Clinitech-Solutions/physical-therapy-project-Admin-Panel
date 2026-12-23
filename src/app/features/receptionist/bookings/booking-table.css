@@ -1,1 +1,33 @@
-.appointment-preview{border:1px solid var(--border-color);border-radius:9px;overflow:hidden;margin-top:16px}.preview-caption{padding:9px 12px;background:var(--bg-elevated);font-size:.76rem;font-weight:600}.appointment-table-scroll{overflow:auto;max-height:310px}.appointment-table{width:100%;min-width:720px;table-layout:auto;font-size:.66rem;border-collapse:collapse;line-height:1.5}.appointment-table th,.appointment-table td{padding:7px 8px;text-align:start;border-bottom:1px solid var(--border-color-subtle,var(--border-color));vertical-align:top;white-space:nowrap}.appointment-table th{font-weight:500;color:var(--text-secondary);background:var(--bg-elevated)}.appointment-table tr:last-child td{border:0}.appointment-time{white-space:nowrap}.slot-status{background:var(--bg-elevated);color:var(--text-secondary)}.slot-status.available{background:var(--badge-success-bg);color:var(--badge-success-ink)}.slot-status.conflict{color:var(--badge-danger-ink);background:var(--badge-danger-bg)}
+.appointment-preview { border:1px solid var(--border-color);border-radius:10px;overflow:hidden;margin-top:16px;background:var(--bg-card); }
+.preview-caption { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:var(--bg-elevated);border-bottom:1px solid var(--border-color);font-size:13px;font-weight:600;color:var(--text-primary); }
+.preview-caption > span:first-child { display:flex;align-items:center;gap:8px; }
+.preview-caption i { color:var(--brand-accent); }
+.preview-count { display:grid;place-items:center;min-width:24px;min-height:24px;padding:2px 6px;border-radius:6px;background:var(--brand-tint);color:var(--brand-accent);font-size:12px;font-variant-numeric:tabular-nums; }
+.appointment-table-scroll { overflow:auto;max-height:340px;border-radius:0; }
+.booking-editor table.appointment-table.ui-data-table[data-ui-table] { width:100%;min-width:760px;table-layout:fixed;border-collapse:collapse;font-size:12px;line-height:1.5; }
+.appointment-number-column { width:4%; }
+.appointment-date-column { width:14%; }
+.appointment-day-column { width:6%; }
+.appointment-time-column { width:22%; }
+.appointment-duration-column { width:10%; }
+.appointment-doctor-column { width:14%; }
+.appointment-room-column { width:12%; }
+.appointment-status-column { width:18%; }
+.booking-editor .appointment-table.ui-data-table[data-ui-table] > :is(thead,tbody) > tr > :is(th,td) { padding:12px 8px;vertical-align:middle;text-align:start;white-space:normal;overflow-wrap:anywhere;border-bottom:1px solid var(--border-color);font-size:12px; }
+.booking-editor .appointment-table.ui-data-table[data-ui-table] > thead > tr > th { position:sticky;top:0;z-index:1;background:var(--bg-elevated);color:var(--text-secondary);font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;border-radius:0; }
+.booking-editor .appointment-table.ui-data-table[data-ui-table] > :is(thead,tbody) > tr > :is(.ui-count,.appointment-day,.appointment-duration,.ui-status) { text-align:center; }
+.booking-editor .appointment-table.ui-data-table[data-ui-table] > :is(thead,tbody) > tr > .ui-count { padding-inline:4px;color:var(--text-secondary);font-variant-numeric:tabular-nums; }
+.booking-editor .appointment-table.ui-data-table[data-ui-table] > tbody > tr:last-child > td { border-bottom:0; }
+.appointment-time-range { display:flex;flex-wrap:wrap;align-items:center;gap:3px 5px;font-variant-numeric:tabular-nums; }
+.appointment-time-range bdi { white-space:nowrap; }
+.appointment-time-range > span { color:var(--text-secondary); }
+.slot-status.ui-badge { min-height:26px;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:600;line-height:1.35;white-space:nowrap;background:var(--bg-elevated);color:var(--text-secondary); }
+.slot-status.available { background:var(--badge-success-bg);color:var(--badge-success-ink); }
+.slot-status.conflict { color:var(--badge-danger-ink);background:var(--badge-danger-bg); }
+@media screen and (max-width:900px) {
+  .appointment-table > colgroup { display:none; }
+  .booking-editor table.appointment-table.ui-data-table[data-ui-table] { min-width:0; }
+  .booking-editor .appointment-table.ui-data-table[data-ui-table] > tbody > tr > :is(td,.ui-count,.appointment-day,.appointment-duration,.ui-status) { padding:8px 2px;border:0;text-align:start; }
+  .slot-status.ui-badge { justify-self:start;white-space:normal; }
+  .appointment-table-scroll { max-height:420px; }
+}

@@ -1,4 +1,6 @@
 export const insuranceArabic:Record<string,string>={
+  'Back to delivered sessions':'العودة إلى الجلسات المنفذة',
+ 'Records':'سجلات',
  'Outstanding':'غير مسدد بالكامل',
  'No eligible submitted balance. Prepare monthly claims or view receipt history.':'لا يوجد رصيد مطالبات مقدم قابل للتحصيل. جهز المطالبات الشهرية أو افتح سجل الإيصالات.',
   'Submission batch':'دفعة التقديم',

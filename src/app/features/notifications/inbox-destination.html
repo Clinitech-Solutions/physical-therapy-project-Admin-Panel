@@ -10,6 +10,10 @@
       <button appButton="secondary" type="button" (click)="reload()">{{ 'INBOX.RETRY' | translate }}</button>
     }
     @if (target(); as item) {
+      @if (item.type === 'assessment') {
+        <h2>{{ 'INBOX.EVENTS.AssessmentClosureRequired.TITLE' | translate }} #{{ item.assessmentId }}</h2>
+        <p>{{ 'INBOX.LEGACY_ASSESSMENT_REVIEW' | translate }}</p>
+      }
       @if (item.type === 'booking') {
         <h2>{{ 'INBOX.EVENTS.PlanReady.TITLE' | translate }}</h2>
         @if (item.state === 'Bookable') {

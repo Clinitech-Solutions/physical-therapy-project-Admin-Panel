@@ -1,6 +1,7 @@
-import { Component, computed, inject, signal, HostListener } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, signal, untracked, ViewChild, HostListener } from '@angular/core';
+import { CommonModule, DOCUMENT } from '@angular/common';
+import { NavigationStart, Router, RouterModule } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService, UserRole } from '../../core/services/auth';
 import { LanguageService } from '../../core/services/language';
 import { TranslateModule } from '@ngx-translate/core';
@@ -55,9 +56,97 @@ export class Sidebar {
   
   isHovered = signal(false);
   isMobileOpen = signal(false);
+  readonly isOverlayMode = signal(false);
+  readonly hasFocus = signal(false);
+  readonly railExpanded = signal<boolean | null>(null);
+  readonly canHover = signal(false);
+  readonly expanded = computed(() => this.isOverlayMode() ? this.isMobileOpen()
+    : this.railExpanded() ?? (this.canHover() && (this.isHovered() || this.hasFocus())));
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
+  private opener?: HTMLElement;
+  @ViewChild('drawer', { static: true }) private drawer!: ElementRef<HTMLElement>;
+
+  constructor() {
+    inject(Router).events.pipe(takeUntilDestroyed()).subscribe(event => {
+      if (event instanceof NavigationStart) this.closeMobileMenu();
+    });
+    effect(() => {
+      this.langService.currentLang();
+      untracked(() => this.closeMobileMenu());
+    });
+    afterNextRender(() => {
+      // Phones keep the modal drawer in portrait and landscape; tablets retain their rail.
+      const media = this.document.defaultView!.matchMedia('(max-width: 600px), (max-width: 1000px) and (max-height: 500px)');
+      const hover = this.document.defaultView!.matchMedia('(hover: hover) and (pointer: fine)');
+      const updateMode = () => {
+        const leavingDrawer = this.isOverlayMode() && !media.matches;
+        this.closeMobileMenu();
+        this.isHovered.set(false);
+        this.hasFocus.set(false);
+        this.railExpanded.set(leavingDrawer ? false : null);
+        this.canHover.set(hover.matches);
+        this.isOverlayMode.set(media.matches);
+      };
+      updateMode();
+      media.addEventListener('change', updateMode);
+      hover.addEventListener('change', updateMode);
+      this.destroyRef.onDestroy(() => {
+        media.removeEventListener('change', updateMode);
+        hover.removeEventListener('change', updateMode);
+      });
+    });
+  }
+
+  toggleSidebar() {
+    if (this.isOverlayMode()) { this.closeMobileMenu(); return; }
+    this.railExpanded.set(!this.expanded());
+  }
+
+  toggleDrawer(trigger: HTMLElement) {
+    if (!this.isOverlayMode()) return;
+    if (this.isMobileOpen()) { this.closeMobileMenu(); return; }
+    this.opener = trigger;
+    this.isMobileOpen.set(true);
+    this.focusAfterRender(() => {
+      if (this.isMobileOpen()) this.drawer.nativeElement.querySelector<HTMLButtonElement>('.navigation-close')?.focus();
+    });
+  }
 
   @HostListener('document:keydown.escape')
-  closeMobileMenu() { this.isMobileOpen.set(false); }
+  closeMobileMenu() {
+    if (!this.isMobileOpen()) return;
+    this.isMobileOpen.set(false);
+    this.focusAfterRender(() => {
+      if (this.isMobileOpen()) return;
+      if (this.opener?.isConnected && this.opener.getClientRects().length) this.opener.focus();
+      else this.drawer.nativeElement.querySelector<HTMLElement>('.sidebar-logo-toggle')?.focus();
+    });
+  }
+
+  private focusAfterRender(focus: () => void) {
+    // Wait for the visibility/inert styles to reach the browser before moving focus.
+    afterNextRender(() => {
+      this.document.defaultView!.requestAnimationFrame(() => {
+        if (!this.destroyRef.destroyed) focus();
+      });
+    }, { injector: this.injector });
+  }
+
+  trapFocus(event: KeyboardEvent) {
+    if (!this.isMobileOpen() || event.key !== 'Tab') return;
+    const controls = Array.from(this.drawer.nativeElement.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), [tabindex="0"]'))
+      .filter(element => element.getClientRects().length && !element.closest('[hidden], [inert]'));
+    const first = controls[0], last = controls.at(-1);
+    if (!controls.includes(this.document.activeElement as HTMLElement)) { event.preventDefault(); (event.shiftKey ? last : first)?.focus(); }
+    else if (event.shiftKey && this.document.activeElement === first) { event.preventDefault(); last?.focus(); }
+    else if (!event.shiftKey && this.document.activeElement === last) { event.preventDefault(); first?.focus(); }
+  }
+
+  onFocusOut(event: FocusEvent) {
+    if (!this.drawer.nativeElement.contains(event.relatedTarget as Node | null)) this.hasFocus.set(false);
+  }
 
   navItems = computed<NavItem[]>(() => {
     const role = this.auth.currentRole();
@@ -76,10 +165,15 @@ export class Sidebar {
   });
 
   onMouseEnter() {
-    this.isHovered.set(true);
+    if (!this.isOverlayMode() && this.canHover()) {
+      // A logo collapse lasts for that pointer visit; later hovers still expand the rail.
+      if (this.railExpanded() === false) this.railExpanded.set(null);
+      this.isHovered.set(true);
+    }
   }
 
   onMouseLeave() {
     this.isHovered.set(false);
+    if (!this.document.activeElement?.matches(':focus-visible')) this.hasFocus.set(false);
   }
 }

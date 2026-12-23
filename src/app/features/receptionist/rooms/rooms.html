@@ -1,5 +1,6 @@
 <div class="receptionist-page rooms-container fade-in">
-  <div class="page-actions">
+  <header class="page-actions reception-page-header">
+    <h2 class="reception-page-title">{{ 'RECEPTIONIST.ROOMS_TITLE' | translate }}</h2>
     <button appButton="primary" actionSize="compact" type="button"
       class="btn btn-primary btn-sm d-flex align-items-center gap-2"
       (click)="openAddRoomModal()"
@@ -8,7 +9,7 @@
       <i class="bi bi-plus-lg" aria-hidden="true"></i
       ><span>{{ 'RECEPTIONIST.ADD_ROOM' | translate }}</span>
     </button>
-  </div>
+  </header>
   @if (loading()) {
   <app-table-loading />
   } @if (error()) {

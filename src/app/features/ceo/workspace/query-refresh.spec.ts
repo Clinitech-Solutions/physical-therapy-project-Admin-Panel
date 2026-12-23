@@ -15,6 +15,19 @@ describe('Merged CEO query refresh', () => {
     { component: InsuranceManagementComponent, path: '/InsuranceCompanies/Search', name: 'companies' },
     { component: Reports, path: '/ceo/reports/patient-collections', name: 'reports' },
   ]) {
+    it(`resets ${screen.name} to page one when resizing without dropping applied filters`,()=>{
+      const params=new BehaviorSubject(convertToParamMap({search:'Applied',page:'3',pageSize:'10'}));
+      const router={navigate:vi.fn().mockResolvedValue(true)};
+      TestBed.configureTestingModule({imports:[TranslateModule.forRoot()],providers:[provideHttpClient(),provideHttpClientTesting(),{provide:ActivatedRoute,useValue:{queryParamMap:params}},{provide:Router,useValue:router},{provide:ElementRef,useValue:new ElementRef(document.createElement('div'))}]});
+      const c=TestBed.runInInjectionContext(()=>new screen.component()),http=TestBed.inject(HttpTestingController);
+      if(c instanceof Reports)http.expectOne(r=>r.url.endsWith('/ceo/report-options')).flush({companies:[],clinicians:[]});
+      const read=http.expectOne(r=>r.url.endsWith(screen.path));expect(read.request.params.get('pageSize')).toBe('10');read.flush({items:[],total:60,page:3,pageSize:10});
+      c.resize(25);expect(router.navigate).toHaveBeenCalled();
+      expect(router.navigate.mock.calls.at(-1)![1].queryParams).toMatchObject({search:'Applied',page:1,pageSize:25});
+      params.next(convertToParamMap({search:'Applied',page:'1',pageSize:'25'}));
+      const resized=http.expectOne(r=>r.url.endsWith(screen.path));expect(resized.request.params.get('pageSize')).toBe('25');expect(resized.request.params.get('page')).toBe('1');
+      resized.flush({items:[],total:60,page:1,pageSize:25});expect(c.chips.some(chip=>chip[0]==='pageSize')).toBe(false);http.verify();
+    });
     it(`preserves ${screen.name} drafts during refresh and paging, and resets them for a new scope`, () => {
       const params = new BehaviorSubject(convertToParamMap({search:'Applied',page:'2'}));
       TestBed.configureTestingModule({imports:[TranslateModule.forRoot()],providers:[

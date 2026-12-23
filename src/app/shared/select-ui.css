@@ -1,0 +1,38 @@
+/* One arrow treatment for native and Bootstrap single-select controls.
+   Only arrow properties take precedence over component background/padding shorthands;
+   each page retains its own surface, dimensions, typography and focus styles. */
+:root {
+  --ui-select-arrow-inset: 14px;
+  --ui-select-arrow-width: 14px;
+  --ui-select-text-clearance: 40px;
+  --ui-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10' viewBox='0 0 14 10'%3E%3Cpath d='m2 3 5 5 5-5' fill='none' stroke='%23B8CBE0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+html.light {
+  --ui-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10' viewBox='0 0 14 10'%3E%3Cpath d='m2 3 5 5 5-5' fill='none' stroke='%2352718F' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* Multiple selects and list boxes retain their native presentation. */
+select:not([multiple]):is(:not([size]), [size="0"], [size="1"]) {
+  appearance: none !important;
+  background-image: var(--ui-select-arrow), var(--bs-form-select-bg-icon, none) !important;
+  background-repeat: no-repeat !important;
+  background-size: var(--ui-select-arrow-width) 10px, 16px 16px !important;
+  background-position: right var(--ui-select-arrow-inset) center, right var(--ui-select-text-clearance) center !important;
+  padding-inline-end: calc(var(--ui-select-text-clearance) + var(--ui-select-validation-space, 0px)) !important;
+}
+select:not([multiple]):is(:not([size]), [size="0"], [size="1"]):dir(rtl) {
+  background-position: left var(--ui-select-arrow-inset) center, left var(--ui-select-text-clearance) center !important;
+}
+
+/* Leave room for Bootstrap's separate validation icon without hiding it. */
+select.form-select:is(.is-invalid, .is-valid),
+.was-validated select.form-select:is(:invalid, :valid) {
+  --ui-select-validation-space: 24px;
+}
+
+@media (forced-colors: active) {
+  select:not([multiple]):is(:not([size]), [size="0"], [size="1"]) {
+    appearance: auto !important;
+    background-image: none !important;
+  }
+}

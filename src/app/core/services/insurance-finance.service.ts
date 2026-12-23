@@ -7,7 +7,7 @@ import { CourseFinanceService, FinancialIntent } from './course-finance.service'
 import { ReceptionError, ReceptionEvents } from './reception-api';
 
 export interface InsuranceFilters {
-  companyId?: number; serviceMonth?: string; companySearch?: string; search?: string; claimReference?: string;
+  pageSize?: number; companyId?: number; serviceMonth?: string; companySearch?: string; search?: string; claimReference?: string;
   paymentState?: string; claimStatus?: string; from?: string; to?: string; type?: string; pricingMode?: string;
   status?: string; appointmentStatus?: string; sessionStatus?: string; planId?: string; clinicianId?: string;
 }
@@ -33,13 +33,13 @@ export class InsuranceFinanceService {
   private readonly http=inject(HttpClient);private readonly grouped=inject(GroupedBillingService);
   readonly operations=inject(CourseFinanceService);private readonly events=inject(ReceptionEvents);
   private readonly url=`${environment.apiUrl}/Finance/insurance`;
-  private params(q:InsuranceFilters,page=1,pageSize=20) { return this.grouped.params({...q,dateBasis:'Invoice'},page,pageSize); }
+  private params(q:InsuranceFilters,page=1,pageSize?:number) { const {pageSize: scopedSize,...filters}=q; return this.grouped.params({...filters,dateBasis:'Invoice'},page,pageSize ?? scopedSize ?? 20); }
   companies(q:InsuranceFilters,page=1) { return this.http.get<CompanyPage>(`${this.url}/companies`,{params:this.params(q,page)}); }
   account(company:number,q:InsuranceFilters,page=1) { return this.http.get<MonthAccount>(`${this.url}/companies/${company}/account`,{params:this.params(q,page)}); }
-  sessions(company:number,patient:number,q:InsuranceFilters,page=1) { return this.http.get<InsurerSessionPage>(`${this.url}/companies/${company}/patients/${patient}/sessions`,{params:this.params(q,page,10)}); }
+  sessions(company:number,patient:number,q:InsuranceFilters,page=1,pageSize=10) { return this.http.get<InsurerSessionPage>(`${this.url}/companies/${company}/patients/${patient}/sessions`,{params:this.params(q,page,pageSize)}); }
   selection(company:number,q:InsuranceFilters) { return this.http.get<InsurerSession[]>(`${this.url}/companies/${company}/selection`,{params:this.params(q)}); }
   statementData(company:number,q:InsuranceFilters) { return this.http.get<InsurerSession[]>(`${this.url}/companies/${company}/statement-data`,{params:this.params(q)}); }
-  history(q:InsuranceFilters,page=1) { return this.http.get<ReceiptHistory>(`${this.url}/receipts`,{params:this.params(q,page)}); }
+  history(q:InsuranceFilters,page=1,pageSize?:number) { return this.http.get<ReceiptHistory>(`${this.url}/receipts`,{params:this.params(q,page,pageSize)}); }
   statement(company:number,q:InsuranceFilters) { return this.http.get(`${this.url}/companies/${company}/statement`,{params:this.params(q),responseType:'blob'}); }
   receipt(id:number) { return this.http.get<ChequeReceipt>(`${this.url}/cheques/${id}`).pipe(map(value=>this.validReceipt(value))); }
   preview(request:ChequeDraft,key:string) { return this.http.post<ChequePreview>(`${this.url}/cheques/preview`,{...request,idempotencyKey:key}).pipe(timeout(20000)); }

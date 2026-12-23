@@ -1,6 +1,16 @@
 <section class="billing-workspace" [attr.dir]="locale.language === 'ar-EG' ? 'rtl' : 'ltr'" aria-labelledby="app-page-title">
-  <header class="page-actions">
-    <div class="export app-action-group"><label class="sr-only" for="billing-export">{{ t('Export') }}</label><select id="billing-export" [(ngModel)]="exportKind"><option value="patients">{{ t('Patient summaries') }}</option><option value="invoices">{{ t('Invoice detail') }}</option></select><button appButton="secondary" type="button" (click)="export()" [disabled]="exporting || loading()">{{ t('Export') }} <i class="bi bi-download" aria-hidden="true"></i></button><app-print-button [prepare]="preparePrint" [disabled]="loading()||!result()" /></div>
+  <header class="page-actions billing-export-toolbar">
+    <div class="export-choice">
+      <label class="sr-only" for="billing-export">{{ t('Export') }}</label>
+      <select id="billing-export" [(ngModel)]="exportKind">
+        <option value="patients">{{ t('Patient summaries') }}</option>
+        <option value="invoices">{{ t('Invoice detail') }}</option>
+      </select>
+    </div>
+    <div class="export app-action-group">
+      <button appButton="secondary" type="button" (click)="export()" [disabled]="exporting || loading()">{{ t('Export') }} <i class="bi bi-download" aria-hidden="true"></i></button>
+      <app-print-button [prepare]="preparePrint" [disabled]="loading()||!result()" />
+    </div>
   </header>
   @if (result(); as data) {
     <dl class="summary-strip">
@@ -38,7 +48,7 @@
   </form>
   @if (optionsError()) { <p class="error" role="alert">{{ locale.label(optionsError()) }} <button appButton="secondary" type="button" (click)="loadOptions()">{{ t('Retry') }}</button></p> }
   <div class="chips">@for (chip of chips; track chip.key+chip.value) { <button appButton="secondary" type="button" (click)="remove(chip.key,chip.value)" [attr.aria-label]="t('Remove filter')+': '+chip.label">{{ chip.label }} <span aria-hidden="true">×</span></button> }</div>
-  <p class="scope-note"><strong>{{ t('Filtered patient totals') }}</strong> / {{ t(applied.dateBasis) }} / Africa/Cairo @if (applied.dateBasis==='Collection') { <span> / {{ t('Period receipts shown separately') }}</span> }</p>
+  <!-- <p class="scope-note"><strong>{{ t('Filtered patient totals') }}</strong> / {{ t(applied.dateBasis) }} / Africa/Cairo @if (applied.dateBasis==='Collection') { <span> / {{ t('Period receipts shown separately') }}</span> }</p> -->
   @if (error()) { <div class="error" role="alert">{{ locale.label(error()) }} <button appButton="secondary" type="button" (click)="refresh()">{{ t('Retry') }}</button></div> }
   @if (loading() && !result()) { <app-table-loading /> }
   @if (result(); as data) {
@@ -46,7 +56,7 @@
     <div class="patient-table ui-table-scroll" tabindex="0" [attr.aria-label]="t('Patient accounts')">
     <table [attr.aria-busy]="loading()" class="billing-patient-table" appTable="cards" cardSize="wide" style="--table-min-width:1150px"><colgroup><col class="patient-column"><col class="count-column"><col class="amount-column" span="3"><col class="remaining-column"><col class="actions-column"></colgroup><thead><tr><th class="ui-identity">{{t('Patient')}}</th><th class="ui-count">{{t('Matching invoices')}}</th><th class="ui-money">{{t('Agreed')}}</th><th class="ui-money">{{t('Patient liability')}}</th><th class="ui-money">{{t('Patient receipts')}}</th><th class="ui-money">{{t('Remaining')}}</th><th class="ui-actions">{{t('Actions')}}</th></tr></thead><tbody>
       @for (patient of data.items; track patient.patientId) {
-        <tr class="patient-row" [class.open]="expanded.has(patient.patientId)">
+        <tr class="patient-row">
           <td class="ui-identity"><div class="identity">
             <span class="avatar" aria-hidden="true">{{ initials(patient.name) }}</span>
             <div class="patient-identity">
@@ -61,38 +71,77 @@
           <td class="amount remaining" [attr.data-label]="t('Remaining')"><div class="balance-value"><strong><bdi class="money-value" [attr.dir]="locale.language==='ar-EG'?'rtl':'ltr'">{{ money(patient.amounts.patientRemaining) }}</bdi></strong><span class="status ui-badge" [id]="'patient-balance-status-'+patient.patientId" [class.settled]="patient.patientStatus==='Settled'">{{ t(patient.patientStatus) }}</span></div></td>
           <td class="actions">
             <div class="patient-actions app-action-group">
-              <button appButton="secondary" actionSize="compact" type="button" class="expand" (click)="toggle(patient.patientId)" [attr.aria-expanded]="expanded.has(patient.patientId)" [attr.aria-controls]="'invoices-'+patient.patientId" [attr.aria-label]="t(expanded.has(patient.patientId) ? 'Hide invoices' : 'View invoices')+' '+patient.name"><i class="bi" [class.bi-chevron-down]="expanded.has(patient.patientId)" [class.bi-chevron-right]="!expanded.has(patient.patientId) && locale.language!=='ar-EG'" [class.bi-chevron-left]="!expanded.has(patient.patientId) && locale.language==='ar-EG'" aria-hidden="true"></i>{{ t(expanded.has(patient.patientId) ? 'Hide invoices' : 'View invoices') }}</button>
+              <button appButton="secondary" actionSize="compact" type="button" class="expand" (click)="openInvoices(patient.patientId)" aria-haspopup="dialog" aria-controls="patient-invoices-dialog" [attr.data-patient-invoices]="patient.patientId" [attr.aria-label]="t('View invoices')+' '+patient.name"><i class="bi bi-receipt" aria-hidden="true"></i>{{ t('View invoices') }}</button>
               <button appButton="primary" actionSize="compact" type="button" class="collect" (click)="chooseInvoice(patient.patientId)" [disabled]="collectionLocked || patient.amounts.patientRemaining<=0" [attr.aria-describedby]="collectionLocked ? 'patient-collect-reason-'+patient.patientId : patient.amounts.patientRemaining<=0 ? 'patient-balance-status-'+patient.patientId : null">{{ t('Collect') }}</button>
             </div>
             @if (collectionLocked) { <small class="collection-restriction" [id]="'patient-collect-reason-'+patient.patientId">{{ t('Reconcile collection first') }}</small> }
           </td>
         </tr>
-        @if (expanded.has(patient.patientId)) {
-          <tr class="invoice-expansion ui-expanded"><td colspan="7"><div [id]="'invoices-'+patient.patientId">
-            @if (expansions()[patient.patientId]; as expanded) {
-              @if (expanded.loading && !expanded.data) { <app-table-loading /> }
-              @if (expanded.error) { <p class="error" role="alert">{{ locale.label(expanded.error) }} <button appButton="secondary" type="button" (click)="loadInvoices(patient.patientId)">{{ t('Retry') }}</button></p> }
-              @if (expanded.data; as detail) {
-                <div class="ui-table-scroll" tabindex="0" [attr.aria-label]="t('Matching invoices')"><table [attr.aria-busy]="expanded.loading" class="invoice-detail-table" appTable="scroll">
-                  <thead><tr><th class="ui-reference">{{ t('Invoice') }}</th><th class="ui-money">{{ t('Patient liability') }}</th><th class="ui-money">{{ t('Patient receipts') }}</th><th class="ui-money">{{ t('Remaining') }}</th><th class="ui-actions">{{ t('Actions') }}</th></tr></thead>
-                  <tbody>@for (invoice of detail.items; track invoice.id) {
-                    <tr class="invoice-line">
-                      <td class="invoice-reference"><strong>{{ invoice.reference }}</strong><small>{{ locale.date(invoice.createdAt) }} <span class="status ui-badge">{{ t(invoice.status) }}</span></small></td>
-                      <td class="amount" [attr.data-label]="t('Patient liability')">{{ money(invoice.amounts.patientLiability) }}</td>
-                      <td class="amount" [attr.data-label]="t('Patient receipts')">{{ money(invoice.amounts.patientReceipts) }}</td>
-                      <td class="amount remaining" [attr.data-label]="t('Remaining')"><strong>{{ money(invoice.amounts.patientRemaining) }}</strong></td>
-                      <td><div class="invoice-actions app-action-group"><button appButton="secondary" type="button" (click)="invoiceAction.emit({id:invoice.id,collect:false})" [attr.aria-label]="t('View details')+' '+invoice.reference">{{ t('View') }}</button><button appButton="primary" type="button" class="primary" (click)="invoiceAction.emit({id:invoice.id,collect:true})" [disabled]="collectionLocked || !!invoice.collectionBlockedReason" [title]="t(collectionLocked ? 'Reconcile collection first' : invoice.collectionBlockedReason || 'Patient share only')" [attr.aria-describedby]="'collect-reason-'+invoice.id" >{{ t('Collect') }}</button>@if (collectionLocked || invoice.collectionBlockedReason) { <small [id]="'collect-reason-'+invoice.id">{{ t(collectionLocked ? 'Reconcile collection first' : invoice.collectionBlockedReason || '') }}</small> }</div></td>
-                    </tr>
-                  } @empty {<tr><td colspan="5"><app-table-empty [compact]="true" /></td></tr>}</tbody>
-                </table></div>
-                <app-table-pager [disabled]="expansions()[patient.patientId]?.loading || false" [compact]="true" [total]="detail.matchingInvoices" [page]="detail.page" [pageSize]="detail.pageSize" [label]="t('invoices')" (pageChange)="loadInvoices(patient.patientId,$event)" />
-              }
-            }
-          </div></td></tr>
-        }
+
       } @empty { <tr><td colspan="7"><app-table-empty [canClear]="chips.length>0" (clear)="clear()" /></td></tr> }
     </tbody></table></div>
     <app-table-pager [disabled]="loading()" [total]="data.matchingPatients" [page]="data.page" [pageSize]="data.pageSize" [label]="t('patients')" (pageChange)="turn($event)" />
   }
   <p class="scope-note historical-note">{{ t('Open details for saved funding, service and account information.') }}</p>
+  <dialog #invoiceDialog id="patient-invoices-dialog" class="patient-invoices-dialog"
+    aria-labelledby="patient-invoices-title" aria-describedby="patient-invoices-scope"
+    (close)="invoiceDialogClosed()">
+    <header class="invoice-dialog-header">
+      <h2 id="patient-invoices-title">{{ t('Matching invoices') }}@if (selectedPatient(); as patient) { <span>{{ patient.name }}</span> }</h2>
+      <button appButton="dismiss" type="button" class="invoice-dialog-close" autofocus
+        [attr.aria-label]="t('Close')" (click)="closeInvoices()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </header>
+    <div class="invoice-dialog-body">
+      @if (selectedPatient(); as patient) {
+        <div class="invoice-dialog-context">
+          <span class="funding ui-badge ui-badge-secondary">{{ t(patient.funding) }}</span>
+          @if (patient.phone) { <span dir="ltr">{{ patient.phone }}</span> }
+          <span id="patient-invoices-scope">{{ t('Matching scope only') }}</span>
+        </div>
+        <dl class="invoice-dialog-totals">
+          <div><dt>{{ t('Patient liability') }}</dt><dd>{{ money(patient.amounts.patientLiability) }}</dd></div>
+          <div><dt>{{ t('Patient receipts') }}</dt><dd>{{ money(patient.amounts.patientReceipts) }}</dd></div>
+          <div><dt>{{ t('Remaining') }}</dt><dd>{{ money(patient.amounts.patientRemaining) }}</dd></div>
+        </dl>
+        @if (expansions()[patient.patientId]; as invoices) {
+          @if (invoices.loading && !invoices.data) { <app-table-loading /> }
+          @if (invoices.error) {
+            <p class="error" role="alert">{{ locale.label(invoices.error) }}
+              <button appButton="secondary" type="button" (click)="loadInvoices(patient.patientId,invoices.data?.page ?? 1)">{{ t('Retry') }}</button>
+            </p>
+          }
+          @if (invoices.data; as detail) {
+            <div class="ui-table-scroll invoice-dialog-table" tabindex="0" [attr.aria-label]="t('Matching invoices')">
+              <table [attr.aria-busy]="invoices.loading" class="invoice-detail-table" appTable="cards" cardSize="wide" style="--table-min-width:780px">
+                <thead><tr>
+                  <th class="ui-reference">{{ t('Invoice') }}</th><th class="ui-money">{{ t('Patient liability') }}</th>
+                  <th class="ui-money">{{ t('Patient receipts') }}</th><th class="ui-money">{{ t('Remaining') }}</th><th class="ui-actions">{{ t('Actions') }}</th>
+                </tr></thead>
+                <tbody>
+                  @for (invoice of detail.items; track invoice.id) {
+                    <tr class="invoice-line">
+                      <td class="invoice-reference ui-reference"><strong>{{ invoice.reference }}</strong><small>{{ locale.date(invoice.createdAt) }} <span class="status ui-badge">{{ t(invoice.status) }}</span></small></td>
+                      <td class="amount ui-money" [attr.data-label]="t('Patient liability')">{{ money(invoice.amounts.patientLiability) }}</td>
+                      <td class="amount ui-money" [attr.data-label]="t('Patient receipts')">{{ money(invoice.amounts.patientReceipts) }}</td>
+                      <td class="amount remaining ui-money" [attr.data-label]="t('Remaining')"><strong>{{ money(invoice.amounts.patientRemaining) }}</strong></td>
+                      <td class="ui-actions"><div class="invoice-actions app-action-group">
+                        <button appButton="secondary" type="button" (click)="selectInvoice(invoice,false)" [attr.aria-label]="t('View details')+' '+invoice.reference">{{ t('View') }}</button>
+                        <button appButton="primary" type="button" class="primary" (click)="selectInvoice(invoice,true)"
+                          [disabled]="collectionLocked || !!invoice.collectionBlockedReason"
+                          [title]="t(collectionLocked ? 'Reconcile collection first' : invoice.collectionBlockedReason || 'Patient share only')"
+                          [attr.aria-describedby]="collectionLocked || invoice.collectionBlockedReason ? 'collect-reason-'+invoice.id : null">{{ t('Collect') }}</button>
+                        @if (collectionLocked || invoice.collectionBlockedReason) { <small [id]="'collect-reason-'+invoice.id">{{ t(collectionLocked ? 'Reconcile collection first' : invoice.collectionBlockedReason || '') }}</small> }
+                      </div></td>
+                    </tr>
+                  } @empty { <tr><td colspan="5"><app-table-empty [compact]="true" /></td></tr> }
+                </tbody>
+              </table>
+            </div>
+            <app-table-pager [disabled]="invoices.loading" [compact]="true" [total]="detail.matchingInvoices"
+              [page]="detail.page" [pageSize]="detail.pageSize" [label]="t('invoices')" (pageChange)="loadInvoices(patient.patientId,$event)" />
+          }
+        }
+      }
+    </div>
+  </dialog>
 </section>

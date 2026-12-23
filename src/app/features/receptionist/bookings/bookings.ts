@@ -25,14 +25,14 @@ import {
 } from "../../../shared/receptionist-locale";
 import { Component, signal, computed, inject, OnInit, ViewChild, DestroyRef } from "@angular/core";
 import { ReceptionWarnings } from '../../../core/services/reception-warnings';
-import { clinicInstant, clinicWeek } from '../../../core/services/clinic-booking-time';
+import { clinicInstant, clinicWeek, suggestedClinicStart } from '../../../core/services/clinic-booking-time';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RoomRecord } from '../../../core/models/room-api.model';
 import { CommonModule } from "@angular/common";
 import { ActivatedRoute, RouterModule } from "@angular/router";
 import { TranslateModule } from "@ngx-translate/core";
 import { FormsModule } from "@angular/forms";
-import { firstValueFrom, Subscription, Subject, takeUntil } from "rxjs";
+import { firstValueFrom, interval, Subscription, Subject, takeUntil } from "rxjs";
 import { HttpErrorResponse } from '@angular/common/http';
 import { MessageService } from "primeng/api";
 import { SelectModule } from "primeng/select";
@@ -82,7 +82,7 @@ import { BillingService } from "../../../core/services/billing.service";
     PatientProfileComponent,
   ],
   templateUrl: "./bookings.html",
-  styleUrls: ["./bookings.css", "./booking-layout.css", "./booking-controls.css", "./booking-table.css", "./booking-financial.css"],
+  styleUrls: ["./bookings.css", "./booking-layout.css", "./booking-controls.css", "./booking-table.css", "./booking-financial.css", "./booking-time.css", "./booking-assessment.css"],
 })
 export class BookingsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute, { optional: true });
@@ -117,17 +117,64 @@ export class BookingsComponent implements OnInit {
   get maxBookingSessions() { return Math.min(this.chosenPlan?.remainingSessions ?? 1, this.bookingContext()?.remainingApprovedSessions ?? 200); }
   get canPreview(): boolean {
     const context = this.bookingContext();
-    if (!context || this.bookingBusy() || this.contextLoading() || this.hasUnresolvedBooking || this.clinicianService.loading() || this.roomAvailabilityLoading() || this.roomAvailabilityError()) return false;
+    if (!context || this.hasOpenAssessment || this.bookingBusy() || this.contextLoading() || this.hasUnresolvedBooking || this.clinicianService.loading() || this.roomAvailabilityLoading() || this.roomAvailabilityError()) return false;
     if (context.hasCompletedAssessment && (!this.chosenPlan || this.maxBookingSessions <= 0 || context.isInsurance && !context.insuranceApproved)) return false;
     if(context.hasCompletedAssessment && !this.chosenPlan?.frequencyPerWeek)return false;
-    if (!this.selectedDoctorId || !this.selectedRoomId || !this.bookingDates.length || this.bookingMode === 'plan' && this.planSessionCount > this.maxBookingSessions) return false;
+    if (!this.selectedDoctorId || !this.selectedRoomId || !this.bookingDates.length || this.hasPastBookingStart || this.bookingMode === 'plan' && this.planSessionCount > this.maxBookingSessions) return false;
     return this.isWaivedAssessment || (this.assessmentCharge === 'Paid' || context.hasCompletedAssessment) &&
       (!!this.agreement || Number(this.unitPrice) > 0) && this.deposit >= 0 && (this.deposit === 0 || !!this.paymentMethod) &&
       (this.discountType === 'None' || this.discountValue >= 0 && (this.discountType !== 'Percent' || this.discountValue <= 100));
   }
-  get bookingDates(): Date[] { try{return this.bookingMode === 'plan' ? this.generateBulkDates() : this.scheduledDate && Number.isFinite(this.scheduledDate.getTime()) ? [clinicInstant(this.scheduledDate)] : [];}catch{return [];} }
+  private timeInputEmpty = false;
+  get hasOpenAssessment() { return !!this.bookingContext()?.openAssessments?.length; }
+  readonly assessmentReminderLoading = signal(false);
+  readonly assessmentReminderError = signal('');
+  async followUpOpenAssessment() {
+    const context = this.bookingContext();
+    if (!context || this.assessmentReminderLoading()) return;
+    const generation = this.contextGeneration;
+    this.assessmentReminderLoading.set(true); this.assessmentReminderError.set('');
+    try {
+      const openAssessments = await firstValueFrom(this.bookingApi.followUpAssessment(context.patientId).pipe(takeUntil(this.patientChanged), takeUntilDestroyed(this.destroyRef)));
+      if (generation === this.contextGeneration && context.patientId === this.bookingContext()?.patientId) this.bookingContext.update(current => current ? { ...current, openAssessments } : null);
+    } catch (error) {
+      if (generation === this.contextGeneration && context.patientId === this.bookingContext()?.patientId) this.assessmentReminderError.set(apiError(error));
+    } finally { if (generation === this.contextGeneration) this.assessmentReminderLoading.set(false); }
+  }
+  refreshAssessmentStatus() {
+    if (!this.selectedPatientId || this.bookingBusy() || this.hasUnresolvedBooking) return;
+    this.bookingApi.invalidatePatient(Number(this.selectedPatientId));
+    void this.onPatientChange(this.selectedPatientId);
+  }
+  get bookingDates(): Date[] { if(this.timeInputEmpty)return [];try{return this.bookingMode === 'plan' ? this.generateBulkDates() : this.scheduledDate && Number.isFinite(this.scheduledDate.getTime()) ? [clinicInstant(this.scheduledDate)] : [];}catch{return [];} }
   get bookingDate() { return this.bookingMode === 'plan' ? this.planStartDate : this.scheduledDate; }
   get bookingTime() { return this.bookingMode === 'plan' ? this.planPreferredTime : this.scheduledDate; }
+  get bookingTimeValue(): string {
+    const time = this.bookingTime;
+    return !this.timeInputEmpty && time && Number.isFinite(time.getTime()) ? `${String(time.getHours()).padStart(2,'0')}:${String(time.getMinutes()).padStart(2,'0')}` : '';
+  }
+  get hasPastBookingStart(): boolean { return this.bookingDates.some(date => date.getTime() <= Date.now()); }
+  onTimeInputChange(value: string) {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) {
+      this.timeInputEmpty = true;
+      this.refreshRoomAvailability();
+      return;
+    }
+    const [hours, minutes] = value.split(':').map(Number);
+    const time = new Date(this.bookingTime ?? suggestedClinicStart());
+    time.setHours(hours, minutes, 0, 0);
+    this.onBookingTimeChange(time);
+  }
+  adjustBookingTime(minutes: number) {
+    if (this.bookingBusy() || this.hasUnresolvedBooking) return;
+    const date = new Date(this.bookingDate ?? suggestedClinicStart());
+    const time = this.bookingTime ?? date;
+    date.setHours(time.getHours(), time.getMinutes() + minutes, 0, 0);
+    this.timeInputEmpty = false;
+    if (this.bookingMode === 'plan') { this.planStartDate = date; this.planPreferredTime = new Date(date); }
+    else this.scheduledDate = date;
+    this.refreshRoomAvailability();
+  }
   onBookingDateChange(date: Date | null) {
     if (this.bookingMode === 'plan') this.planStartDate = date;
     else if (!date) this.scheduledDate = null;
@@ -135,9 +182,10 @@ export class BookingsComponent implements OnInit {
     this.refreshRoomAvailability();
   }
   onBookingTimeChange(time: Date | null) {
+    this.timeInputEmpty = !time;
     if (this.bookingMode === 'plan') this.planPreferredTime = time;
     else if (!time) this.scheduledDate = null;
-    else { const date = new Date(this.scheduledDate ?? new Date()); date.setHours(time.getHours(), time.getMinutes(), 0, 0); this.scheduledDate = date; }
+    else { const date = new Date(this.scheduledDate ?? suggestedClinicStart()); date.setHours(time.getHours(), time.getMinutes(), 0, 0); this.scheduledDate = date; }
     this.refreshRoomAvailability();
   }
   get bookingWeekDays() { return [1, 2, 3, 4, 5, 6, 0].map(value => this.localizedWeekDays.find(day => day.value === value)!); }
@@ -155,7 +203,7 @@ export class BookingsComponent implements OnInit {
   get appointmentRows() {
     return this.summaryQuote?.appointments ?? this.bookingDates.map(date => ({startTime: date.toISOString(), endTime: new Date(date.getTime() + 3600000).toISOString(), conflicts: null}));
   }
-  formatWeekday(value: string) { return new Date(value).toLocaleDateString(this.locale.language, {weekday: 'short'}); }
+  formatWeekday(value: string) { return new Date(value).toLocaleDateString(this.locale.language, {timeZone:'Africa/Cairo',weekday:'short'}); }
   syncAgreement() {
     const agreement = this.agreement;
     this.pricingMode = agreement?.pricingMode ?? (this.bookingContext()?.isInsurance ? 'Package' : 'PerSession');
@@ -166,7 +214,10 @@ export class BookingsComponent implements OnInit {
   paymentMethod: BookingPaymentMethod | null = null;
   installments: { dueDate: string; amount: number | null }[] = [];
   readonly paymentMethods: BookingPaymentMethod[] = ['Cash', 'Visa', 'Online'];
-  get scheduledEndDate(): Date | null { return this.scheduledDate ? new Date(this.scheduledDate.getTime() + 3600000) : null; }
+  get scheduledEndDate(): Date | null {
+    try { return !this.timeInputEmpty && this.scheduledDate ? new Date(clinicInstant(this.scheduledDate).getTime() + 3600000) : null; }
+    catch { return null; }
+  }
   selectedPlanId: number | null = null;
   readonly bulkProgress = signal<number[]>([]);
   messageService = inject(MessageService);
@@ -226,7 +277,7 @@ export class BookingsComponent implements OnInit {
 
   private selectionSnapshot() {
     return JSON.stringify([this.selectedPlanId, this.selectedDoctorId, this.selectedRoomId, this.bookingMode,
-      this.scheduledDate, this.planStartDate, this.planPreferredTime, this.planSessionCount, this.selectedDays,
+      this.scheduledDate, this.planStartDate, this.planPreferredTime, this.timeInputEmpty, this.planSessionCount, this.selectedDays,
       this.assessmentCharge, this.pricingMode, this.unitPrice, this.packagePrice, this.discountType, this.discountValue, this.deposit,
       this.paymentMethod, this.installments]);
   }
@@ -237,7 +288,7 @@ export class BookingsComponent implements OnInit {
     this.roomAvailabilityRequest?.unsubscribe();
     this.preview.set(null); this.availableRoomRecords.set([]); this.roomAvailabilityError.set('');
     const dates = this.bookingDates;
-    if (!this.bookingContext() || !dates.length || dates.some(date => !Number.isFinite(date.getTime()))) {
+    if (!this.bookingContext() || this.hasOpenAssessment || !dates.length || dates.some(date => !Number.isFinite(date.getTime()))) {
       this.roomAvailabilityLoading.set(false); if (!preserveSelection) this.selectedRoomId = ''; return;
     }
     this.roomAvailabilityLoading.set(true);
@@ -265,6 +316,9 @@ export class BookingsComponent implements OnInit {
   }
 
   ngOnInit() {
+    if (typeof window !== 'undefined') interval(30000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.hasOpenAssessment && !this.contextLoading() && !this.assessmentReminderLoading()) this.refreshAssessmentStatus();
+    });
     this.refreshPatients();
     const params = this.route?.snapshot?.queryParamMap;
     const patient = params?.get('patientId');
@@ -278,13 +332,13 @@ export class BookingsComponent implements OnInit {
   selectedDoctorId: string = "";
   selectedRoomId: string = "";
   sessionType: SessionType = "Assessment";
-  scheduledDate: Date | null = new Date();
+  scheduledDate: Date | null = suggestedClinicStart();
 
   // Treatment Plan State Variables
   bookingMode: "single" | "plan" = "single";
   planSessionCount: number = 1;
-  planStartDate: Date | null = new Date();
-  planPreferredTime: Date | null = new Date();
+  planStartDate: Date | null = new Date(this.scheduledDate!);
+  planPreferredTime: Date | null = new Date(this.scheduledDate!);
 
   weekDays = [
     { label: "Sat", value: 6 },
@@ -425,8 +479,10 @@ export class BookingsComponent implements OnInit {
     const generation = ++this.contextGeneration;
     this.clinicianGeneration++;
     this.patientChanged.next(); this.planChanged.next();
+    this.assessmentReminderLoading.set(false);
     this.clinicianService.loading.set(false); this.clinicianService.error.set(null);
     this.bookingContext.set(null); this.preview.set(null); this.selectedPlanId = null;
+    this.assessmentReminderError.set('');
     this.refreshRoomAvailability();
     this.selectedDoctorId = ''; this.selectedRoomId = ''; this.bookingMode = 'single'; this.bookingError.set('');
     this.assessmentCharge = null; this.unitPrice = null; this.packagePrice = null; this.discount = 0; this.deposit = 0; this.paymentMethod = null; this.installments = [];
@@ -438,6 +494,11 @@ export class BookingsComponent implements OnInit {
       const context = await firstValueFrom(this.bookingApi.context(numericId(this.selectedPatientId)).pipe(takeUntil(this.patientChanged), takeUntilDestroyed(this.destroyRef)));
       if (generation !== this.contextGeneration) return;
       this.bookingContext.set(context);
+      if (context.openAssessments?.length) {
+        this.sessionType = context.hasCompletedAssessment ? 'Session' : 'Assessment';
+        if (context.openAssessments.some(a => a.requiresSeniorResponse && !a.notificationSent)) await this.followUpOpenAssessment();
+        return;
+      }
       this.allPatients.update(patients => patients.map(p => p.id === String(context.patientId)
         ? { ...p, nameEn: context.patientName, nameAr: context.patientName, gender: context.gender, paymentType: context.paymentType, insuranceCompanyName: context.insuranceCompanyName } : p));
       this.sessionType = context.hasCompletedAssessment ? 'Session' : 'Assessment';
@@ -516,6 +577,8 @@ export class BookingsComponent implements OnInit {
     };
   }
   private bookingErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse && error.error?.title === 'Booking.AssessmentAlreadyBooked')
+      return this.bookingRuleLabel('AssessmentAlreadyBooked');
     if (error instanceof HttpErrorResponse && error.error?.title === 'Booking.Validation' && typeof error.error.detail === 'string')
       return error.error.detail.split(',').map((code: string) => this.bookingRuleLabel(code.trim())).join('\n');
     return error instanceof ReceptionError ? this.locale.text(error.key, error.message) : apiError(error);
@@ -523,14 +586,19 @@ export class BookingsComponent implements OnInit {
   get previewIsCurrent(): boolean {
     try { return !!this.preview() && this.previewFingerprint === JSON.stringify(this.buildBooking()); } catch { return false; }
   }
-  get canConfirm(): boolean { return this.previewIsCurrent && !!this.preview()?.canSave && !this.bookingBusy() && !this.hasUnresolvedBooking && !this.contextLoading() && !this.roomAvailabilityLoading() && !this.roomAvailabilityError(); }
+  get canConfirm(): boolean { return !this.hasOpenAssessment && this.previewIsCurrent && !!this.preview()?.canSave && !this.bookingBusy() && !this.hasUnresolvedBooking && !this.contextLoading() && !this.roomAvailabilityLoading() && !this.roomAvailabilityError(); }
   async previewBooking() {
-    if (this.bookingBusy() || this.hasUnresolvedBooking) return;
+    if (this.bookingBusy() || this.hasUnresolvedBooking || this.hasOpenAssessment) return;
     this.bookingBusy.set(true); this.bookingError.set(''); this.preview.set(null);
     try {
       const request = this.buildBooking();
       const preview = await firstValueFrom(this.bookingApi.preview(request));
       this.previewFingerprint = JSON.stringify(request); this.preview.set(preview);
+      if (preview.errors.includes('AssessmentAlreadyBooked')) {
+        this.bookingApi.invalidatePatient(request.patientId);
+        const context = await firstValueFrom(this.bookingApi.context(request.patientId));
+        this.bookingContext.set(context);
+      }
       if(!preview.canSave)this.warnings.show([...new Set([...preview.errors,...preview.appointments.flatMap(a=>a.conflicts)])].map(code=>this.bookingRuleLabel(code)).join('\n'));
     } catch (error) { this.bookingError.set(this.bookingErrorMessage(error)); this.warnings.show(this.bookingError()); }
     finally { this.bookingBusy.set(false); }
@@ -553,6 +621,12 @@ export class BookingsComponent implements OnInit {
       const context = await firstValueFrom(this.bookingApi.context(request.patientId));
       if (Number(this.selectedPatientId) === request.patientId) { this.bookingContext.set(context); this.syncAgreement(); }
     } catch (error) {
+      if (error instanceof HttpErrorResponse && error.error?.title === 'Booking.AssessmentAlreadyBooked') {
+        this.preview.set(null);
+        const openAssessments = error.error?.details?.openAssessments;
+        if (Array.isArray(openAssessments)) this.bookingContext.update(context => context ? { ...context, openAssessments } : null);
+        this.bookingApi.invalidatePatient(request.patientId);
+      }
       this.bookingError.set(this.lastReceipt()?.idempotencyKey === request.idempotencyKey
         ? this.locale.text('BOOKING_SAVED_CONTEXT_FAILED', 'Booking saved. Patient information could not refresh; do not book again.')
         : this.bookingApi.uncertainKey() ? this.locale.text('BOOKING_RECONCILE_REQUIRED', 'The booking outcome is unknown. Reconcile it before retrying.')
@@ -577,6 +651,7 @@ export class BookingsComponent implements OnInit {
     if (this.bookingBusy() || this.bookingApi.uncertainKey()) return;
     this.contextGeneration++; this.clinicianGeneration++;
     this.patientChanged.next(); this.planChanged.next();
+    this.assessmentReminderLoading.set(false); this.assessmentReminderError.set('');
     this.selectedPatientId = ''; this.selectedDoctorId = ''; this.selectedRoomId = ''; this.selectedPlanId = null;
     this.bookingChanged.set(false);
     this.availabilityChanged.set(false);
@@ -584,6 +659,7 @@ export class BookingsComponent implements OnInit {
     this.discount = 0; this.discountType = 'None'; this.discountValue = 0; this.deposit = 0; this.paymentMethod = null; this.installments = [];
     this.clinicianService.loading.set(false); this.clinicianService.error.set(null);
     this.bookingContext.set(null); this.preview.set(null); this.bookingMode = 'single'; this.bookingError.set(''); this.lastReceipt.set(null);
+    this.timeInputEmpty = false;this.scheduledDate = suggestedClinicStart();this.planStartDate = new Date(this.scheduledDate);this.planPreferredTime = new Date(this.scheduledDate);
     this.refreshRoomAvailability();
     this.contextLoading.set(false);
   }
@@ -693,6 +769,7 @@ export class BookingsComponent implements OnInit {
   formatTime(value?: string) {
     return value
       ? new Date(value).toLocaleTimeString(this.locale.language, {
+          timeZone: 'Africa/Cairo',
           hour: "2-digit",
           minute: "2-digit",
         })

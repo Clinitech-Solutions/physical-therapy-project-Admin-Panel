@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription, auditTime, tap } from 'rxjs';
+import { Subscription, auditTime, interval, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from './auth';
 import { ClinicConnection } from './clinic-connection';
@@ -26,7 +26,8 @@ export interface InboxVisit {
   startsAt: string;
 }
 export interface InboxTarget {
-  type: 'booking' | 'review' | 'absence' | 'insurance' | 'appointments';
+  type: 'booking' | 'review' | 'absence' | 'insurance' | 'appointments' | 'assessment';
+  assessmentId?: number;
   patientId?: number;
   planId?: number;
   reviewId?: number;
@@ -68,6 +69,10 @@ export class NotificationInbox {
       this.revision.update(value => value + 1);
     });
     this.destroy.onDestroy(() => this.badgeRequest?.unsubscribe());
+    // Keep persisted reminders visible when a live connection is unavailable.
+    if (typeof window !== 'undefined') interval(30000).pipe(takeUntilDestroyed(this.destroy)).subscribe(() => {
+      if (this.auth.currentUser()) this.refreshBadge();
+    });
     this.refreshBadge();
   }
 
@@ -79,7 +84,9 @@ export class NotificationInbox {
       next: state => {
         if (request !== this.generation) return;
         this.badgeFailed.set(false);
+        const previous = this.badge();
         this.badge.set(state);
+        if (previous.through !== state.through || previous.unread !== state.unread) this.revision.update(value => value + 1);
       },
       error: () => { if (request === this.generation) this.badgeFailed.set(true); }
     });
