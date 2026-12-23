@@ -201,7 +201,7 @@ export class BookingsComponent implements OnInit {
   get summaryQuote() { return this.previewIsCurrent ? this.preview() : null; }
   get summaryFinancial() { return this.summaryQuote?.financial ?? this.agreement ?? null; }
   get appointmentRows() {
-    return this.summaryQuote?.appointments ?? this.bookingDates.map(date => ({startTime: date.toISOString(), endTime: new Date(date.getTime() + 3600000).toISOString(), conflicts: null}));
+    return this.summaryQuote?.appointments ?? this.bookingDates.map(date => ({startTime: date.toISOString(), endTime: new Date(date.getTime() + (this.isNewPatient ? 0 : 3600000)).toISOString(), conflicts: null}));
   }
   formatWeekday(value: string) { return new Date(value).toLocaleDateString(this.locale.language, {timeZone:'Africa/Cairo',weekday:'short'}); }
   syncAgreement() {
@@ -215,7 +215,7 @@ export class BookingsComponent implements OnInit {
   installments: { dueDate: string; amount: number | null }[] = [];
   readonly paymentMethods: BookingPaymentMethod[] = ['Cash', 'Visa', 'Online'];
   get scheduledEndDate(): Date | null {
-    try { return !this.timeInputEmpty && this.scheduledDate ? new Date(clinicInstant(this.scheduledDate).getTime() + 3600000) : null; }
+    try { return !this.isNewPatient && !this.timeInputEmpty && this.scheduledDate ? new Date(clinicInstant(this.scheduledDate).getTime() + 3600000) : null; }
     catch { return null; }
   }
   selectedPlanId: number | null = null;
@@ -298,7 +298,7 @@ export class BookingsComponent implements OnInit {
       this.roomAvailabilityLoading.set(false); this.selectedRoomId = ''; return;
     }
     this.roomAvailabilityLoading.set(true);
-    this.roomAvailabilityRequest = this.roomService.availability(dates.map(date => date.toISOString())).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.roomAvailabilityRequest = this.roomService.availability(dates.map(date => date.toISOString()), this.isNewPatient ? 'Assessment' : 'Session').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: rooms => {
         if (generation !== this.roomAvailabilityGeneration) return;
         this.availableRoomRecords.set(rooms); this.roomAvailabilityLoading.set(false);

@@ -226,5 +226,12 @@ describe('ScheduleComponent API Unit Tests', () => {
       expect(component.canRecordNoShow({...visit,status:'NoShow'})).toBe(false);
     } finally { vi.useRealTimers(); }
   });
+  it('uses server eligibility for assessment no-show instead of the approximate time or device clock', () => {
+    const visit = { id: 701, patientId: 1, appointmentType: 'Assessment', status: 'Pending', startTime: '2000-01-01T08:00:00Z', endTime: '2000-01-01T08:00:00Z' };
+    expect(component.canRecordNoShow(visit)).toBe(false);
+    expect(component.canRecordNoShow({ ...visit, canMarkNoShow: false })).toBe(false);
+    expect(component.canRecordNoShow({ ...visit, canMarkNoShow: true })).toBe(true);
+    expect(component.canRecordNoShow({ ...visit, canMarkNoShow: true, actualCheckIn: visit.startTime })).toBe(false);
+  });
 
 });

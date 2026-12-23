@@ -43,7 +43,7 @@ describe('Rendered patient-first booking controls', () => {
     http.expectNone(() => true);
   });
   it('renders current occupancy separately from availability for the selected future appointment', async () => {
-    await select(); const component = fixture.componentInstance;
+    await select(false, true); const component = fixture.componentInstance;
     component.refreshRoomAvailability();
     http.expectOne(`${url}/Rooms/availability`).flush([{ id: 1, name: 'Room', capacity: 2, isActive: true,
       status: 'Occupied', availableForRequestedTimes: true, currentLoad: 1 }]);
@@ -54,7 +54,7 @@ describe('Rendered patient-first booking controls', () => {
     expect(fixture.nativeElement.querySelector('[data-room-slot-availability]').textContent).toContain(ar.RECEPTIONIST.UI.ROOM_SLOT_AVAILABLE);
     expect(fixture.nativeElement.querySelector('[data-room-current-occupancy]').textContent).toContain('1 / 2');
   });
-  it('shows explicit cash Free/Paid controls, keeps pricing through language changes and renders a read-only end', async () => {
+  it('shows assessment charge choices and approximate arrival in both languages without a fixed duration or end', async () => {
     await select();
     const choice: HTMLSelectElement = fixture.nativeElement.querySelector('select[name="assessmentCharge"]');
     expect(choice).toBeTruthy(); expect(fixture.nativeElement.querySelector('input[name="unitPrice"]')).toBeNull();
@@ -67,12 +67,22 @@ describe('Rendered patient-first booking controls', () => {
     price.value = '175.50'; price.dispatchEvent(new Event('input')); await fixture.whenStable();
     TestBed.inject(TranslateService).use('ar'); await fixture.whenStable();
     expect(fixture.componentInstance.unitPrice).toBe(175.5); expect(fixture.nativeElement.textContent).toContain(ar.RECEPTIONIST.UI.ASSESSMENT_CHARGE);
-    expect(fixture.nativeElement.querySelector('[data-calculated-end]').tagName).toBe('OUTPUT');
+    expect(fixture.nativeElement.querySelector('[data-calculated-end]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.appointment-duration')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain(ar.RECEPTIONIST.UI.ASSESSMENT_APPROXIMATE_ARRIVAL);
+    expect(fixture.nativeElement.textContent).not.toContain(ar.RECEPTIONIST.UI.BOOKING_60_MINUTES);
     expect(fixture.nativeElement.querySelector('input[name="endTime"]')).toBeNull();
     const refreshedChoice: HTMLSelectElement = fixture.nativeElement.querySelector('select[name="assessmentCharge"]');
     refreshedChoice.value = 'Free'; refreshedChoice.dispatchEvent(new Event('change')); await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('input[name="unitPrice"]')).toBeNull();
     expect(fixture.componentInstance.unitPrice).toBeNull();
+  });
+  it('keeps the fixed duration and calculated end for treatment appointments', async () => {
+    await select(false, true);
+    expect(fixture.nativeElement.querySelector('[data-calculated-end]').tagName).toBe('OUTPUT');
+    expect(fixture.nativeElement.querySelector('.appointment-duration').textContent).toContain(en.RECEPTIONIST.UI.BOOKING_DURATION);
+    expect(fixture.nativeElement.textContent).toContain(en.RECEPTIONIST.UI.BOOKING_60_MINUTES);
+    expect(fixture.componentInstance.scheduledEndDate).not.toBeNull();
   });
   it('shows the insurance assessment waiver policy without collecting a price, deposit or payment', async () => {
     await select(true);
@@ -116,7 +126,7 @@ describe('Rendered patient-first booking controls', () => {
     expect(fixture.nativeElement.querySelector('.insurance-facts').textContent).toContain('4');
   });
   it('changes single date and time together while retaining a fixed one-hour duration', async () => {
-    await select();const component=fixture.componentInstance;
+    await select(false, true);const component=fixture.componentInstance;
     component.scheduledDate=new Date(2030,1,4,18,30);component.onBookingDateChange(new Date(2030,1,8));
     http.expectOne(`${url}/Rooms/availability`).flush([]);
     expect(component.scheduledDate?.getHours()).toBe(18);expect(component.scheduledDate?.getMinutes()).toBe(30);
@@ -124,7 +134,7 @@ describe('Rendered patient-first booking controls', () => {
     expect(component.scheduledDate?.getDate()).toBe(8);expect(component.scheduledEndDate!.getTime()-clinicInstant(component.scheduledDate!).getTime()).toBe(3600000);
   });
   it('uses direct time entry and quick adjustments while rechecking room availability',async()=>{
-    await select();const component=fixture.componentInstance;
+    await select(false, true);const component=fixture.componentInstance;
     component.scheduledDate=new Date(2030,1,4,18,30);fixture.changeDetectorRef.markForCheck();fixture.detectChanges();
     const time:HTMLInputElement=fixture.nativeElement.querySelector('#booking-time');
     expect(time.type).toBe('time');time.value='19:05';time.dispatchEvent(new Event('input'));await fixture.whenStable();

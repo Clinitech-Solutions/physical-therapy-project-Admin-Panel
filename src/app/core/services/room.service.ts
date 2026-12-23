@@ -92,8 +92,8 @@ export class RoomService {
   load() {
     this.list().subscribe({ error: () => {} });
   }
-  availability(startsAt: string[]) {
-    return this.http.post<unknown>(`${this.url}/availability`, { startsAt }).pipe(map(value => {
+  availability(startsAt: string[], appointmentType: 'Session' | 'Assessment' = 'Session') {
+    return this.http.post<unknown>(`${this.url}/availability`, { startsAt, ...(appointmentType === 'Assessment' ? { appointmentType } : {}) }).pipe(map(value => {
       if (!Array.isArray(value)) throw new ReceptionError('ROOM_RESPONSE_PENDING', 'Room availability could not be verified.');
       return value.map(decodeRoom);
     }));
