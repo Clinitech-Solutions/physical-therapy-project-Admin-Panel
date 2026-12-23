@@ -34,6 +34,17 @@ describe('Reception room and clinician integration contracts', () => {
     rooms.load(); http.expectOne(`${url}/Rooms`).flush([{ displayName: 'Legacy' }]);
     expect(rooms.rooms()).toEqual([]); expect(rooms.error()).toBeTruthy();
   });
+  it('decodes selected-time availability without replacing current physical occupancy or historical review records', async () => {
+    const result = firstValueFrom(rooms.availability(['2030-02-04T10:00:00Z']));
+    http.expectOne(`${url}/Rooms/availability`).flush([{ id: 1, name: 'Therapy', capacity: 2, isActive: true,
+      status: 'Occupied', currentLoad: 1, availableForRequestedTimes: true,
+      occupants: [{ appointmentId: 10, patientName: 'Current patient', clinicianName: 'Doctor', state: 'Treating' }],
+      visitIssues: [{ appointmentId: 9, patientName: 'Historical patient', status: 'Completed', actualCheckIn: '2026-12-22T10:00:00Z', actualCheckOut: null }] }]);
+    const [room] = await result;
+    expect(room.status).toBe('Occupied'); expect(room.availableForRequestedTimes).toBe(true); expect(room.currentLoad).toBe(1);
+    expect(room.occupants?.[0].appointmentId).toBe(10); expect(room.visitIssues?.[0].appointmentId).toBe(9);
+    expect(room.visitIssues?.[0].actualCheckOut).toBeNull();
+  });
   it('keeps read failures visible and supports an explicit retry', () => {
     rooms.load(); http.expectOne(`${url}/Rooms`).flush({}, {status: 403, statusText: 'Forbidden'});
     expect(rooms.error()).toBeTruthy(); expect(rooms.loading()).toBe(false);

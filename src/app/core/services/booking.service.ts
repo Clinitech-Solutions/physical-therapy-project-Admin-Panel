@@ -146,15 +146,21 @@ export class BookingService {
   }
   preview(request: BookingRequest) { return this.http.post<BookingPreview>(`${this.url}/preview`, request).pipe(map(quote => {
     if(!Array.isArray(quote?.appointments) || quote.appointments.length!==request.startsAt.length || !quote.appointments.every((a,index)=>
-      new Date(a.startTime).getTime()===new Date(request.startsAt[index]).getTime() && new Date(a.endTime).getTime()-new Date(a.startTime).getTime()===3600000 && Array.isArray(a.conflicts)))
+      new Date(a.startTime).getTime()===new Date(request.startsAt[index]).getTime() && this.validTiming(a, request.treatmentPlanId == null) && Array.isArray(a.conflicts)))
       throw new ReceptionError('BOOKING_QUOTE_UNVERIFIED','Booking rows could not be verified. Review every appointment before confirming.');
     if (!quote || ![quote.totalAmount, quote.patientAmount, quote.insuranceAmount, quote.deposit, quote.remainingAmount, quote.discountAmount].every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0))
       throw new ReceptionError('BOOKING_QUOTE_UNVERIFIED', 'Booking amounts could not be verified. Refresh the booking details or contact your administrator.');
     return quote;
   })); }
-  private receipt(value: BookingReceipt): BookingReceipt {
+  private validTiming(row: { startTime: string; endTime: string; timingMode?: string }, assessment = true) {
+    const duration = new Date(row.endTime).getTime() - new Date(row.startTime).getTime();
+    return Number.isFinite(duration) && (row.timingMode === 'ApproximateArrival'
+      ? assessment && duration >= 0
+      : (row.timingMode === undefined || row.timingMode === 'FixedDuration') && duration === 3600000);
+  }
+  private receipt(value: BookingReceipt, assessment?: boolean): BookingReceipt {
     if (value?.outcome !== 'Committed' || !value.idempotencyKey || !Array.isArray(value.appointments) || !value.appointments.length ||
-      !value.appointments.every(a => Number.isSafeInteger(a.id) && a.id > 0 && new Date(a.endTime).getTime() - new Date(a.startTime).getTime() === 3600000) ||
+      !value.appointments.every(a => Number.isSafeInteger(a.id) && a.id > 0 && this.validTiming(a, assessment ?? a.treatmentPlanSessionId == null)) ||
       !Array.isArray(value.invoiceIds) || value.invoiceIds.length !== value.appointments.length || !value.invoiceIds.every(id => Number.isSafeInteger(id) && id > 0) ||
       ![value.totalAmount, value.patientAmount, value.insuranceAmount, value.paidAmount, value.remainingAmount].every(amount => Number.isFinite(amount) && amount >= 0) ||
       Math.abs(value.totalAmount - value.patientAmount - value.insuranceAmount) > 0.001 || Math.abs(value.remainingAmount - value.patientAmount + value.paidAmount) > 0.001) {
@@ -168,7 +174,7 @@ export class BookingService {
       if (this.uncertainKey() && this.uncertainKey() !== request.idempotencyKey) throw new Error('Reconcile the pending booking first.');
       this.setKey(request.idempotencyKey);
       return this.http.post<BookingReceipt>(this.url, request).pipe(
-        map(value => { if (value?.idempotencyKey !== request.idempotencyKey) throw new Error('Booking outcome could not be verified: returned identity mismatch.'); return this.receipt(value); }),
+        map(value => { if (value?.idempotencyKey !== request.idempotencyKey) throw new Error('Booking outcome could not be verified: returned identity mismatch.'); return this.receipt(value, request.treatmentPlanId == null); }),
         tap(() => { this.invalidatePatient(request.patientId); this.setKey(null); this.events.changed.next('appointments'); }),
         catchError(error => {
           // A confirmed validation rejection rolled back the transaction. Timeouts and unreadable success responses remain unknown.

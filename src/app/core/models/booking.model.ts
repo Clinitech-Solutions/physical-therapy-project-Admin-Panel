@@ -37,7 +37,7 @@ export interface BookingRequest {
   discountType?: 'None' | 'Percent' | 'Fixed'; discountValue?: number;
 }
 export interface BookingPreview {
-  canSave: boolean; appointments: { startTime: string; endTime: string; conflicts: string[] }[]; errors: string[];
+  canSave: boolean; appointments: { startTime: string; endTime: string; timingMode?: 'FixedDuration' | 'ApproximateArrival'; conflicts: string[] }[]; errors: string[];
   totalAmount: number; patientAmount: number; insuranceAmount: number; deposit: number; remainingAmount: number; waiverReason: string | null;
   financial?: CourseFinancialSummary | null; discountAmount?: number;
 }
@@ -66,7 +66,7 @@ export interface InsuranceAccounts {
   receivables: InsuranceReceivable[];
 }
 export interface BookingReceipt {
-  idempotencyKey: string; patientId: number; outcome: 'Committed'; appointments: { id: number; treatmentPlanSessionId: number | null; startTime: string; endTime: string }[];
+  idempotencyKey: string; patientId: number; outcome: 'Committed'; appointments: { id: number; treatmentPlanSessionId: number | null; startTime: string; endTime: string; timingMode?: 'FixedDuration' | 'ApproximateArrival' }[];
   invoiceIds: number[]; totalAmount: number; patientAmount: number; insuranceAmount: number; paidAmount: number;
   remainingAmount: number; waiverReason: string | null; installments: { dueDate: string; amount: number }[];
 }

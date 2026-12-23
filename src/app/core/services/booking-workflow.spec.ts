@@ -43,19 +43,61 @@ describe('Patient-first booking workflow', () => {
   }
   async function preview() {
     http.match(`${url}/Rooms/availability`).forEach(request => request.flush([{ id: 1, name: 'Room', capacity: 1, isActive: true, status: 'Available' }]));
-    const pending = component.previewBooking(); const request = http.expectOne(`${url}/Bookings/preview`); request.flush({...quote,appointments:request.request.body.startsAt.map((time:string)=>({startTime:time,endTime:new Date(new Date(time).getTime()+3600000).toISOString(),conflicts:[]}))}); await pending; return request;
+    const pending = component.previewBooking(); const request = http.expectOne(`${url}/Bookings/preview`); request.flush({...quote,appointments:request.request.body.startsAt.map((time:string)=>({startTime:time,endTime:new Date(new Date(time).getTime()+(request.request.body.treatmentPlanId == null ? 0 : 3600000)).toISOString(),timingMode:request.request.body.treatmentPlanId == null ? 'ApproximateArrival' : 'FixedDuration',conflicts:[]}))}); await pending; return request;
   }
   it('loads only the patient directory before selection', () => {
     component.ngOnInit(); http.expectOne(r => r.url.endsWith('/Bookings/patients')).flush({ items: [], pageNumber: 1, totalPages: 1, hasNextPage: false });
     http.expectNone(r => /Bookings|Users|Insurance|TreatmentPlan|Assessments|Billing|Rooms|Appointments/.test(r.url));
   });
-  it('updates available rooms in the background while retaining the selected room for review', async () => {
+  it('clears a selected room when an occupancy refresh removes it from availability', async () => {
     await select(); component.refreshRoomAvailability(true);
     const request = http.expectOne(`${url}/Rooms/availability`);
-    expect(request.request.body).toEqual({ startsAt: ['2030-02-04T10:00:00.000Z'] });
+    expect(request.request.body).toEqual({ startsAt: ['2030-02-04T10:00:00.000Z'], appointmentType: 'Assessment' });
     request.flush([{ id: 2, name: 'Free', capacity: 1, isActive: true, status: 'Available' }]);
     expect(component.availableRooms().map(room => room.id)).toEqual(['2']);
-    expect(component.selectedRoomId).toBe('1');
+    expect(component.selectedRoomId).toBe('');
+    expect(component.canPreview).toBe(false); expect(component.canConfirm).toBe(false);
+  });
+  it('retains a selected room when it is still available after a background refresh', async () => {
+    await select(); component.refreshRoomAvailability(true);
+    http.expectOne(`${url}/Rooms/availability`).flush([{ id: 1, name: 'Room', capacity: 1, isActive: true, status: 'Available' }]);
+    expect(component.selectedRoomId).toBe('1'); expect(component.selectedRoomAvailable).toBe(true);
+  });
+  it('allows a future available slot in a room occupied now while preserving its physical occupancy', async () => {
+    await select(); component.refreshRoomAvailability(true);
+    http.expectOne(`${url}/Rooms/availability`).flush([{ id: 1, name: 'Room', capacity: 1, isActive: true,
+      status: 'Occupied', availableForRequestedTimes: true, currentLoad: 1,
+      occupants: [{ appointmentId: 9, patientName: 'Current patient', clinicianName: 'Clinician', state: 'Treating' }] }]);
+    expect(component.selectedRoomId).toBe('1'); expect(component.selectedRoomAvailable).toBe(true);
+    expect(component.selectedBookingRoom).toMatchObject({ status: 'Occupied', currentLoad: 1 });
+    component.assessmentCharge = 'Paid'; component.unitPrice = 100;
+    await preview(); expect(component.canConfirm).toBe(true);
+  });
+  it('rejects unavailable times even in empty rooms and never offers inactive or maintenance rooms', async () => {
+    await select(); component.refreshRoomAvailability(true);
+    http.expectOne(`${url}/Rooms/availability`).flush([
+      { id: 1, name: 'Reserved', capacity: 1, isActive: true, status: 'Available', availableForRequestedTimes: false, currentLoad: 0 },
+      { id: 2, name: 'Maintenance', capacity: 1, isActive: true, status: 'Maintenance', availableForRequestedTimes: true },
+      { id: 3, name: 'Inactive', capacity: 1, isActive: false, status: 'Available', availableForRequestedTimes: true }
+    ]);
+    expect(component.availableRooms()).toEqual([]); expect(component.selectedRoomId).toBe('');
+  });
+  it('blocks a stale selection and clears its preview while availability is loading or fails', async () => {
+    await select(); component.assessmentCharge = 'Paid'; component.unitPrice = 100; await preview();
+    expect(component.canConfirm).toBe(true);
+    component.refreshRoomAvailability(true);
+    expect(component.preview()).toBeNull(); expect(component.canPreview).toBe(false); expect(component.canConfirm).toBe(false);
+    http.expectOne(`${url}/Rooms/availability`).flush({}, { status: 503, statusText: 'Unavailable' });
+    expect(component.selectedRoomId).toBe(''); expect(component.canPreview).toBe(false); expect(component.canConfirm).toBe(false);
+  });
+  it('cannot preview or confirm a room that is no longer available even if its ID is retained', async () => {
+    await select(); component.assessmentCharge = 'Paid'; component.unitPrice = 100; await preview();
+    component.refreshRoomAvailability(true);
+    http.expectOne(`${url}/Rooms/availability`).flush([]);
+    component.selectedRoomId = '1';
+    expect(component.canPreview).toBe(false); expect(component.canConfirm).toBe(false);
+    await component.previewBooking(); await component.submitBooking();
+    http.expectNone(`${url}/Bookings/preview`); http.expectNone(`${url}/Bookings`);
   });
   it('ignores an older room-availability request when the chosen time changes', async () => {
     await select(); component.refreshRoomAvailability();
@@ -83,12 +125,36 @@ describe('Patient-first booking workflow', () => {
     TestBed.inject(ClinicianService).clinicians.update(list => [...list, { id: 'wrong-gender', name: 'Wrong', gender: 'Female', roles: ['Senior'] }, { id: 'wrong-role', name: 'Wrong', gender: 'Male', roles: ['Doctor'] }]);
     expect(component.filteredDoctors.map(d => d.id)).toEqual(['senior']);
   });
-  it('offers a cash assessment choice without inventing a price and calculates a 60 minute end', async () => {
+  it('offers a cash assessment choice and approximate arrival without a fixed end', async () => {
     await select(); expect(component.assessmentCharge).toBeNull(); expect(component.unitPrice).toBeNull();
-    expect(component.scheduledEndDate?.toISOString()).toBe('2030-02-04T11:00:00.000Z');
+    expect(component.scheduledEndDate).toBeNull();
+    expect(component.appointmentRows[0].endTime).toBe(component.appointmentRows[0].startTime);
     component.assessmentCharge = 'Paid'; component.unitPrice = 150;
     const request = await preview(); expect(request.request.body).toMatchObject({ assessmentCharge: 'Paid', unitPrice: 150, deposit: 0 });
     expect(request.request.body).not.toHaveProperty('endTime');
+    expect(component.preview()?.appointments[0].timingMode).toBe('ApproximateArrival');
+  });
+  it('accepts and reconciles an assessment receipt with an approximate arrival and no reserved duration', async () => {
+    const api = TestBed.inject(BookingService);
+    const result = firstValueFrom(api.create({ idempotencyKey: 'approximate-assessment' } as never));
+    http.expectOne(`${url}/Bookings`).flush({ ...receipt('approximate-assessment'), appointments: [{ id: 10, treatmentPlanSessionId: null,
+      startTime: '2030-02-04T10:00:00Z', endTime: '2030-02-04T10:00:00Z', timingMode: 'ApproximateArrival' }] });
+    expect((await result).appointments[0].timingMode).toBe('ApproximateArrival'); expect(api.uncertainKey()).toBeNull();
+  });
+  it('rejects an approximate or shortened treatment preview', async () => {
+    const api = TestBed.inject(BookingService);
+    const result = firstValueFrom(api.preview({ treatmentPlanId: 5, startsAt: ['2030-02-04T10:00:00Z'] } as never));
+    const rejected = expect(result).rejects.toThrow('verified');
+    http.expectOne(`${url}/Bookings/preview`).flush({ ...quote, appointments: [{ startTime: '2030-02-04T10:00:00Z', endTime: '2030-02-04T10:00:00Z', timingMode: 'ApproximateArrival', conflicts: [] }] });
+    await rejected;
+  });
+  it('does not accept an approximate arrival receipt for a treatment booking', async () => {
+    const api = TestBed.inject(BookingService);
+    const result = firstValueFrom(api.create({ idempotencyKey: 'fixed-treatment', treatmentPlanId: 5 } as never));
+    const rejected = expect(result).rejects.toThrow('verified');
+    http.expectOne(`${url}/Bookings`).flush({ ...receipt('fixed-treatment'), appointments: [{ id: 10, treatmentPlanSessionId: null,
+      startTime: '2030-02-04T10:00:00Z', endTime: '2030-02-04T10:00:00Z', timingMode: 'ApproximateArrival' }] });
+    await rejected; expect(api.uncertainKey()).toBe('fixed-treatment');
   });
   it('allows a pending-insurance assessment as a waived zero-liability appointment', async () => {
     await select({ ...context, isInsurance: true, paymentType: 'Insurance' });

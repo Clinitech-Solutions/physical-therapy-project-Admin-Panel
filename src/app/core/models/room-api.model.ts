@@ -11,5 +11,7 @@ export interface RoomRecord extends RoomWriteRequest {
   id: number;
   status?: 'Available' | 'Occupied' | 'Maintenance' | 'Unknown';
   currentLoad?: number;
+  availableForRequestedTimes?: boolean;
   occupants?: {appointmentId:number;patientName:string;clinicianName:string|null;state:string}[];
+  visitIssues?: {appointmentId:number;patientName:string;status:string;actualCheckIn:string|null;actualCheckOut:string|null}[];
 }

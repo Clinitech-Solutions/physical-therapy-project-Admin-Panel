@@ -208,7 +208,10 @@ export class Dashboard implements OnInit {
   async checkIn(id: number) { await this.perform(() => this.workflow.transition(id,'In Progress')); }
   async checkOut(id: number) { await this.perform(() => this.workflow.transition(id,'Completed')); }
   async cancelSession(id: number) { await this.perform(() => this.workflow.cancel(id)); }
-  canRecordNoShow(session: TodaySession) { return ['Pending', 'Confirmed'].includes(this.receptionistService.mapStatusToString(session.status)) && !!session.endTime && !session.actualCheckIn && !session.treatmentStartedAt && new Date(session.endTime).getTime() < Date.now(); }
+  canRecordNoShow(session: TodaySession) {
+    if (!['Pending', 'Confirmed'].includes(this.receptionistService.mapStatusToString(session.status)) || session.actualCheckIn || session.actualCheckOut || session.treatmentStartedAt) return false;
+    return (session.appointmentType ?? session.type) === 'Assessment' ? session.canMarkNoShow === true : !!session.endTime && new Date(session.endTime).getTime() < Date.now();
+  }
   async markPatientAbsent(id: number) { await this.perform(() => this.workflow.noShow(id)); }
   refresh() {
     this.receptionistService.getDashboardStats();this.applySessionFilters();this.roomService.load();this.clinicianService.load();

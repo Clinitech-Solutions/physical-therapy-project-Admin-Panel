@@ -118,6 +118,13 @@ describe('Receptionist DashboardComponent & ReceptionistService Suite', () => {
   });
 
   describe('2. Session Actions (Check-In, Check-Out, Cancel)', () => {
+    it('requires server-confirmed end-of-day eligibility for assessment no-show', () => {
+      const visit = { id: 703, patientId: 1, appointmentType: 'Assessment', status: 'Pending', startTime: '2000-01-01T08:00:00Z', endTime: '2000-01-01T08:00:00Z' };
+      expect(dashboard.canRecordNoShow(visit)).toBe(false);
+      expect(dashboard.canRecordNoShow({ ...visit, canMarkNoShow: false })).toBe(false);
+      expect(dashboard.canRecordNoShow({ ...visit, canMarkNoShow: true })).toBe(true);
+      expect(dashboard.canRecordNoShow({ ...visit, canMarkNoShow: true, actualCheckIn: visit.startTime })).toBe(false);
+    });
     it('checkIn delegates to the shared workflow with a semantic status', async () => {
       await dashboard.checkIn(101);
       expect(dashboard.workflow.transition).toHaveBeenCalledWith(101,'In Progress');

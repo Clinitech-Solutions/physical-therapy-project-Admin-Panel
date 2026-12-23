@@ -25,6 +25,7 @@ export interface DashboardStats {
 export interface TodaySession {
   id: number;
   assessmentCompleted?: boolean;
+  canMarkNoShow?: boolean;
   actualCheckIn?: string|null;
   actualCheckOut?: string|null;
   appointmentId?: number;

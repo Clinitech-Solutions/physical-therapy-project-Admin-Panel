@@ -28,9 +28,16 @@ export function decodeRoom(value: unknown): RoomRecord {
     capacity: finiteNumber(r["capacity"]),
     isActive: r["isActive"],
     currentLoad: typeof r['currentLoad']==='number' ? r['currentLoad'] : undefined,
+    availableForRequestedTimes: typeof r['availableForRequestedTimes'] === 'boolean' ? r['availableForRequestedTimes'] : undefined,
     occupants: Array.isArray(r['occupants']) ? r['occupants'].map(value=>{
       const occupant=record(value);return {appointmentId:numericId(occupant['appointmentId']),patientName:textField(occupant['patientName']),
         clinicianName:occupant['clinicianName']==null?null:textField(occupant['clinicianName']),state:textField(occupant['state'])};
+    }) : undefined,
+    visitIssues: Array.isArray(r['visitIssues']) ? r['visitIssues'].map(value => {
+      const issue = record(value);
+      return { appointmentId: numericId(issue['appointmentId']), patientName: textField(issue['patientName']), status: textField(issue['status']),
+        actualCheckIn: issue['actualCheckIn'] == null ? null : textField(issue['actualCheckIn']),
+        actualCheckOut: issue['actualCheckOut'] == null ? null : textField(issue['actualCheckOut']) };
     }) : undefined,
     status: ({ 0: 'Available', 1: 'Occupied', 2: 'Maintenance', Available: 'Available', Occupied: 'Occupied', Maintenance: 'Maintenance' } as Record<string, RoomRecord['status']>)[String(r['status'])] ?? 'Unknown',
   };
@@ -85,8 +92,8 @@ export class RoomService {
   load() {
     this.list().subscribe({ error: () => {} });
   }
-  availability(startsAt: string[]) {
-    return this.http.post<unknown>(`${this.url}/availability`, { startsAt }).pipe(map(value => {
+  availability(startsAt: string[], appointmentType: 'Session' | 'Assessment' = 'Session') {
+    return this.http.post<unknown>(`${this.url}/availability`, { startsAt, ...(appointmentType === 'Assessment' ? { appointmentType } : {}) }).pipe(map(value => {
       if (!Array.isArray(value)) throw new ReceptionError('ROOM_RESPONSE_PENDING', 'Room availability could not be verified.');
       return value.map(decodeRoom);
     }));

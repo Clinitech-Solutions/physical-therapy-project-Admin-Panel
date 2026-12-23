@@ -19,6 +19,7 @@ import { backendEnumNumber } from './reception-contracts';
 export interface Appointment {
   id?: number;
   assessmentCompleted?: boolean;
+  canMarkNoShow?: boolean;
   treatmentStartedAt?: string|null;
   treatmentEndedAt?: string|null;
   actualCheckIn?: string | null;
@@ -75,6 +76,7 @@ export function decodeAppointment(value: unknown): Appointment {
   return {
     id: numericId(r["id"]),
     assessmentCompleted: r['assessmentCompleted'] === true,
+    canMarkNoShow: r['canMarkNoShow'] === true,
     actualCheckIn: typeof r['actualCheckIn'] === 'string' ? r['actualCheckIn'] : null,
     actualCheckOut: typeof r['actualCheckOut'] === 'string' ? r['actualCheckOut'] : null,
     treatmentStartedAt: typeof r["treatmentStartedAt"] === "string" ? r["treatmentStartedAt"] : null,
@@ -168,7 +170,7 @@ export class AppointmentService {
     if (
       !Number.isFinite(start.getTime()) ||
       !Number.isFinite(end.getTime()) ||
-      end <= start
+      (payload.appointmentType === 'Assessment' ? end < start : end <= start)
     )
       throw new ReceptionError(
         "BOOKING_TIME_INVALID",

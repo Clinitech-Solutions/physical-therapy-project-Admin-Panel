@@ -65,12 +65,20 @@ describe("Backend room cards", () => {
   it('renders the persisted room status changing from Occupied to Available after checkout refresh', () => {
     rooms.set([{ id: 1, name: 'Therapy room', capacity: 1, isActive: true, status: 'Occupied' }]);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.room-status').textContent).toContain('RECEPTIONIST.UI.ROOM_OCCUPIED');
+    expect(fixture.nativeElement.querySelector('.room-status').textContent).toContain('RECEPTIONIST.UI.ROOM_CURRENT_OCCUPIED');
     expect(fixture.nativeElement.querySelector('.room-status.is-occupied')).toBeTruthy();
     rooms.set([{ id: 1, name: 'Therapy room', capacity: 1, isActive: true, status: 'Available' }]);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.room-status').textContent).toContain('RECEPTIONIST.UI.ROOM_AVAILABLE');
+    expect(fixture.nativeElement.querySelector('.room-status').textContent).toContain('RECEPTIONIST.UI.ROOM_CURRENT_EMPTY');
     expect(fixture.nativeElement.querySelector('.room-status.is-active')).toBeTruthy();
+  });
+  it('identifies inconsistent historical attendance separately from current occupants', () => {
+    rooms.set([{ id: 1, name: 'Therapy', capacity: 1, isActive: true, status: 'Available', currentLoad: 0, occupants: [],
+      visitIssues: [{ appointmentId: 7, patientName: 'Historical patient', status: 'Completed', actualCheckIn: '2026-12-22T10:00:00Z', actualCheckOut: null }] }]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-room-visit-review]').textContent).toContain('RECEPTIONIST.UI.ROOM_VISIT_REVIEW');
+    expect(fixture.nativeElement.querySelector('.room-status').textContent).toContain('RECEPTIONIST.UI.ROOM_CURRENT_EMPTY');
+    expect(fixture.nativeElement.querySelector('[data-room-current-occupancy]')).toBeTruthy();
   });
   it("has no end-maintenance action and uses the saved maintenance state", () => {
     rooms.set([

@@ -191,7 +191,7 @@
           @let statusStr = getMappedStatus(session.status);
           <article class="agenda-session" [ngClass]="getStatusClass(session.status)">
             <div class="agenda-row">
-              <span class="agenda-time">{{ formatTime(session.startTime) }}<small>{{ formatTime(session.endTime) }}</small></span>
+              <span class="agenda-time">{{ formatTime(session.startTime) }}<small>{{ session.appointmentType === 'Assessment' ? ('RECEPTIONIST.UI.ASSESSMENT_APPROXIMATE_ARRIVAL' | translate) : formatTime(session.endTime) }}</small></span>
               <button appButton="secondary" actionAppearance="identity" type="button" class="agenda-patient inline-control"
                 (click)="openPatientProfile(session.patientId)" [attr.aria-label]="('RECEPTIONIST.VIEW_PROFILE' | translate) + ' ' + getPatientName(session)">
                 {{ getPatientName(session) }}
@@ -393,9 +393,11 @@
         @for (room of roomService.candidates(); track room.id) { <option [ngValue]="room.id">{{ room.name }}</option> }
       </select>
     </label>
-    <label class="form-label w-100">{{ 'RECEPTIONIST.UI.START_TIME' | translate }} *<input type="datetime-local" class="form-control" [(ngModel)]="editStart" required></label>
-    <label class="form-label w-100">{{ 'RECEPTIONIST.UI.END_TIME' | translate }}<output class="form-control">{{ locale.date(editEnd, true) }}</output></label>
-    <p class="small text-muted">{{ 'RECEPTIONIST.UI.PLANNED_HOUR_NOTICE' | translate }}</p>
+    <label class="form-label w-100">{{ (editingAppointment()?.appointmentType === 'Assessment' ? 'RECEPTIONIST.UI.ASSESSMENT_APPROXIMATE_ARRIVAL' : 'RECEPTIONIST.UI.START_TIME') | translate }} *<input type="datetime-local" class="form-control" [(ngModel)]="editStart" required></label>
+    @if (editingAppointment()?.appointmentType !== 'Assessment') {
+      <label class="form-label w-100">{{ 'RECEPTIONIST.UI.END_TIME' | translate }}<output class="form-control">{{ locale.date(editEnd, true) }}</output></label>
+    }
+    <p class="small text-muted">{{ (editingAppointment()?.appointmentType === 'Assessment' ? 'RECEPTIONIST.UI.ASSESSMENT_QUEUE_NOTICE' : 'RECEPTIONIST.UI.PLANNED_HOUR_NOTICE') | translate }}</p>
   </fieldset>
   <ng-template pTemplate="footer"><button appButton="primary" type="button" class="btn btn-primary" (click)="saveAppointmentEdit()" [disabled]="!!appointmentService?.mutation?.busy() || !!appointmentService?.mutation?.uncertain()">{{ 'COMMON.SAVE' | translate }}</button></ng-template>
 </p-dialog>

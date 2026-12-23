@@ -85,7 +85,7 @@ export class ScheduleComponent implements OnInit {
   editStart = '';
   get editEnd(): string {
     const start = new Date(this.editStart);
-    return Number.isFinite(start.getTime()) ? new Date(start.getTime() + 3600000).toISOString() : '';
+    return Number.isFinite(start.getTime()) ? new Date(start.getTime() + (this.editingAppointment()?.appointmentType === 'Assessment' ? 0 : 3600000)).toISOString() : '';
   }
   editClinicianId = '';
   editRoomId: number | null = null;
@@ -508,7 +508,8 @@ export class ScheduleComponent implements OnInit {
     this.showDebtModal = false;
   }
   canRecordNoShow(session: TodaySession) {
-    return ['Pending', 'Confirmed'].includes(this.receptionistService.mapStatusToString(session.status)) && !!session.endTime && !session.actualCheckIn && !session.treatmentStartedAt && new Date(session.endTime).getTime() < Date.now();
+    if (!['Pending', 'Confirmed'].includes(this.receptionistService.mapStatusToString(session.status)) || session.actualCheckIn || session.actualCheckOut || session.treatmentStartedAt) return false;
+    return (session.appointmentType ?? session.type) === 'Assessment' ? session.canMarkNoShow === true : !!session.endTime && new Date(session.endTime).getTime() < Date.now();
   }
   canArrive(session: TodaySession) { return clinicDay(new Date(session.startTime)) === clinicDay(new Date()); }
   canCancelUnattended(session: TodaySession) { return this.canScheduleEdit(session) && new Date(session.startTime).getTime() > Date.now(); }
